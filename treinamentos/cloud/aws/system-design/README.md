@@ -1,0 +1,169 @@
+# System Design on AWS: De Zero a Arquiteto de Sistemas Distribuidos
+
+> *"O que eu nao consigo criar, eu nao entendo."* - Richard Feynman
+
+**Baseado no livro:**
+- *System Design on AWS: Building and Scaling Enterprise Solutions* - Jayanth Kumar & Mandeep Singh (O'Reilly, 2025)
+
+---
+
+## A Filosofia deste Curso
+
+Imagine que voce quer construir uma casa. Voce nao comeca pelo telhado — comeca pelo alicerce.
+Mas e se eu te dissesse que a MAIORIA dos engenheiros comeca pelo telhado? Eles querem logo
+colocar o sistema no ar, sem pensar na fundacao.
+
+Este curso segue o caminho do Feynman: **entenda os principios fundamentais tao profundamente
+que voce consiga explicar para uma crianca de 12 anos.** Depois, construa. Depois, quebre.
+Depois, reconstrua melhor.
+
+**30% teoria. 70% pratica. 100% hands-on na AWS.**
+
+Cada fase comeca com uma **pergunta que voce NAO sabe responder**, passa por uma **analogia
+do mundo real**, e termina com voce **construindo infraestrutura real na AWS**.
+
+---
+
+## Mapa da Jornada
+
+```
+    FASE 0                FASE 1              FASE 2
+ "O Alicerce"          "A Conversa"       "A Promessa"
+  O que e              Comunicacao         Consistencia
+  System Design?       entre sistemas      dos dados
+     |                    |                    |
+     v                    v                    v
+ [Conceitos]       [Sync vs Async]    [Strong vs Eventual]
+     |                    |                    |
+     +--------------------+--------------------+
+                          |
+                    VOCE ESTA AQUI:
+                  Entende os fundamentos
+                          |
+     +--------------------+--------------------+
+     |                    |                    |
+     v                    v                    v
+    FASE 3              FASE 4              FASE 5
+ "O Escudo"          "O Crescimento"     "A Balanca"
+  Disponibilidade     Escalabilidade      Trade-offs e
+  e Tolerancia        e Manutencao        Falacias
+     |                    |                    |
+     +--------------------+--------------------+
+                          |
+                    VOCE ESTA AQUI:
+                  Sabe projetar sistemas
+                          |
+     +--------------------+--------------------+
+     |                    |                    |
+     v                    v                    v
+    FASE 6              FASE 7           DESAFIO FINAL
+ "O Acelerador"      "A Rede Global"    "O Arquiteto"
+  Caching e          CDNs, Redis        Projete um sistema
+  Estrategias        e Memcached        completo na AWS
+```
+
+---
+
+## Estrutura de Cada Fase
+
+| Componente | Tempo | Descricao |
+|---|---|---|
+| Pergunta Gatilho | 2 min | Uma pergunta que voce NAO consegue responder ainda |
+| Analogia Feynman | 5 min | O conceito explicado como se fosse para uma crianca |
+| Conceito Core (30%) | 15 min | A teoria minima necessaria |
+| Lab Guiado (40%) | 30 min | Construa algo funcional na AWS passo a passo |
+| Desafio (20%) | 20 min | Modifique o lab para resolver um problema novo |
+| Reflexao (10%) | 5 min | O que voce entendeu? Explique em 1 frase |
+
+---
+
+## Quick Start
+
+```bash
+# 1. Clone e entre no diretorio
+cd treinamentos/cloud/aws/system-design
+
+# 2. Verifique seu ambiente e instale dependencias
+chmod +x setup.sh && ./setup.sh
+
+# 3. Comece pela Fase 0
+# Abra fase-00-o-alicerce/README.md e siga as instrucoes
+```
+
+---
+
+## Pre-requisitos
+
+- **Python 3.10+** (obrigatorio para todos os labs)
+- **Docker + Docker Compose** (obrigatorio a partir da Fase 4)
+- **Conta AWS Free Tier** (opcional - pode usar LocalStack para 90% dos labs)
+- **AWS CLI** (necessario para desafios com LocalStack/AWS)
+- Conhecimento basico de redes (IP, HTTP, DNS)
+- Curiosidade > Medo de errar
+
+> **Nota:** Este material usa ASCII puro (sem acentos) intencionalmente para
+> compatibilidade maxima com terminais, editores e ambientes variados.
+
+---
+
+## Stack Tecnologico
+
+| Ferramenta | Para que | Obrigatorio? |
+|---|---|---|
+| Python 3.10+ | Linguagem dos labs | Sim |
+| Docker + Compose | Containerizacao (Fase 4+) | Sim |
+| Redis | Cache distribuido (Fase 6+) | Via Docker |
+| Nginx | Load balancer (Fase 4+) | Via Docker |
+| LocalStack | Simulacao AWS local (Desafios) | Recomendado |
+| AWS CLI | Interacao com AWS/LocalStack | Recomendado |
+| Terraform | Infra como codigo (Desafios) | Opcional |
+
+---
+
+## Fases do Curso
+
+### Ato 1: Os Fundamentos (Fases 0-2)
+*De "o que e System Design?" ate "eu entendo consistencia de dados"*
+
+- [Fase 0 - O Alicerce](./fase-00-o-alicerce/README.md) - O que diabos e System Design e por que eu deveria me importar?
+- [Fase 1 - A Conversa](./fase-01-a-conversa/README.md) - Como sistemas falam entre si sem se perder
+- [Fase 2 - A Promessa](./fase-02-a-promessa/README.md) - Quando os dados mentem: consistencia em sistemas distribuidos
+
+### Ato 2: A Arquitetura (Fases 3-5)
+*De "entendo os conceitos" ate "sei projetar sistemas resilientes"*
+
+- [Fase 3 - O Escudo](./fase-03-o-escudo/README.md) - Disponibilidade, confiabilidade e tolerancia a falhas
+- [Fase 4 - O Crescimento](./fase-04-o-crescimento/README.md) - Escalabilidade: quando seu sistema precisa crescer
+- [Fase 5 - A Balanca](./fase-05-a-balanca/README.md) - Trade-offs, falacias e as regras do jogo
+
+### Ato 3: A Performance (Fases 6-7)
+*De "sistema funcional" ate "sistema rapido e global"*
+
+- [Fase 6 - O Acelerador](./fase-06-o-acelerador/README.md) - Caching: a arte de lembrar para nao perguntar de novo
+- [Fase 7 - A Rede Global](./fase-07-a-rede-global/README.md) - CDNs, Redis, Memcached e o mundo real
+
+### O Grande Desafio
+- [Desafio Final - O Arquiteto](./desafio-final/README.md) - Projete e implemente um sistema completo na AWS
+
+---
+
+## Desafio Final: "O E-Commerce que Escala"
+
+Ao final do curso, voce tera projetado e implementado um **sistema de e-commerce** na AWS que inclui:
+
+- Arquitetura de microsservicos com comunicacao sync e async
+- Banco de dados com replicacao e consistencia eventual
+- Load balancer com health checks e failover automatico
+- Auto-scaling baseado em metricas reais
+- Camada de cache com Redis (ElastiCache)
+- CDN com CloudFront para assets estaticos
+- Observabilidade completa com CloudWatch
+- Documentacao de trade-offs e decisoes arquiteturais
+
+**Isso nao e um exercicio academico.** E o mesmo tipo de arquitetura que empresas como
+Netflix, Uber e Mercado Livre usam para servir milhoes de usuarios.
+
+---
+
+> *"A natureza usa apenas os fios mais longos para tecer seus padroes, de modo que cada
+> pequeno pedaco do tecido revela a organizacao de toda a tapecaria."* - Richard Feynman
