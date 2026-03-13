@@ -34,6 +34,24 @@ Deep Dive > Practice > Failure > Analysis > Evolution
 No shallow learning.
 Only real technical depth.
 
+## Treinamentos Disponíveis
+
+### AI
+
+| Treinamento | Descrição | Níveis | Base |
+|---|---|---|---|
+| [AI Fundamentos](./treinamentos/AI/fundamentos/) | Dos conceitos de ML até LLMs e MLOps | 3 níveis (18 módulos) | Stanford CS229, MIT 6.S191, fast.ai |
+| [Prompt Engineering](./treinamentos/AI/prompt-engineering/) | Domínio completo de prompt engineering para IA generativa | 4 níveis + Desafio Final (17 módulos) | Prompt Engineering for Generative AI (O'Reilly, 2024) |
+| [Multi-Agent Systems](./treinamentos/AI/multi-agent-systems/) | De zero a arquiteto de sistemas multi-agentes autônomos | 3 atos / 9 fases | Agentic Architectural Patterns (Packt, 2026) |
+| [Claude Code](./treinamentos/AI/claude/) | Domínio do Claude Code como agente de engenharia | 4 níveis (23 módulos) | Documentação oficial Anthropic |
+
+### Cloud
+
+| Treinamento | Descrição | Níveis | Base |
+|---|---|---|---|
+| [System Design on AWS](./treinamentos/cloud/aws/system-design/) | Design de sistemas distribuídos na AWS | 3 atos / 8 fases + Desafio Final | System Design on AWS (O'Reilly, 2025) |
+| [AWS Solutions Architect Associate (SAA-C03)](./treinamentos/cloud/aws/certification/associate/solutions-architect/) | Preparação completa para certificação AWS SAA-C03 | 13 módulos + Simulado Final | Guia oficial AWS |
+
 ## Target
 
 Continuous evolution as a Senior/Staff-level Cloud & Platform Engineer.
