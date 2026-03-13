@@ -56,6 +56,7 @@ Para avaliacao em escala, use metricas quantificaveis:
 | **Classificacao** | Acuracia | Comparar com ground truth (labels corretos) |
 | **Raciocinio** | Logica correta | Verificar se os passos intermediarios sao validos |
 | **Alucinacao** | Informacao inventada | Verificar fatos contra fontes confiaveis |
+| **Overreliance** | Confianca excessiva no LLM | Verificar se usuarios validam outputs antes de agir |
 | **Seguranca** | Conteudo seguro | Testar com inputs adversariais |
 | **Recusas** | Recusas indevidas | Contar quantas vezes recusa perguntas legitimas |
 | **Robustez adversarial** | Resistencia a ataques | Testar com prompt injection e jailbreaks |
@@ -94,6 +95,27 @@ Alem de avaliar manualmente, existem ferramentas dedicadas para avaliar prompts 
 - Ideal para: times de produto que iteram rapidamente em prompts
 
 **Como usar na pratica:** A abordagem recomendada e comecar com Promptfoo (gratuito, roda local) para criar test cases basicos. Defina 10-20 inputs representativos, escreva as respostas esperadas (ground truth), e rode os testes toda vez que mudar o prompt. Quando o sistema for para producao, migre para LangSmith ou Braintrust para monitoramento continuo.
+
+### Tipos de Alucinacao e o Risco de Overreliance
+
+Nem toda informacao incorreta de um LLM e alucinacao. Entender os tipos ajuda a criar defesas especificas:
+
+| Tipo | Descricao | Exemplo |
+|------|-----------|---------|
+| **Imprecisao factual** | Fato errado por falta de dado no treino | "O Brasil tem 180 milhoes de habitantes" |
+| **Afirmacao sem base** | Gera claims sem evidencia | "Estudos mostram que X cura Y" (estudo nao existe) |
+| **Representacao falsa de habilidade** | Finge entender algo que nao entende | Responde sobre quimica avancada com confianca mas errado |
+| **Contradicao interna** | Afirma X e depois afirma nao-X | "Gatos odeiam agua" → "Gatos adoram nadar" |
+| **Package hallucination** | Inventa bibliotecas/pacotes de software | Sugere `pip install inventedlib` (pacote nao existe) |
+
+**Package hallucination** e especialmente perigoso para desenvolvedores: pesquisadores demonstraram que ate 30% das sugestoes de codigo de LLMs referenciam pacotes que nao existem. Atacantes podem criar pacotes maliciosos com esses nomes e esperar que desenvolvedores os instalem. Sempre verifique se um pacote realmente existe antes de instala-lo.
+
+**Overreliance (Confianca Excessiva)** e o risco complementar: nao e um defeito do LLM, mas do **usuario** que confia cegamente na saida sem verificar. Casos reais:
+- Advogados multados por citar jurisprudencia ficticia gerada pelo ChatGPT em tribunal (2023)
+- Air Canada obrigada a honrar politica de reembolso inventada pelo seu chatbot (2024)
+- Prefeito australiano ameacou processar OpenAI por informacao difamatoria falsa gerada pelo ChatGPT
+
+**Na pratica, avalie tanto a alucinacao (defeito do modelo) quanto a overreliance (defeito do processo):** seu sistema incentiva o usuario a verificar? Ha disclaimers? O output e apresentado como fato ou como sugestao?
 
 ### Quando Prompting Ganha do Fine-Tuning
 
@@ -558,7 +580,9 @@ Se nao conseguir responder com confianca, releia a teoria e refaca os exercicios
 | **Blind prompting** | Testar uma vez e assumir que funciona -- perigoso |
 | **A/B testing** | Comparar duas versoes com os mesmos inputs |
 | **Thumbs up/down** | Avaliacao binaria simples mas eficaz |
-| **Alucinacao** | IA inventa informacoes convincentes mas falsas |
+| **Alucinacao** | IA inventa informacoes convincentes mas falsas (5 tipos: factual, sem base, representacao falsa, contradicao, package) |
+| **Overreliance** | Confianca excessiva na saida do LLM sem verificacao -- risco do processo, nao do modelo |
+| **Package hallucination** | LLM inventa bibliotecas/pacotes de software -- atacantes podem explorar isso |
 | **Teste adversarial** | Tentar quebrar o prompt de proposito |
 | **Custo vs. qualidade** | Prompts longos custam mais mas sao mais consistentes |
 | **Rubrica** | Criterios objetivos com escala definida |

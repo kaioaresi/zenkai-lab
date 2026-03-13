@@ -217,6 +217,38 @@ Callbacks permitem monitorar o que o agente esta fazendo em tempo real:
 
 Uteis para: logging, monitoramento, debugging, e cobranca.
 
+### Agencia Excessiva (Excessive Agency)
+
+Agentes sao poderosos, mas dar **autonomia demais** a um LLM e um dos riscos mais serios de seguranca -- listado como OWASP Top 10 #8 para aplicacoes LLM. Agencia excessiva ocorre quando o agente tem mais capacidades, permissoes ou autonomia do que deveria.
+
+**Tres formas de agencia excessiva:**
+
+| Tipo | O que e | Cenario real |
+|------|---------|-------------|
+| **Permissoes excessivas** | Agente com acesso alem do necessario | App medica com RAG recebe permissao de UPDATE/DELETE no banco. Atacante usa prompt injection para alterar prontuarios |
+| **Autonomia excessiva** | Agente executa acoes sem aprovacao humana | App financeira rebalanceia carteira automaticamente. Hacker usa injecao indireta para manipular trades |
+| **Funcionalidade excessiva** | Agente tem features que abrem riscos desnecessarios | App de triagem de curriculos ganha feature de "recomendar candidato" -- viola legislacao de IA em contratacao |
+
+**Principio do menor privilegio:** Trate seu agente como um usuario no sistema. Dê apenas as permissoes MINIMAS necessarias:
+
+```
+ERRADO:
+  Agente → acesso total ao banco (SELECT, INSERT, UPDATE, DELETE)
+
+CORRETO:
+  Agente → apenas SELECT em tabelas especificas
+  Agente → INSERT apenas em tabela de logs
+  Acoes destrutivas → requerem aprovacao humana
+```
+
+**Human-in-the-loop:** Para acoes com consequencias reais (enviar email, fazer transacao, deletar dados), sempre exija confirmacao humana. O LLM pode errar por alucinacao, pode ser manipulado por prompt injection, ou pode simplesmente interpretar mal a intencao do usuario.
+
+**Regra pratica ao projetar agentes:**
+1. Liste todas as acoes que o agente PODE fazer
+2. Para cada acao, pergunte: "O que acontece se o agente fizer isso por engano ou por manipulacao?"
+3. Se a resposta for "dano significativo" → exija aprovacao humana
+4. Monitore e logue TODAS as acoes do agente para auditoria
+
 ---
 
 ## Pratica (70%)
