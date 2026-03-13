@@ -130,6 +130,53 @@ Pergunta do usuario
                     +---------------------+
 ```
 
+### Multimodal Sensory Input
+
+Agentes avancados nao processam apenas texto. Eles percebem o mundo
+atraves de **multiplas modalidades**:
+
+```
+MODALIDADE      EXEMPLO NO LOAN PROCESSING      IMPLEMENTACAO
+----------      --------------------------      -------------
+Texto           Formularios, emails, chats      LLM padrao (ja temos)
+
+Documentos      Holerite PDF, contrato scan     OCR + Document AI
+                                                 (Google Document AI,
+                                                  Azure Form Recognizer)
+
+Imagens         Foto do RG, selfie de prova     Vision models
+                de vida                          (GPT-4V, Gemini Vision)
+
+Audio           Gravacao de call center,        Speech-to-Text
+                verificacao de voz              (Whisper, Google STT)
+
+Tabelas         Planilhas Excel, CSVs,          Table parsing +
+                balanco patrimonial             structured extraction
+```
+
+```
+AGENTE MULTIMODAL DE EMPRESTIMO
+================================
+
+                    +-- [OCR] Holerite.pdf -> renda: R$ 8.000
+                    |
+SOLICITACAO -----+-- [Vision] selfie_rg.jpg -> identidade confirmada
+                    |
+                    +-- [Text] formulario.json -> dados cadastrais
+                    |
+                    +-- [Table] extrato.xlsx -> fluxo de caixa OK
+                    |
+                    v
+              AGENTE CONSOLIDADOR
+              "Todos os dados conferem. Score: 720. APROVAR."
+```
+
+**Na pratica:** A maioria dos LLMs modernos (GPT-4o, Gemini, Claude) ja e multimodal.
+O desafio nao e processar -- e **orquestrar** a entrada de multiplos formatos e
+garantir que todos convergem para uma decisao consistente.
+
+---
+
 ### Structured Reasoning e Self-Correction
 
 O agente nao so pensa -- ele pensa SOBRE como pensou:

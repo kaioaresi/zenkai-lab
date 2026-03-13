@@ -1105,6 +1105,66 @@ if __name__ == "__main__":
 
 ---
 
+## O Custo Real da Resiliencia
+
+Cada pattern de resiliencia custa tokens. Antes de adicionar redundancia,
+calcule se o custo compensa.
+
+### Simulador de Custo por Arquitetura
+
+```
+CENARIO: Processar 1.000 emprestimos/mes
+Custo medio por emprestimo: ~2.000 tokens de input + 500 tokens de output
+
+ARQUITETURA 1: Agente Solo (sem resiliencia)
+  1.000 x 2.500 tokens = 2.5M tokens/mes
+  Custo GPT-4o-mini: ~$0.75/mes
+  Custo GPT-4o:      ~$12.50/mes
+  Taxa de falha:      ~5% (50 emprestimos com erro)
+
+ARQUITETURA 2: Retry (3 tentativas max)
+  1.000 x 2.500 tokens x 1.15 (15% retry) = 2.875M tokens
+  Custo GPT-4o-mini: ~$0.86/mes (+15%)
+  Taxa de falha:      ~1% (10 emprestimos com erro)
+
+ARQUITETURA 3: Retry + Fallback Model
+  950 chamadas modelo primario + 50 chamadas fallback
+  Custo: ~$0.90/mes (+20%)
+  Taxa de falha:      ~0.3% (3 emprestimos com erro)
+
+ARQUITETURA 4: Voting (3 agentes)
+  1.000 x 2.500 tokens x 3 = 7.5M tokens
+  Custo GPT-4o-mini: ~$2.25/mes (3x!)
+  Taxa de falha:      ~0.1% (1 emprestimo com erro)
+
+ARQUITETURA 5: Voting + Retry + Fallback + Checkpoint
+  Custo estimado: ~$3.00/mes (4x o basico)
+  Taxa de falha:      ~0.01% (praticamente zero)
+```
+
+### Regra de Decisao
+
+```
+SE custo_do_erro > custo_da_resiliencia:
+    ADICIONE a camada de resiliencia
+
+EXEMPLO:
+  Um emprestimo mal analisado causa prejuizo de R$ 5.000
+  50 erros/mes x R$ 5.000 = R$ 250.000/mes de prejuizo
+
+  Custo da resiliencia: $3/mes = ~R$ 15/mes
+
+  ROI = (R$ 250.000 - R$ 15) / R$ 15 = 16.666x
+
+  VEREDICTO: Adicionar TODAS as camadas de resiliencia.
+```
+
+**Feynman diria:** *"Nao adicione resiliencia por medo. Adicione por calculo.
+Se o custo de um erro e baixo, aceite o erro. Se o custo e alto, invista
+na prevencao. A engenharia e a arte de otimizar tradeoffs."*
+
+---
+
 ## Reflexao da Fase 5
 
 > "A medida real da qualidade de um sistema nao e como ele funciona

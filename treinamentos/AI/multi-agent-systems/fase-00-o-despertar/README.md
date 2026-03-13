@@ -105,6 +105,79 @@ Todo agente, do mais simples ao mais complexo, tem exatamente 3 coisas:
 
 ---
 
+## Antes de Construir: Quando Usar (e NAO Usar) Agentes
+
+> **Regra de Ouro:** Nao use agentes quando um script simples resolve o problema.
+
+Antes de sair construindo agentes para tudo, voce precisa de um **framework de decisao**.
+Muitos projetos fracassam porque usaram agentes onde uma automacao tradicional bastava.
+
+### O Framework de Scenario Selection
+
+```
+SUA TAREFA PRECISA DE UM AGENTE?
+=================================
+
+Pergunte-se:
+
+  1. A tarefa exige RACIOCINIO sobre dados nao-estruturados?
+     SIM -> Candidata a agente
+     NAO -> Script tradicional provavelmente resolve
+
+  2. A tarefa exige DECISOES com base em contexto variavel?
+     SIM -> Candidata a agente
+     NAO -> Regras de negocio (if/else) provavelmente resolvem
+
+  3. A tarefa exige USO DINAMICO DE FERRAMENTAS?
+     (O sistema precisa decidir QUAIS ferramentas usar em runtime?)
+     SIM -> Agente e a melhor opcao
+     NAO -> Pipeline fixo resolve
+
+  4. O custo de um agente (latencia + tokens + complexidade)
+     COMPENSA vs. uma solucao tradicional?
+     SIM -> Construa o agente
+     NAO -> Use a solucao mais simples
+```
+
+### Exemplos Praticos
+
+```
+TAREFA                              AGENTE?   POR QUE?
+-----                               -------   --------
+Enviar email todo dia as 9h         NAO       Cron job resolve
+Classificar ticket de suporte       TALVEZ    Se categorias sao fixas, ML classico basta.
+                                              Se precisa entender contexto livre, agente.
+Analisar contrato e listar riscos   SIM       Requer raciocinio sobre texto nao-estruturado
+Gerar relatorio de vendas           NAO       SQL + template resolve
+Planejar viagem com orcamento       SIM       Requer uso dinamico de tools + raciocinio
+Validar CPF                         NAO       Uma funcao de 5 linhas resolve
+Negociar preco com fornecedor       SIM       Requer raciocinio, contexto, e adaptacao
+```
+
+### A Armadilha do "Agente para Tudo"
+
+```
+                  Complexidade da Solucao
+                        ^
+                        |
+   Agente Multi-Agent   |                    ****
+   Agente Single        |               ****
+   LLM + Pipeline       |          ****
+   ML Classico          |     ****
+   Script/Regras        | ****
+                        +------------------------->
+                          Complexidade da Tarefa
+
+   A MELHOR solucao esta na DIAGONAL.
+   Acima da diagonal = over-engineering.
+   Abaixo da diagonal = solucao insuficiente.
+```
+
+**Feynman diria:** *"Se voce pode resolver com um `if/else`, nao precisa de inteligencia artificial.
+Reserve a IA para problemas que realmente exigem inteligencia."*
+
+---
+
 ## Lab 0: Seu Primeiro Agente em 25 Linhas
 
 **Objetivo:** Criar um agente que decide SOZINHO quais ferramentas usar para responder
@@ -291,6 +364,8 @@ um objetivo"*, voce entendeu. Se nao, releia a secao sobre os 3 Pilares.
 | Anatomia basica do agente | Cap. 1 - The anatomy of agentic AI |
 | Agentic Stack | Cap. 1 - The new agentic stack |
 | Aplicacoes de negocio | Cap. 1 - Overview of business applications |
+| Scenario Selection (quando usar agentes) | O'Reilly - Building AI Agents, Cap. 2 - Designing Agent Systems |
+| Design Tradeoffs | O'Reilly - Building AI Agents, Cap. 2 - Core Components & Tradeoffs |
 
 ---
 

@@ -109,6 +109,88 @@ Pense no A2A como o "email" entre agentes.
 
 ---
 
+## Conceito Core: Taxonomia de Memoria para Agentes
+
+A memoria e o que transforma um agente que "responde" em um agente que **aprende e evolui**.
+Sem memoria, cada interacao comeca do zero. Com memoria, o agente acumula experiencia.
+
+### Os 5 Tipos de Memoria
+
+```
+TIPO                O QUE ARMAZENA              ANALOGIA HUMANA          IMPLEMENTACAO
+----                ------------------          ---------------          -------------
+Conversational      Contexto da sessao atual    Memoria de curto prazo   Context window do LLM
+(Short-term)        "O que falamos agora?"      (RAM)                    Chat history buffer
+
+Semantic            Conhecimento factual         Conhecimento geral       RAG + Vector DB
+(Knowledge)         "O que eu sei sobre X?"     (o que voce estudou)     Embeddings + retrieval
+
+Episodic            Experiencias passadas        Memorias pessoais        Log de decisoes
+(Experience)        "O que aconteceu quando      (o que voce viveu)       + busca por similaridade
+                     fiz X da ultima vez?"
+
+Procedural          Como fazer tarefas           Habilidades motoras      Prompts dinamicos
+(Skills)            "Qual o processo para X?"   (andar de bicicleta)     Tool selection history
+
+Working             Notas durante raciocinio     Rascunho mental          Scratchpad / state dict
+(Scratchpad)        "Resultados intermediarios"  (papel de rascunho)      durante execucao
+```
+
+### Quando Usar Cada Tipo
+
+```
+CENARIO                                          TIPO DE MEMORIA
+-------                                          ---------------
+Agente de chat com contexto na conversa          Conversational
+Agente que consulta documentos da empresa        Semantic (RAG)
+Agente que lembra decisoes anteriores            Episodic
+  "Ja analisei este CPF, resultado foi X"
+Agente que melhora sua performance               Procedural
+  "Da ultima vez, essa abordagem funcionou"
+Agente que faz calculos multi-step               Working
+  "Resultado parcial do passo 1 = Y"
+```
+
+### Arquitetura de Memoria em Camadas
+
+```
++--------------------------------------------------+
+|              AGENTE EM EXECUCAO                    |
+|                                                    |
+|  +--------------------------------------------+  |
+|  |  WORKING MEMORY (Scratchpad)                |  |
+|  |  Resultados intermediarios da tarefa atual  |  |
+|  +--------------------------------------------+  |
+|                      |                             |
+|  +--------------------------------------------+  |
+|  |  CONVERSATIONAL MEMORY (Short-term)         |  |
+|  |  Historico da conversa atual                |  |
+|  +--------------------------------------------+  |
+|                      |                             |
+|  +-----------------+-+--+---------------------+   |
+|  | SEMANTIC MEMORY |    | EPISODIC MEMORY     |   |
+|  | (RAG / Vector DB)    | (Decisoes passadas) |   |
+|  | Conhecimento externo | Experiencias vividas|   |
+|  +--------------------+-+---------------------+   |
+|                      |                             |
+|  +--------------------------------------------+  |
+|  |  PROCEDURAL MEMORY                          |  |
+|  |  Padroes de sucesso aprendidos             |  |
+|  +--------------------------------------------+  |
++--------------------------------------------------+
+```
+
+**Regra Pratica:**
+- **Fase 2** (agora): Voce implementa Conversational + Working
+- **Fase 1** (ja viu): Semantic memory via RAG
+- **Desafio 2** (abaixo): Voce implementa Episodic memory
+- **Fase 7** (futuro): Procedural memory com self-improvement
+
+**Feynman diria:** *"A diferenca entre um novato e um expert nao e inteligencia -- e memoria.
+O expert lembra o que funcionou e o que falhou. Um agente sem memoria e eternamente novato."*
+
+---
+
 ## Lab 2: Agente Completo de Processamento de Emprestimos
 
 **Objetivo:** Construir um agente REAL que analisa solicitacoes de emprestimo.

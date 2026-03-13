@@ -1385,6 +1385,250 @@ if __name__ == "__main__":
 
 ---
 
+## System-Level Patterns: Seguranca e Descoberta
+
+Alem da infraestrutura basica, sistemas enterprise exigem **patterns de seguranca**
+e **descoberta de servicos** que nao existem em prototipos.
+
+### Security Patterns para Agentes
+
+```
+AMEACA                          PATTERN DE DEFESA               IMPLEMENTACAO
+-------                         ----------------                -------------
+Prompt Injection                Input Sanitization              Filtro de padroes maliciosos
+                                                                ANTES do input chegar ao LLM
+
+Output Leaking                  Output Filtering                Verificar se a resposta contem
+(dados sensiveis no output)                                     PII, credentials, dados internos
+
+Agent Impersonation             Agent Authentication            Cada agente tem identidade
+(agente falso no sistema)                                       verificavel (token/cert)
+
+Privilege Escalation            Sandboxing + Least Privilege    Cada agente so acessa as tools
+(agente acessa o que nao deve)                                  e dados que PRECISA
+
+Data Exfiltration               Data Classification +           Dados sensitiveis marcados,
+(dados saem do perimetro)       Egress Filtering                output filtrado
+
+Denial of Service               Rate Limiting + Circuit         Limitar requests por agente,
+(sobrecarregar o sistema)       Breaker (ja vimos na Fase 5)    timeout por operacao
+```
+
+### Agent Discovery Registry
+
+Em producao com muitos agentes, voce precisa de um **catalogo central**
+para que agentes se encontrem dinamicamente.
+
+```
++------------------------------------------+
+|          AGENT REGISTRY                   |
++------------------------------------------+
+| ID       | Skills       | Status   | SLA |
+|----------|-------------|----------|------|
+| credit-1 | [credito,PF]| healthy  | 2s  |
+| credit-2 | [credito,PJ]| healthy  | 3s  |
+| compl-1  | [compliance]| degraded | 5s  |
+| docs-1   | [docs,ocr]  | healthy  | 4s  |
+| docs-2   | [docs,ocr]  | offline  | -   |
++------------------------------------------+
+
+COMO FUNCIONA:
+  1. Agentes se REGISTRAM ao iniciar (heartbeat periodico)
+  2. Orchestrador CONSULTA o registry para encontrar agentes
+  3. Se agente fica offline, registry marca como indisponivel
+  4. Contract-Net usa o registry para broadcast de tarefas
+```
+
+### Event-Driven Reactivity
+
+Em vez de processar apenas requests, agentes podem **reagir a eventos**:
+
+```
+EVENTO                          AGENTE REAGE COM
+------                          ----------------
+Novo documento uploaded         -> Agente de OCR processa automaticamente
+Score de credito mudou          -> Agente reavalia emprestimos pendentes
+Alerta de fraude detectado      -> Agente de compliance bloqueia operacao
+SLA de agente ultrapassado      -> Watchdog escala para agente backup
+Novo regulamento publicado      -> Agente de compliance atualiza regras
+```
+
+```python
+# Exemplo simplificado de Event-Driven Agent
+class EventDrivenAgent:
+    def __init__(self):
+        self.handlers = {}
+
+    def on(self, event_type: str, handler):
+        """Registra handler para um tipo de evento."""
+        self.handlers[event_type] = handler
+
+    def emit(self, event_type: str, data: dict):
+        """Dispara um evento para processamento."""
+        if event_type in self.handlers:
+            return self.handlers[event_type](data)
+
+# Uso:
+agent = EventDrivenAgent()
+agent.on("novo_documento", lambda d: processar_ocr(d))
+agent.on("alerta_fraude", lambda d: bloquear_operacao(d))
+agent.on("score_mudou", lambda d: reavaliar_emprestimo(d))
+```
+
+---
+
+## Roadmap de Maturidade Enterprise
+
+O livro propoe um roteiro progressivo para adocao de agentes na empresa.
+Nao tente pular etapas -- cada nivel constroi sobre o anterior.
+
+```
+NIVEL DE MATURIDADE AGENTICA (adaptado do Cap. 12)
+===================================================
+
+NIVEL 1: FUNDACAO (Meses 1-3)
+  [x] Um agente single-purpose em producao
+  [x] Observabilidade basica (logs + metricas)
+  [x] Rate limiting e retry simples
+  [x] Human-in-the-loop para decisoes criticas
+  RESULTADO: Prova de valor, metricas iniciais
+
+NIVEL 2: COORDENACAO (Meses 3-6)
+  [x] 2-3 agentes coordenados (Supervisor pattern)
+  [x] Agent Registry basico
+  [x] Compliance e audit trail (FCoT)
+  [x] Fallback models configurados
+  [x] CI/CD para agentes
+  RESULTADO: Primeiro sistema multi-agente em producao
+
+NIVEL 3: RESILIENCIA (Meses 6-12)
+  [x] Circuit breakers e checkpointing
+  [x] Voting/consensus para decisoes criticas
+  [x] Security patterns (input sanitization, output filtering)
+  [x] Event-driven reactivity
+  [x] Cost management e budgets por agente
+  RESULTADO: Sistema resiliente que sobrevive a falhas
+
+NIVEL 4: AUTONOMIA (Meses 12-18)
+  [x] Self-improvement flywheel ativo
+  [x] Adversarial testing continuo (red team automatizado)
+  [x] Dynamic scaling de agentes
+  [x] A2A cross-enterprise integrations
+  [x] Dashboard executivo com ROI comprovado
+  RESULTADO: Sistema que melhora sozinho e paga por si
+
+NIVEL 5: EXCELENCIA (18+ meses)
+  [x] Coevolved training entre agentes
+  [x] Multi-modal perception (docs, imagens, audio)
+  [x] Agentes que criam novos agentes
+  [x] Governance framework maduro
+  [x] Knowledge base organizacional alimentada por agentes
+  RESULTADO: Plataforma agentica enterprise-grade
+```
+
+### Checklist de Production Readiness
+
+Antes de lancar qualquer agente em producao, valide:
+
+```
+SEGURANCA:
+  [ ] Input sanitization ativo (prompt injection protection)
+  [ ] Output filtering ativo (PII, dados sensiveis)
+  [ ] Cada agente tem identidade e permissoes minimas
+  [ ] Secrets em vault (nao em codigo)
+  [ ] Audit trail de TODAS as acoes
+
+RESILIENCIA:
+  [ ] Retry com exponential backoff
+  [ ] Fallback model configurado
+  [ ] Circuit breaker com threshold definido
+  [ ] Timeout por operacao
+  [ ] Dead letter queue para falhas
+
+OBSERVABILIDADE:
+  [ ] Metricas: latencia, tokens, custo, taxa de erro
+  [ ] Logs estruturados com correlation ID
+  [ ] Traces distribuidos (se multi-agente)
+  [ ] Alertas configurados (custo > budget, error rate > 5%)
+  [ ] Dashboard operacional
+
+CUSTO:
+  [ ] Budget definido por agente/mes
+  [ ] Alerta quando custo > 80% do budget
+  [ ] Model routing otimizado (barato para simples, caro para complexo)
+  [ ] Cache de respostas frequentes
+  [ ] Metricas de ROI (tempo humano salvo vs. custo API)
+```
+
+---
+
+## LangGraph: Framework Alternativo
+
+Ao longo do curso usamos CrewAI como framework principal. Mas em producao,
+voce deve conhecer as alternativas. **LangGraph** e particularmente forte
+para fluxos complexos por usar a metafora de **grafo**.
+
+### CrewAI vs LangGraph vs Google ADK
+
+```
+CRITERIO          CREWAI             LANGGRAPH           GOOGLE ADK
+--------          ------             ---------           ----------
+Metafora          Equipe + roles     Grafo + nodes       Agente + tools
+Curva             Baixa              Media               Media
+Flexibilidade     Media              Alta                Media
+State Mgmt        Implicito          Explicito (state)   Implicito
+Debugging         Bom (verbose)      Excelente (visual)  Bom
+Streaming         Limitado           Nativo              Nativo
+Checkpointing     Manual             Nativo              Manual
+Melhor para       Prototipos rapidos Fluxos complexos    Ecossistema Google
+
+REGRA PRATICA:
+  - Prototipo rapido / POC -> CrewAI
+  - Fluxo complexo com condicoes -> LangGraph
+  - Ecossistema Google (Gemini) -> ADK
+  - Producao enterprise -> Avalie os 3 para seu caso
+```
+
+### LangGraph em 30 Segundos
+
+```python
+# Exemplo conceitual de LangGraph (fluxo de emprestimo)
+from langgraph.graph import StateGraph
+
+# 1. Definir o estado compartilhado
+class LoanState(TypedDict):
+    cpf: str
+    credit_result: dict
+    compliance_result: dict
+    decision: str
+
+# 2. Definir nodes (cada node = 1 agente ou funcao)
+def analyze_credit(state): ...
+def check_compliance(state): ...
+def make_decision(state): ...
+
+# 3. Definir o grafo
+graph = StateGraph(LoanState)
+graph.add_node("credit", analyze_credit)
+graph.add_node("compliance", check_compliance)
+graph.add_node("decision", make_decision)
+
+# 4. Definir edges (fluxo)
+graph.add_edge("credit", "compliance")     # Credito -> Compliance
+graph.add_edge("compliance", "decision")    # Compliance -> Decisao
+
+# 5. Condicional: se risco alto, vai para humano
+graph.add_conditional_edges("decision", route_by_risk, {
+    "low": END,
+    "high": "human_review"
+})
+```
+
+A vantagem: o **grafo e visual e debugavel**. Voce VE o fluxo, VE onde cada
+agente esta, e VE o state em cada ponto. Em producao, isso e ouro.
+
+---
+
 ## Reflexao Final
 
 > Voce comecou com 25 linhas de Python e um agente que mal sabia somar.

@@ -2,8 +2,9 @@
 
 > *"O que eu não consigo criar, eu não entendo."* - Richard Feynman
 
-**Baseado no livro:** *Agentic Architectural Patterns for Building Multi-Agent Systems*
-Dr. Ali Arsanjani & Juan Pablo Bustos (Packt, 2026)
+**Baseado nos livros:**
+- *Agentic Architectural Patterns for Building Multi-Agent Systems* - Dr. Ali Arsanjani & Juan Pablo Bustos (Packt, 2026)
+- *Building Applications with AI Agents* - O'Reilly (Early Release, 2025)
 
 ---
 

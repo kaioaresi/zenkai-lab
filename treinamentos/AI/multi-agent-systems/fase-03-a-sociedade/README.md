@@ -314,6 +314,110 @@ Auto-scaling de agentes -- igual auto-scaling de servidores na nuvem.
 
 ---
 
+## Decision Framework: Qual Padrao Escolher?
+
+Antes de construir, voce precisa decidir QUAL padrao usar. Essa decisao impacta
+custo, complexidade, latencia e confiabilidade. Use esta matrix:
+
+### Matrix de Decisao por Cenario
+
+```
++------------------+----------+-----------+-----------+-----------+----------+
+|  CRITERIO        | ROUTER   | SUPERVISOR| SWARM     | BLACKBOARD| CONTRACT |
+|                  |          |           |           |           | NET      |
++------------------+----------+-----------+-----------+-----------+----------+
+| Tarefa clara     |          |           |           |           |          |
+| e categorizada?  |  IDEAL   |  Bom      |  Nao usar |  Nao usar |  Overkill|
++------------------+----------+-----------+-----------+-----------+----------+
+| Fluxo precisa    |          |           |           |           |          |
+| ser auditavel?   |  Bom     |  IDEAL    |  Dificil  |  Bom      |  Bom     |
++------------------+----------+-----------+-----------+-----------+----------+
+| Precisa escalar  |          |           |           |           |          |
+| dinamicamente?   |  Limitado|  Limitado |  IDEAL    |  Bom      |  IDEAL   |
++------------------+----------+-----------+-----------+-----------+----------+
+| Agentes precisam |          |           |           |           |          |
+| construir sobre  |  Nao     |  Parcial  |  Parcial  |  IDEAL    |  Nao     |
+| trabalho mutuo?  |          |           |           |           |          |
++------------------+----------+-----------+-----------+-----------+----------+
+| Pool de agentes  |          |           |           |           |          |
+| dinamico/variavel|  Nao     |  Nao      |  Bom      |  Nao      |  IDEAL   |
++------------------+----------+-----------+-----------+-----------+----------+
+```
+
+### Analise de Tradeoffs
+
+```
+PADRAO          CUSTO API    LATENCIA     COMPLEXIDADE    DEBUGABILIDADE
+------          ---------    --------     ------------    --------------
+Router          Baixo (1x)   Baixa        Baixa           Alta
+                1 call rota
+                + 1 call agent
+
+Supervisor      Medio (N+1)  Media        Media           Alta
+                1 supervisor
+                + N agents
+
+Swarm           Alto (N*M)   Variavel     Alta            Baixa
+                Handoffs
+                imprevisiveis
+
+Blackboard      Medio (N*R)  Media-Alta   Media           Media
+                N agents *
+                R rodadas
+
+Contract-Net    Medio-Alto   Media        Alta            Media
+                Broadcast +
+                N bids + 1
+                execucao
+```
+
+### Regra do Polegar (Quick Decision)
+
+```
+"Preciso de um agente que..."
+
+  ...encaminhe para o especialista certo    -> ROUTER
+  ...coordene uma equipe com fluxo definido -> SUPERVISOR
+  ...se adapte sem controle central          -> SWARM
+  ...construa conhecimento colaborativo      -> BLACKBOARD
+  ...encontre o melhor agente disponivel     -> CONTRACT-NET
+
+Se nenhum se encaixa perfeitamente:
+  COMECE COM SUPERVISOR. E o mais seguro e debugavel.
+  Evolua para outros padroes conforme a necessidade real aparecer.
+```
+
+### Custo Real: O que Ninguem Te Conta
+
+```
+CENARIO: Analisar 1 emprestimo
+
+Agente Solo (Fase 2):
+  4 tool calls x ~500 tokens = 2.000 tokens
+  Custo: ~$0.002
+
+Supervisor + 3 Agentes (Fase 3):
+  1 supervisor (planning) = 1.000 tokens
+  3 agentes x 500 tokens  = 1.500 tokens
+  1 supervisor (consolidar) = 800 tokens
+  Custo: ~$0.006 (3x mais caro)
+
+Swarm com Voting (Fase 5):
+  3 agentes votando x 800 tokens = 2.400 tokens
+  Consolidacao = 500 tokens
+  Custo: ~$0.005 (2.5x mais caro)
+
+  PERGUNTA: A qualidade da decisao melhora o suficiente
+  para justificar 3x o custo? NEM SEMPRE.
+```
+
+**Feynman diria:** *"A elegancia nao esta na complexidade. Esta em usar a solucao
+mais simples que funciona. Um Supervisor resolve 80% dos casos multi-agent.
+Use Swarm quando REALMENTE precisar de adaptabilidade. Use Contract-Net quando
+REALMENTE tiver um pool dinamico de agentes."*
+
+---
+
 ## Lab 3: Sistema Multi-Agent de Emprestimos
 
 **Objetivo:** Construir um sistema multi-agent REAL usando CrewAI onde

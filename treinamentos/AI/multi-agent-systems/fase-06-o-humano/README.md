@@ -265,6 +265,124 @@ aprovado automaticamente. **O agente sabe quando precisa de ajuda.**
 
 ---
 
+## UX Design para Sistemas Agenticos
+
+Voce sabe QUANDO o agente deve parar e pedir ajuda. Mas COMO ele comunica isso
+ao usuario e igualmente importante. Um agente tecnicamente perfeito com UX ruim
+sera **abandonado** pelo usuario.
+
+### O Problema: A Caixa Preta
+
+```
+EXPERIENCIA RUIM (sem UX design):
+  Usuario: "Analise este emprestimo"
+  Agente:  [........... 45 segundos de silencio ...........]
+  Agente:  "Rejeitado."
+  Usuario: "????? Por que? O que voce fez? Em que ponto esta?"
+
+EXPERIENCIA BOA (com UX design):
+  Usuario: "Analise este emprestimo"
+  Agente:  "Iniciando analise. 3 etapas: credito, compliance, documentos."
+  Agente:  "[1/3] Analisando credito... Score 720, risco baixo."
+  Agente:  "[2/3] Verificando compliance... Cliente e PEP, preciso de aprovacao."
+  Agente:  "[2/3] PAUSA: Este cliente e Pessoa Exposta Politicamente.
+            Preciso da sua aprovacao para continuar. Deseja prosseguir? [S/N]"
+```
+
+### 5 Principios de UX para Agentes
+
+#### 1. Transparencia de Status (O que esta acontecendo?)
+
+```
+RUIM:   [carregando...]
+BOM:    [Etapa 2 de 4: Verificando compliance - estimativa: 10s]
+MELHOR: [Etapa 2 de 4: Verificando compliance]
+        [Verificando lista PEP... OK]
+        [Verificando sancoes internacionais... OK]
+        [Verificando compatibilidade renda... Alerta encontrado]
+```
+
+O usuario nunca deve ficar se perguntando "travou?".
+
+#### 2. Comunicacao de Capacidades (O que posso e NAO posso fazer?)
+
+```
+BOM ONBOARDING:
+  "Sou um agente de analise de credito. Posso:
+   - Analisar solicitacoes de emprestimo
+   - Verificar compliance e documentacao
+   - Calcular risco e parcelas
+
+   NAO posso:
+   - Aprovar emprestimos acima de R$ 500k (requer comite)
+   - Acessar dados de outros bancos
+   - Tomar decisoes sobre clientes PEP sem aprovacao humana"
+```
+
+Definir expectativas no inicio evita frustracoes depois.
+
+#### 3. Explicabilidade (Por que voce decidiu isso?)
+
+```
+RUIM:   "Emprestimo rejeitado."
+BOM:    "Emprestimo rejeitado. Motivos:
+         1. Score de credito (520) abaixo do minimo (600)
+         2. Relacao divida/renda (45%) acima do limite (30%)
+         3. Tempo de emprego (4 meses) abaixo do minimo (6 meses)"
+```
+
+Toda decisao do agente deve ter justificativa rastreavel (conecta com Fase 4 - FCoT).
+
+#### 4. Controle do Usuario (Eu mando aqui)
+
+```
+OPCOES DE CONTROLE:
+  [A]provar        - Aceitar a recomendacao do agente
+  [R]ejeitar       - Negar a recomendacao
+  [M]odificar      - Ajustar parametros e re-analisar
+  [D]etalhar       - Ver analise completa antes de decidir
+  [P]ausar         - Pausar processamento para revisao posterior
+  [C]ancelar       - Abortar analise completamente
+```
+
+O usuario deve SEMPRE ter o controle. O agente sugere, o usuario decide.
+
+#### 5. Sync vs Async (Espero ou volto depois?)
+
+```
+SINCRONO (resposta imediata):
+  Consulta simples, classificacao, calculo
+  "Qual o score deste cliente?" -> resposta em 2s
+
+  DESIGN: Typing indicator, latencia < 5s, resposta direta
+
+ASSINCRONO (processamento em background):
+  Analise batch, relatorios complexos, processos multi-agente
+  "Analise todos os 500 emprestimos pendentes" -> horas
+
+  DESIGN: Notificacao de inicio, barra de progresso,
+          notificacao ao concluir, resumo executivo
+```
+
+### Checklist de UX para seu Agente
+
+```
+[ ] O usuario sabe o que o agente pode/nao pode fazer?
+[ ] O usuario ve o progresso em tempo real?
+[ ] Toda decisao tem justificativa visivel?
+[ ] O usuario pode pausar/cancelar/modificar a qualquer momento?
+[ ] Erros sao comunicados com clareza e proximos passos?
+[ ] A experiencia e sincrona OU assincrona (nunca ambigua)?
+[ ] O agente se adapta ao contexto do usuario?
+    (usuario tecnico vs. leigo, urgente vs. rotina)
+```
+
+**Feynman diria:** *"De que adianta construir o motor mais potente do mundo
+se o volante nao responde e os pedais estao invertidos? A interface entre
+o humano e a maquina e tao importante quanto a maquina em si."*
+
+---
+
 ## Lab 6: Emprestimo com Human-in-the-Loop
 
 **Objetivo:** Modificar o sistema de emprestimos para que o agente saiba
@@ -986,6 +1104,11 @@ Um agente inteligente sabe navegar esse espectro.*
 | Agent Calls Proxy Agent | Cap. 8 - Cross-enterprise agent communication |
 | Encadeamento de padroes | Cap. 8 - Pattern chaining: corporate travel |
 | Guardrails e seguranca | Cap. 8 - Safety and trust in human-agent systems |
+| UX Design para Agentes | O'Reilly - Building AI Agents, Cap. 3 - User Experience Design for Agentic Systems |
+| Interaction Modalities | O'Reilly - Building AI Agents, Cap. 3 - Text, Graphical, Speech, Video interfaces |
+| Sync vs Async Experiences | O'Reilly - Building AI Agents, Cap. 3 - Synchronous vs Asynchronous Agent Experiences |
+| Communicating Capabilities | O'Reilly - Building AI Agents, Cap. 3 - Communicating Agent Capabilities |
+| Context Retention | O'Reilly - Building AI Agents, Cap. 3 - Context Retention and Continuity |
 
 ---
 
