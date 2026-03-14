@@ -1,0 +1,32 @@
+// Exercício 02 — Calculadora de IMC
+// Dificuldade: Fácil
+//
+// OBJETIVO:
+// Criar uma calculadora de IMC (Índice de Massa Corporal) que:
+// 1. Peça peso (kg) e altura (metros) do usuário
+// 2. Calcule: IMC = peso / (altura * altura)
+// 3. Classifique o resultado:
+//    - IMC < 18.5    → "Abaixo do peso"
+//    - 18.5 ≤ IMC < 25 → "Peso normal"
+//    - 25 ≤ IMC < 30   → "Sobrepeso"
+//    - IMC ≥ 30       → "Obesidade"
+// 4. Imprima o IMC com 2 casas decimais e a classificação
+//
+// EXEMPLO DE SAÍDA:
+// === Calculadora de IMC ===
+// Peso (kg): 75
+// Altura (m): 1.80
+//
+// Seu IMC: 23.15
+// Classificação: Peso normal
+//
+// DICAS:
+// - Use float64 para peso e altura
+// - Use if/else para classificação (adiante de Fase 01, mas tente!)
+// - fmt.Printf("%.2f", valor) para 2 casas decimais
+
+package main
+
+func main() {
+	// TODO: Implemente aqui
+}
