@@ -44,6 +44,7 @@ Only real technical depth.
 | [Prompt Engineering](./treinamentos/AI/prompt-engineering/) | Domínio completo de prompt engineering para IA generativa | 4 níveis + Desafio Final (17 módulos) | Prompt Engineering for Generative AI (O'Reilly, 2024) |
 | [Multi-Agent Systems](./treinamentos/AI/multi-agent-systems/) | De zero a arquiteto de sistemas multi-agentes autônomos | 3 atos / 9 fases | Agentic Architectural Patterns (Packt, 2026) |
 | [Claude Code](./treinamentos/AI/claude/) | Domínio do Claude Code como agente de engenharia | 4 níveis (23 módulos) | Documentação oficial Anthropic |
+| [Claude Certified Architect](./treinamentos/AI/claude-certified-architect/) | Preparação completa para certificação Claude Certified Architect (Foundations) | 5 domínios (30 módulos) + 6 simulados + Simulado Final 50 questões | Exam Guide Anthropic + Agent SDK + MCP + Claude API |
 
 ### Cloud
 

@@ -249,7 +249,8 @@ minha avo. Avalie de 1 a 10 em:
 - Completude (cobriu os conceitos principais?)
 
 Minha explicacao:
-[COLE SUA EXPLICACAO AQUI]
+
+Pensem uma bibliotecaria boa em entender pradões, essa pesso lê bastante sobre vários assuntos, quando uma pessoa faz perguntas ela para consegue memorisar as coisas ela tenta criar padrão tentando adivinhar/completar a frase da pessoa, para isso ela tem um sistema quando uma pessoal fala, "tem uma rabo, quatro patas e faz miau", a pessoa vai pensando em quais animais que fazem mais sentido responde, nesse caso a resposta está mais para um gato que para um jacaré.
 
 / I will paste below my explanation of how LLMs work, written for
 my grandmother. Rate from 1 to 10 on:
@@ -307,3 +308,7 @@ Se nao conseguiu responder com confianca, releia o modulo antes de prosseguir.
 - **Prompt e sua interface** - a qualidade da entrada determina a qualidade da saida. Prompt vago = resposta generica.
 - **Temperatura controla criatividade** - 0 para respostas exatas, 1 para respostas criativas. Escolha conforme o caso de uso.
 - **Janela de contexto e a memoria** - cada modelo tem um limite. Conversas muito longas fazem o modelo "esquecer" o inicio.
+
+Links:
+
+- https://platform.openai.com/tokenizer
