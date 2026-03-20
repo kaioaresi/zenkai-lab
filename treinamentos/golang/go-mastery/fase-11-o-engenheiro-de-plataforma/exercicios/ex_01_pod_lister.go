@@ -1,5 +1,5 @@
-// Exercicio 01 — Pod Lister
-// Dificuldade: Facil
+// Exercício 01 — Pod Lister
+// Dificuldade: Fácil
 //
 // OBJETIVO:
 // Criar um programa que lista todos os pods de um namespace especifico
@@ -13,7 +13,7 @@
 //    - Nome
 //    - Status (Running, Pending, Failed, etc.)
 //    - IP do Pod
-//    - Idade (tempo desde a criacao)
+//    - Idade (tempo desde a criação)
 //    - Quantidade de containers prontos (ex: 2/3)
 // 5. Exibir o total de pods no final
 //
@@ -25,18 +25,18 @@
 // - A idade pode ser calculada com time.Since(pod.CreationTimestamp.Time)
 //
 // REFERENCIA:
-// Veja lab_00_client_go.go para exemplos de conexao e listagem.
+// Veja lab_00_client_go.go para exemplos de conexão e listagem.
 
 package main
 
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 01 — Implemente o Pod Lister!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 01 — Implemente o Pod Lister!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
-	// TODO: Implementar a conexao com o cluster
+	// TODO: Implementar a conexão com o cluster
 	// TODO: Receber namespace via os.Args ou flag
-	// TODO: Listar pods e exibir informacoes formatadas
+	// TODO: Listar pods e exibir informações formatadas
 	// TODO: Exibir total de pods
 }

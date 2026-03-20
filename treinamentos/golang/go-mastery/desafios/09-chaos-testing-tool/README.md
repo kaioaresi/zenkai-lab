@@ -1,6 +1,6 @@
 # Desafio 09 — Chaos Testing Tool
 
-> **Dificuldade:** ★★★★☆ | **Tipo:** Testing / Resiliencia | **Fases aplicadas:** 03–06
+> **Dificuldade:** ★★★★☆ | **Tipo:** Testing / Resiliencia | **Fases aplicadas:** 05, 06, 11
 
 > **"Quebre em producao simulada para nao quebrar em producao real."**
 

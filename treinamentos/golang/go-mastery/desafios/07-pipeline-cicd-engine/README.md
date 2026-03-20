@@ -1,6 +1,6 @@
 # Desafio 07 — Pipeline CI/CD Engine
 
-> **Dificuldade:** ★★★★★ | **Tipo:** Engine / Runtime | **Fases aplicadas:** 03–06
+> **Dificuldade:** ★★★★★ | **Tipo:** Engine / Runtime | **Fases aplicadas:** 03, 05, 08, 09
 
 > **"Quem entende o motor, nao depende da ferramenta."**
 

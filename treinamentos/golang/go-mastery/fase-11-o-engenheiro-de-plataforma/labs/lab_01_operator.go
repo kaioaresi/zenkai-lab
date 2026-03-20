@@ -1,15 +1,15 @@
 // Lab 01 — Custom Kubernetes Operator
-// Objetivo: Construir um operator simples que gerencia um recurso customizado (CRD).
-// Vamos criar um operator "WebApp" que gerencia Deployments e Services automaticamente.
+// Objetivo: Construir um operator simples que gerência um recurso customizado (CRD).
+// Vamos criar um operator "WebApp" que gerência Deployments e Services automaticamente.
 //
-// Pre-requisitos:
+// Pré-requisitos:
 //   - Cluster Kubernetes rodando
 //   - go install sigs.k8s.io/controller-tools/cmd/controller-gen@latest
 //
-// Este lab demonstra os conceitos — para rodar de verdade, voce precisara
+// Este lab demonstra os conceitos — para rodar de verdade, você precisará
 // do scaffolding completo (kubebuilder init / operator-sdk init).
 //
-// Execute: go run lab_01_operator.go (modo demonstracao)
+// Execute: go run lab_01_operator.go (modo demonstração)
 
 package main
 
@@ -31,10 +31,10 @@ import (
 // ============================================================
 // PASSO 1: Definir o CRD (Custom Resource Definition)
 // ============================================================
-// O CRD e o "contrato" do seu recurso customizado.
+// O CRD é o "contrato" do seu recurso customizado.
 // Ele define spec (estado desejado) e status (estado atual).
 
-// WebApp e o recurso customizado que nosso operator gerencia
+// WebApp é o recurso customizado que nosso operator gerência
 type WebApp struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
@@ -48,13 +48,13 @@ type WebAppSpec struct {
 	// Imagem do container (ex: nginx:1.25, myapp:latest)
 	Image string `json:"image"`
 
-	// Numero de replicas desejadas
+	// Numero de réplicas desejadas
 	Replicas int32 `json:"replicas"`
 
-	// Porta que a aplicacao expoe
+	// Porta que a aplicação expoe
 	Port int32 `json:"port"`
 
-	// Variaveis de ambiente opcionais
+	// Variáveis de ambiente opcionais
 	Env map[string]string `json:"env,omitempty"`
 }
 
@@ -63,17 +63,17 @@ type WebAppStatus struct {
 	// Fase atual: Pending, Deploying, Running, Failed
 	Phase string `json:"phase"`
 
-	// Quantas replicas estao prontas
+	// Quantas réplicas estão prontas
 	ReadyReplicas int32 `json:"readyReplicas"`
 
-	// Endpoint do servico (se existir)
+	// Endpoint do serviço (se existir)
 	Endpoint string `json:"endpoint,omitempty"`
 
-	// Conditions seguem a convencao do Kubernetes
+	// Conditions seguem a convenção do Kubernetes
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
 }
 
-// WebAppList e a lista de WebApps (necessario para client-go)
+// WebAppList é a lista de WebApps (necessário para client-go)
 type WebAppList struct {
 	metav1.TypeMeta `json:",inline"`
 	metav1.ListMeta `json:"metadata,omitempty"`
@@ -81,20 +81,20 @@ type WebAppList struct {
 }
 
 // ============================================================
-// PASSO 2: O Reconciler — o coracao do operator
+// PASSO 2: O Reconciler — o coração do operator
 // ============================================================
-// O reconciler e chamado toda vez que algo muda no cluster
+// O reconciler é chamado toda vez que algo muda no cluster
 // relacionado ao nosso recurso. Ele DEVE ser idempotente.
 
 const finalizerName = "webapp.example.com/finalizer"
 
-// WebAppReconciler implementa a logica de reconciliacao
+// WebAppReconciler implementa a lógica de reconciliação
 type WebAppReconciler struct {
 	client.Client
 	Scheme *runtime.Scheme
 }
 
-// Reconcile e o metodo principal — chamado a cada evento relevante
+// Reconcile é o método principal — chamado a cada evento relevante
 func (r *WebAppReconciler) Reconcile(ctx context.Context, req reconcile.Request) (reconcile.Result, error) {
 	log := ctrl.LoggerFrom(ctx)
 	log.Info("Reconciliando WebApp", "name", req.NamespacedName)
@@ -102,16 +102,16 @@ func (r *WebAppReconciler) Reconcile(ctx context.Context, req reconcile.Request)
 	// ---- PASSO 2.1: Buscar o recurso ----
 	var webapp WebApp
 	if err := r.Get(ctx, req.NamespacedName, &webapp); err != nil {
-		// Se nao encontrou, foi deletado — nada a fazer
+		// Se não encontrou, foi deletado — nada a fazer
 		return reconcile.Result{}, client.IgnoreNotFound(err)
 	}
 
-	// ---- PASSO 2.2: Verificar delecao (finalizer) ----
+	// ---- PASSO 2.2: Verificar deleção (finalizer) ----
 	if !webapp.DeletionTimestamp.IsZero() {
 		return r.handleDeletion(ctx, &webapp)
 	}
 
-	// ---- PASSO 2.3: Adicionar finalizer se nao existe ----
+	// ---- PASSO 2.3: Adicionar finalizer se não existe ----
 	if !controllerutil.ContainsFinalizer(&webapp, finalizerName) {
 		controllerutil.AddFinalizer(&webapp, finalizerName)
 		if err := r.Update(ctx, &webapp); err != nil {
@@ -141,7 +141,7 @@ func (r *WebAppReconciler) Reconcile(ctx context.Context, req reconcile.Request)
 		return reconcile.Result{}, err
 	}
 
-	// Reagendar reconciliacao periodica (30 segundos)
+	// Reagendar reconciliação periódica (30 segundos)
 	return reconcile.Result{RequeueAfter: 30 * time.Second}, nil
 }
 
@@ -156,7 +156,7 @@ func (r *WebAppReconciler) reconcileDeployment(ctx context.Context, webapp *WebA
 		envVars = append(envVars, corev1.EnvVar{Name: k, Value: v})
 	}
 
-	replicas := webapp.Spec.Replicas
+	réplicas := webapp.Spec.Replicas
 
 	deploy := &appsv1.Deployment{
 		ObjectMeta: metav1.ObjectMeta{
@@ -193,8 +193,8 @@ func (r *WebAppReconciler) reconcileDeployment(ctx context.Context, webapp *WebA
 		},
 	}
 
-	// Owner Reference — o Deployment e "filho" do WebApp
-	// Se o WebApp for deletado, o Deployment tambem sera (garbage collection)
+	// Owner Reference — o Deployment é "filho" do WebApp
+	// Se o WebApp for deletado, o Deployment também será (garbage collection)
 	if err := ctrl.SetControllerReference(webapp, deploy, r.Scheme); err != nil {
 		return fmt.Errorf("erro ao definir owner reference: %w", err)
 	}
@@ -245,12 +245,12 @@ func (r *WebAppReconciler) reconcileService(ctx context.Context, webapp *WebApp)
 
 func (r *WebAppReconciler) handleDeletion(ctx context.Context, webapp *WebApp) (reconcile.Result, error) {
 	if controllerutil.ContainsFinalizer(webapp, finalizerName) {
-		// Fazer cleanup customizado antes de permitir a delecao
+		// Fazer cleanup customizado antes de permitir a deleção
 		fmt.Printf("[Finalizer] Limpando recursos externos para %s/%s\n",
 			webapp.Namespace, webapp.Name)
 
 		// Exemplo: remover registro DNS, limpar cache, notificar sistema externo
-		// TODO: Adicione sua logica de cleanup aqui
+		// TODO: Adicione sua lógica de cleanup aqui
 
 		// Remover o finalizer para permitir que o K8s delete o recurso
 		controllerutil.RemoveFinalizer(webapp, finalizerName)
@@ -264,8 +264,8 @@ func (r *WebAppReconciler) handleDeletion(ctx context.Context, webapp *WebApp) (
 // ============================================================
 // PASSO 5: Setup do Manager
 // ============================================================
-// O Manager gerencia o lifecycle de todos os controllers.
-// Em producao, ele tambem gerencia leader election, metrics, health probes.
+// O Manager gerência o lifecycle de todos os controllers.
+// Em produção, ele também gerência leader election, metrics, health probes.
 
 func setupManager() error {
 	scheme := runtime.NewScheme()
@@ -298,7 +298,7 @@ func setupManager() error {
 func main() {
 	fmt.Println("=== Lab 01: Custom Kubernetes Operator ===\n")
 
-	// Demonstracao dos conceitos
+	// Demonstração dos conceitos
 	fmt.Println("--- Estrutura de um WebApp CRD ---")
 
 	webapp := WebApp{
@@ -323,14 +323,14 @@ func main() {
 	fmt.Printf("  Porta:    %d\n", webapp.Spec.Port)
 	fmt.Printf("  Env vars: %d\n", len(webapp.Spec.Env))
 
-	fmt.Println("\n--- Fluxo de Reconciliacao ---")
+	fmt.Println("\n--- Fluxo de Reconciliação ---")
 	fmt.Println("1. Evento detectado (create/update/delete)")
 	fmt.Println("2. Reconciler busca o recurso")
 	fmt.Println("3. Verifica finalizers")
 	fmt.Println("4. Reconcilia Deployment")
 	fmt.Println("5. Reconcilia Service")
 	fmt.Println("6. Atualiza status")
-	fmt.Println("7. Reagenda proximo check (30s)")
+	fmt.Println("7. Reagenda próximo check (30s)")
 
 	// Para rodar de verdade, descomente:
 	// TODO: Descomente para iniciar o operator (requer cluster K8s e CRD instalado)
@@ -338,6 +338,6 @@ func main() {
 	//     log.Fatal(err)
 	// }
 
-	fmt.Println("\n=== Lab 01 concluido! ===")
+	fmt.Println("\n=== Lab 01 concluído! ===")
 	fmt.Println("Para um operator completo, use: kubebuilder init && kubebuilder create api")
 }

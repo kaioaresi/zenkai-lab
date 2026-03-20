@@ -1,6 +1,6 @@
 # Desafio 08 — Incident Bot (ChatOps)
 
-> **Dificuldade:** ★★★★☆ | **Tipo:** Bot / Automacao | **Fases aplicadas:** 03–06
+> **Dificuldade:** ★★★★☆ | **Tipo:** Bot / Automacao | **Fases aplicadas:** 05, 07, 08, 11
 
 > **"Automatize a resposta, nao o panico."**
 

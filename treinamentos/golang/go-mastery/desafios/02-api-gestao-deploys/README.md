@@ -1,6 +1,6 @@
 # Desafio 02 — REST API de Gestao de Deploys
 
-> **Dificuldade:** ★★★☆☆ | **Tipo:** API REST | **Fases aplicadas:** 01–04
+> **Dificuldade:** ★★★☆☆ | **Tipo:** API REST | **Fases aplicadas:** 03, 06, 07, 07b, 09
 
 > **"Quem controla os deploys, controla a estabilidade."**
 

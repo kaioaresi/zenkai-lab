@@ -1,6 +1,6 @@
 # Desafio 05 — Terraform Provider Custom
 
-> **Dificuldade:** ★★★★☆ | **Tipo:** Provider / Plugin | **Fases aplicadas:** 02–05
+> **Dificuldade:** ★★★★☆ | **Tipo:** Provider / Plugin | **Fases aplicadas:** 02, 06, 09, 11
 
 > **"Infraestrutura como codigo so funciona quando tudo e codigo."**
 

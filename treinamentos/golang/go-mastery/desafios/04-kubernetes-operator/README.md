@@ -1,6 +1,6 @@
 # Desafio 04 — Kubernetes Operator
 
-> **Dificuldade:** ★★★★☆ | **Tipo:** Operator / Controller | **Fases aplicadas:** 02–06
+> **Dificuldade:** ★★★★☆ | **Tipo:** Operator / Controller | **Fases aplicadas:** 02, 05, 09, 11
 
 > **"Automatize o que humanos nao deveriam repetir."**
 

@@ -1,14 +1,14 @@
-// Lab 04 — Automacao de Infra com SSH
+// Lab 04 — Automação de Infra com SSH
 // Objetivo: Aprender a conectar em servidores remotos via SSH programaticamente,
 // executar comandos e transferir arquivos usando Go.
 //
-// Pre-requisitos:
+// Pré-requisitos:
 //   - go get golang.org/x/crypto/ssh
 //   - go get github.com/pkg/sftp
-//   - Um servidor SSH acessivel (pode ser localhost com sshd rodando)
+//   - Um servidor SSH acessível (pode ser localhost com sshd rodando)
 //
 // ATENCAO: Este lab usa InsecureIgnoreHostKey para simplificar.
-// Em producao, SEMPRE use known_hosts para verificar a identidade do servidor.
+// Em produção, SEMPRE use known_hosts para verificar a identidade do servidor.
 //
 // Execute: go run lab_04_ssh.go
 
@@ -27,7 +27,7 @@ import (
 )
 
 // ============================================================
-// PASSO 1: Metodos de autenticacao
+// PASSO 1: Métodos de autenticação
 // ============================================================
 
 // connectWithKey conecta usando chave privada SSH (mais seguro)
@@ -48,9 +48,9 @@ func connectWithKey(host, user, keyPath string) (*ssh.Client, error) {
 	config := &ssh.ClientConfig{
 		User: user,
 		Auth: []ssh.AuthMethod{
-			ssh.PublicKeys(signer), // Autenticacao por chave publica
+			ssh.PublicKeys(signer), // Autenticação por chave pública
 		},
-		// ATENCAO: Em producao, use ssh.FixedHostKey() ou knownhosts.New()
+		// ATENCAO: Em produção, use ssh.FixedHostKey() ou knownhosts.New()
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		Timeout:         10 * time.Second,
 	}
@@ -64,7 +64,7 @@ func connectWithPassword(host, user, password string) (*ssh.Client, error) {
 	config := &ssh.ClientConfig{
 		User: user,
 		Auth: []ssh.AuthMethod{
-			ssh.Password(password), // Autenticacao por senha
+			ssh.Password(password), // Autenticação por senha
 		},
 		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
 		Timeout:         10 * time.Second,
@@ -80,11 +80,11 @@ func connectWithPassword(host, user, password string) (*ssh.Client, error) {
 
 // runCommand executa um comando e retorna o output
 func runCommand(client *ssh.Client, cmd string) (string, error) {
-	// Cada comando precisa de uma NOVA sessao
-	// Uma sessao so pode executar um comando
+	// Cada comando precisa de uma NOVA sessão
+	// Uma sessão so pode executar um comando
 	session, err := client.NewSession()
 	if err != nil {
-		return "", fmt.Errorf("erro ao criar sessao: %w", err)
+		return "", fmt.Errorf("erro ao criar sessão: %w", err)
 	}
 	defer session.Close()
 
@@ -99,7 +99,7 @@ func runCommand(client *ssh.Client, cmd string) (string, error) {
 func runCommandStreaming(client *ssh.Client, cmd string) error {
 	session, err := client.NewSession()
 	if err != nil {
-		return fmt.Errorf("erro ao criar sessao: %w", err)
+		return fmt.Errorf("erro ao criar sessão: %w", err)
 	}
 	defer session.Close()
 
@@ -111,7 +111,7 @@ func runCommandStreaming(client *ssh.Client, cmd string) error {
 	return session.Run(cmd)
 }
 
-// runMultipleCommands executa varios comandos em sequencia
+// runMultipleCommands executa varios comandos em sequência
 // Concatena com && para parar no primeiro erro
 func runMultipleCommands(client *ssh.Client, commands []string) (string, error) {
 	combined := strings.Join(commands, " && ")
@@ -124,7 +124,7 @@ func runMultipleCommands(client *ssh.Client, commands []string) (string, error) 
 
 // uploadFile envia um arquivo local para o servidor remoto
 func uploadFile(client *ssh.Client, localPath, remotePath string) error {
-	// Criar cliente SFTP sobre a conexao SSH existente
+	// Criar cliente SFTP sobre a conexão SSH existente
 	sftpClient, err := sftp.NewClient(client)
 	if err != nil {
 		return fmt.Errorf("erro ao criar cliente SFTP: %w", err)
@@ -145,7 +145,7 @@ func uploadFile(client *ssh.Client, localPath, remotePath string) error {
 	}
 	defer dstFile.Close()
 
-	// Copiar conteudo
+	// Copiar conteúdo
 	bytes, err := io.Copy(dstFile, srcFile)
 	if err != nil {
 		return fmt.Errorf("erro ao copiar arquivo: %w", err)
@@ -186,7 +186,7 @@ func downloadFile(client *ssh.Client, remotePath, localPath string) error {
 	return nil
 }
 
-// listRemoteDir lista arquivos em um diretorio remoto
+// listRemoteDir lista arquivos em um diretório remoto
 func listRemoteDir(client *ssh.Client, remotePath string) error {
 	sftpClient, err := sftp.NewClient(client)
 	if err != nil {
@@ -196,14 +196,14 @@ func listRemoteDir(client *ssh.Client, remotePath string) error {
 
 	entries, err := sftpClient.ReadDir(remotePath)
 	if err != nil {
-		return fmt.Errorf("erro ao listar diretorio %s: %w", remotePath, err)
+		return fmt.Errorf("erro ao listar diretório %s: %w", remotePath, err)
 	}
 
-	fmt.Printf("[SFTP] Conteudo de %s:\n", remotePath)
+	fmt.Printf("[SFTP] Conteúdo de %s:\n", remotePath)
 	for _, entry := range entries {
 		tipo := "arquivo"
 		if entry.IsDir() {
-			tipo = "diretorio"
+			tipo = "diretório"
 		}
 		fmt.Printf("  %-10s %-40s %d bytes\n", tipo, entry.Name(), entry.Size())
 	}
@@ -222,13 +222,13 @@ func connectViaBastion(bastionAddr, targetAddr, user, keyPath string) (*ssh.Clie
 		return nil, fmt.Errorf("erro ao conectar no bastion: %w", err)
 	}
 
-	// 2. Criar conexao TCP do bastion ate o servidor alvo
+	// 2. Criar conexão TCP do bastion até o servidor alvo
 	conn, err := bastionClient.Dial("tcp", targetAddr+":22")
 	if err != nil {
 		return nil, fmt.Errorf("erro ao criar tunel pelo bastion: %w", err)
 	}
 
-	// 3. Estabelecer sessao SSH sobre a conexao tunelada
+	// 3. Estabelecer sessão SSH sobre a conexão tunelada
 	key, err := os.ReadFile(keyPath)
 	if err != nil {
 		return nil, err
@@ -252,10 +252,10 @@ func connectViaBastion(bastionAddr, targetAddr, user, keyPath string) (*ssh.Clie
 }
 
 // ============================================================
-// PASSO 5: Executor paralelo (multiplos servidores)
+// PASSO 5: Executor paralelo (múltiplos servidores)
 // ============================================================
 
-// SSHResult armazena o resultado de uma execucao remota
+// SSHResult armazena o resultado de uma execução remota
 type SSHResult struct {
 	Host   string
 	Output string
@@ -291,17 +291,17 @@ func runOnMultipleHosts(hosts []string, user, keyPath, cmd string) []SSHResult {
 }
 
 func main() {
-	fmt.Println("=== Lab 04: Automacao de Infra com SSH ===\n")
+	fmt.Println("=== Lab 04: Automação de Infra com SSH ===\n")
 
 	fmt.Println("--- Conceitos demonstrados ---")
 	fmt.Println(`
-  1. Autenticacao por chave privada (recomendado)
-  2. Autenticacao por senha (menos seguro)
+  1. Autenticação por chave privada (recomendado)
+  2. Autenticação por senha (menos seguro)
   3. Execucao de comandos remotos
   4. Streaming de output em tempo real
   5. Transferencia de arquivos (SFTP)
   6. Jump host / Bastion
-  7. Execucao paralela em multiplos hosts
+  7. Execucao paralela em múltiplos hosts
 `)
 
 	fmt.Println("--- Exemplo de uso ---")
@@ -347,9 +347,9 @@ func main() {
 	// }
 	// fmt.Println(output)
 
-	fmt.Println("\n=== Lab 04 concluido! ===")
-	fmt.Println("Configure as variaveis de conexao e descomente o codigo para testar.")
+	fmt.Println("\n=== Lab 04 concluído! ===")
+	fmt.Println("Configure as variáveis de conexão e descomente o código para testar.")
 
-	// Evitar warning de import nao usado
+	// Evitar warning de import não usado
 	_ = log.Println
 }

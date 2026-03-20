@@ -1,6 +1,6 @@
 # Desafio 03 — CLI Multi-Cloud
 
-> **Dificuldade:** ★★★☆☆ | **Tipo:** CLI | **Fases aplicadas:** 01–04
+> **Dificuldade:** ★★★☆☆ | **Tipo:** CLI | **Fases aplicadas:** 04, 08, 09, 11
 
 > **"Uma interface, multiplas nuvens."**
 

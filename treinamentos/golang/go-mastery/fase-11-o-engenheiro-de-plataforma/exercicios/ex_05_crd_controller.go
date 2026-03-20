@@ -1,12 +1,12 @@
-// Exercicio 05 — CRD Controller
-// Dificuldade: Medio
+// Exercício 05 — CRD Controller
+// Dificuldade: Médio
 //
 // OBJETIVO:
 // Estender o operator do ex_04 para que o CronBackup controller
 // crie Jobs do Kubernetes quando chegar a hora do backup.
 //
 // REQUISITOS:
-// 1. Reutilizar o CRD CronBackup do exercicio anterior
+// 1. Reutilizar o CRD CronBackup do exercício anterior
 // 2. No Reconcile(), verificar se e hora de executar o backup:
 //    - Comparar time.Now() com Status.NextBackup
 //    - Se passou do horario, criar um Job do Kubernetes
@@ -17,7 +17,7 @@
 //    - Ter owner reference apontando para o CronBackup
 // 4. Apos criar o Job, atualizar o status:
 //    - LastBackup = time.Now()
-//    - NextBackup = proximo horario do cron
+//    - NextBackup = próximo horario do cron
 //    - BackupCount++
 // 5. Implementar limpeza de backups antigos (baseado em Retention)
 //    - Deletar Jobs mais antigos que Retention dias
@@ -36,13 +36,13 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 05 — Implemente o CRD Controller!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 05 — Implemente o CRD Controller!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
 	// TODO: Reutilizar CRD do ex_04
-	// TODO: Implementar logica de verificacao de horario
+	// TODO: Implementar lógica de verificação de horario
 	// TODO: Criar Job do Kubernetes com as specs corretas
 	// TODO: Definir owner reference
-	// TODO: Atualizar status apos criacao do Job
+	// TODO: Atualizar status após criação do Job
 	// TODO: Implementar limpeza de Jobs antigos
 }

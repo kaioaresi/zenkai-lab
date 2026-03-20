@@ -1,15 +1,15 @@
 // Lab 02 — Terraform Provider SDK
 // Objetivo: Entender como criar um Terraform provider customizado usando o Plugin Framework.
-// Vamos criar um provider ficticio "mycloud" que gerencia servidores virtuais.
+// Vamos criar um provider fictício "mycloud" que gerência servidores virtuais.
 //
-// Pre-requisitos:
+// Pré-requisitos:
 //   - Terraform >= 1.5 instalado
-//   - Conhecimento basico de HCL e terraform plan/apply
+//   - Conhecimento básico de HCL e terraform plan/apply
 //
 // Este lab demonstra a estrutura completa de um provider.
-// Para compilar e testar de verdade, voce precisara do go.mod com as dependencias.
+// Para compilar e testar de verdade, você precisará do go.mod com as dependências.
 //
-// Execute: go run lab_02_terraform.go (modo demonstracao)
+// Execute: go run lab_02_terraform.go (modo demonstração)
 
 package main
 
@@ -28,8 +28,8 @@ import (
 // ============================================================
 // PASSO 1: Definir o Provider
 // ============================================================
-// O provider e o ponto de entrada. Ele define:
-// - Schema de configuracao (api_key, endpoint)
+// O provider é o ponto de entrada. Ele define:
+// - Schema de configuração (api_key, endpoint)
 // - Lista de resources (CRUD)
 // - Lista de data sources (read-only)
 
@@ -44,25 +44,25 @@ func (p *MyCloudProvider) Metadata(_ context.Context, _ provider.MetadataRequest
 	resp.Version = p.version
 }
 
-// Schema define os campos de configuracao do provider
+// Schema define os campos de configuração do provider
 func (p *MyCloudProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "Provider para gerenciar recursos na MyCloud.",
 		Attributes: map[string]schema.Attribute{
 			"api_key": schema.StringAttribute{
-				Description: "Chave de API para autenticacao",
+				Description: "Chave de API para autenticação",
 				Required:    true,
-				Sensitive:   true, // Nao aparece no plan/state em texto claro
+				Sensitive:   true, // Não aparece no plan/state em texto claro
 			},
 			"endpoint": schema.StringAttribute{
-				Description: "Endpoint da API (padrao: https://api.mycloud.com)",
+				Description: "Endpoint da API (padrão: https://api.mycloud.com)",
 				Optional:    true,
 			},
 		},
 	}
 }
 
-// Configure e chamado apos validar o schema — cria o cliente da API
+// Configure é chamado após validar o schema — cria o cliente da API
 func (p *MyCloudProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
 	fmt.Println("[Provider] Configurando MyCloud provider...")
 
@@ -96,12 +96,12 @@ func (p *MyCloudProvider) DataSources(_ context.Context) []func() datasource.Dat
 // ============================================================
 // PASSO 2: Definir um Resource (CRUD completo)
 // ============================================================
-// Um resource representa algo que o Terraform gerencia.
+// Um resource representa algo que o Terraform gerência.
 // Ele implementa Create, Read, Update, Delete.
 
-// ServerResource gerencia servidores virtuais na MyCloud
+// ServerResource gerência servidores virtuais na MyCloud
 type ServerResource struct {
-	// client *api.Client // Em producao, seria o cliente da API
+	// client *api.Client // Em produção, seria o cliente da API
 }
 
 // ServerModel mapeia os campos do HCL para tipos Go
@@ -130,8 +130,8 @@ func (r *ServerResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 		Description: "Gerencia um servidor virtual na MyCloud.",
 		Attributes: map[string]resourceschema.Attribute{
 			"id": resourceschema.StringAttribute{
-				Description: "Identificador unico do servidor",
-				Computed:    true, // Gerado pela API, nao pelo usuario
+				Description: "Identificador único do servidor",
+				Computed:    true, // Gerado pela API, não pelo usuario
 			},
 			"name": resourceschema.StringAttribute{
 				Description: "Nome do servidor",
@@ -142,7 +142,7 @@ func (r *ServerResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Required:    true,
 			},
 			"memory_mb": resourceschema.Int64Attribute{
-				Description: "Memoria RAM em MB",
+				Description: "Memória RAM em MB",
 				Required:    true,
 			},
 			"image": resourceschema.StringAttribute{
@@ -150,16 +150,16 @@ func (r *ServerResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Required:    true,
 			},
 			"region": resourceschema.StringAttribute{
-				Description: "Regiao onde o servidor sera criado",
+				Description: "Região onde o servidor será criado",
 				Optional:    true,
-				Computed:    true, // Se nao informado, usa padrao
+				Computed:    true, // Se não informado, usa padrão
 			},
 			"status": resourceschema.StringAttribute{
 				Description: "Status atual do servidor",
 				Computed:    true,
 			},
 			"ip_address": resourceschema.StringAttribute{
-				Description: "Endereco IP publico do servidor",
+				Description: "Endereço IP público do servidor",
 				Computed:    true,
 			},
 		},
@@ -170,7 +170,7 @@ func (r *ServerResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 // PASSO 3: Implementar CRUD
 // ============================================================
 
-// Create e chamado quando: terraform apply (recurso novo)
+// Create é chamado quando: terraform apply (recurso novo)
 func (r *ServerResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	fmt.Println("[Create] Criando servidor...")
 
@@ -205,7 +205,7 @@ func (r *ServerResource) Create(ctx context.Context, req resource.CreateRequest,
 	resp.Diagnostics.Append(diags...)
 }
 
-// Read e chamado quando: terraform plan (sincronizar state com realidade)
+// Read é chamado quando: terraform plan (sincronizar state com realidade)
 func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	fmt.Println("[Read] Lendo estado atual do servidor...")
 
@@ -219,7 +219,7 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
 	// TODO: Chamar API para obter estado atual
 	// server, err := r.client.GetServer(state.ID.ValueString())
 	// if err != nil {
-	//     resp.State.RemoveResource(ctx) // Recurso nao existe mais
+	//     resp.State.RemoveResource(ctx) // Recurso não existe mais
 	//     return
 	// }
 
@@ -231,7 +231,7 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
 	resp.Diagnostics.Append(diags...)
 }
 
-// Update e chamado quando: terraform apply (recurso existente com mudancas)
+// Update é chamado quando: terraform apply (recurso existente com mudanças)
 func (r *ServerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	fmt.Println("[Update] Atualizando servidor...")
 
@@ -247,7 +247,7 @@ func (r *ServerResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
-	// Manter o ID do state (nao muda)
+	// Manter o ID do state (não muda)
 	plan.ID = state.ID
 
 	// TODO: Chamar API para atualizar
@@ -261,7 +261,7 @@ func (r *ServerResource) Update(ctx context.Context, req resource.UpdateRequest,
 	resp.Diagnostics.Append(diags...)
 }
 
-// Delete e chamado quando: terraform destroy
+// Delete é chamado quando: terraform destroy
 func (r *ServerResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	fmt.Println("[Delete] Deletando servidor...")
 
@@ -276,11 +276,11 @@ func (r *ServerResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	// err := r.client.DeleteServer(state.ID.ValueString())
 
 	fmt.Printf("[Delete] Servidor %s deletado\n", state.ID.ValueString())
-	// O state e removido automaticamente ao retornar sem erro
+	// O state é removido automaticamente ao retornar sem erro
 }
 
 // ============================================================
-// PASSO 4: Demonstracao
+// PASSO 4: Demonstração
 // ============================================================
 
 func main() {
@@ -290,7 +290,7 @@ func main() {
 	fmt.Println(`
   Um Terraform provider tem 3 componentes principais:
 
-  1. PROVIDER — Configuracao global (autenticacao, endpoint)
+  1. PROVIDER — Configuração global (autenticação, endpoint)
      terraform {
        required_providers {
          mycloud = { source = "registry.terraform.io/myorg/mycloud" }
@@ -318,7 +318,7 @@ func main() {
 	fmt.Println("--- Ciclo de Vida CRUD ---")
 	fmt.Println(`
   terraform plan  → chama Read() para sincronizar state
-  terraform apply → chama Create() ou Update() conforme necessario
+  terraform apply → chama Create() ou Update() conforme necessário
   terraform destroy → chama Delete()
 
   Fluxo completo:
@@ -328,7 +328,7 @@ func main() {
 `)
 
 	// Simular ciclo CRUD
-	fmt.Println("--- Simulacao de CRUD ---")
+	fmt.Println("--- Simulação de CRUD ---")
 
 	server := ServerModel{
 		Name:   types.StringValue("meu-servidor"),
@@ -340,7 +340,7 @@ func main() {
 	fmt.Printf("\nServidor planejado:\n")
 	fmt.Printf("  Nome:    %s\n", server.Name.ValueString())
 	fmt.Printf("  CPUs:    %d\n", server.CPUs.ValueInt64())
-	fmt.Printf("  Memoria: %d MB\n", server.Memory.ValueInt64())
+	fmt.Printf("  Memória: %d MB\n", server.Memory.ValueInt64())
 	fmt.Printf("  Imagem:  %s\n", server.Image.ValueString())
 
 	// Simular Create
@@ -353,11 +353,11 @@ func main() {
 	fmt.Printf("  ID:     %s\n", server.ID.ValueString())
 	fmt.Printf("  Status: %s\n", server.Status.ValueString())
 	fmt.Printf("  IP:     %s\n", server.IP.ValueString())
-	fmt.Printf("  Regiao: %s\n", server.Region.ValueString())
+	fmt.Printf("  Região: %s\n", server.Region.ValueString())
 
-	fmt.Println("\n=== Lab 02 concluido! ===")
+	fmt.Println("\n=== Lab 02 concluído! ===")
 	fmt.Println("Para criar um provider real:")
-	fmt.Println("  1. terraform-plugin-framework como dependencia")
+	fmt.Println("  1. terraform-plugin-framework como dependência")
 	fmt.Println("  2. Implementar provider.Provider interface")
 	fmt.Println("  3. Implementar resource.Resource para cada recurso")
 	fmt.Println("  4. Compilar e instalar em ~/.terraform.d/plugins/")

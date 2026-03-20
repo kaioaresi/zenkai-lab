@@ -1,14 +1,14 @@
-// Exercicio 19 — Webhook Receiver
-// Dificuldade: Facil
+// Exercício 19 — Webhook Receiver
+// Dificuldade: Fácil
 //
 // OBJETIVO:
-// Criar um servidor que recebe webhooks de multiplas fontes (GitHub, GitLab,
-// Alertmanager) com verificacao HMAC e roteamento por tipo de evento.
+// Criar um servidor que recebe webhooks de múltiplas fontes (GitHub, GitLab,
+// Alertmanager) com verificação HMAC e roteamento por tipo de evento.
 //
 // REQUISITOS:
-// 1. Implementar verificacao HMAC-SHA256 para webhooks:
+// 1. Implementar verificação HMAC-SHA256 para webhooks:
 //    - GitHub: header X-Hub-Signature-256, formato "sha256=..."
-//    - GitLab: header X-Gitlab-Token (comparacao direta)
+//    - GitLab: header X-Gitlab-Token (comparação direta)
 //    - Generico: header Authorization com Bearer token
 //
 // 2. Implementar handlers para cada fonte:
@@ -29,7 +29,7 @@
 // 5. Implementar endpoint /health que retorna 200
 //
 // DICA:
-// - crypto/hmac e crypto/sha256 para verificacao HMAC
+// - crypto/hmac e crypto/sha256 para verificação HMAC
 // - hmac.Equal() e seguro contra timing attacks
 // - Para rate limiting, use um map[string][]time.Time (simplificado)
 //   ou golang.org/x/time/rate
@@ -43,8 +43,8 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 19 — Implemente o Webhook Receiver!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 19 — Implemente o Webhook Receiver!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
 	// TODO: Implementar verifyHMAC() para cada fonte
 	// TODO: Implementar handler GitHub (/webhooks/github)

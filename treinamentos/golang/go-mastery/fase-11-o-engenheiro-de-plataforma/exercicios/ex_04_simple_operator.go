@@ -1,9 +1,9 @@
-// Exercicio 04 — Simple Operator
-// Dificuldade: Facil
+// Exercício 04 — Simple Operator
+// Dificuldade: Fácil
 //
 // OBJETIVO:
-// Criar a estrutura basica de um operator que gerencia um recurso customizado
-// "CronBackup". O operator deve observar o CRD e logar as acoes de reconciliacao.
+// Criar a estrutura básica de um operator que gerência um recurso customizado
+// "CronBackup". O operator deve observar o CRD e logar as ações de reconciliação.
 //
 // REQUISITOS:
 // 1. Definir o CRD CronBackup com:
@@ -17,14 +17,14 @@
 //    - LastBackup time.Time
 //    - NextBackup time.Time
 //    - BackupCount int
-// 2. Implementar o Reconciler com logica basica:
+// 2. Implementar o Reconciler com lógica básica:
 //    - Logar quando um CronBackup e criado/atualizado/deletado
 //    - Atualizar o status com Phase = "Active"
 //    - Calcular NextBackup baseado no Schedule
-// 3. Adicionar um finalizer para logar cleanup na delecao
+// 3. Adicionar um finalizer para logar cleanup na deleção
 //
 // DICA:
-// - Comece definindo os structs (nao precisa conectar ao cluster)
+// - Comece definindo os structs (não precisa conectar ao cluster)
 // - O reconciler pode ser testado com mocks
 // - Para parsear cron, use github.com/robfig/cron/v3
 //
@@ -36,12 +36,12 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 04 — Implemente o Simple Operator!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 04 — Implemente o Simple Operator!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
 	// TODO: Definir structs CronBackup, CronBackupSpec, CronBackupStatus
 	// TODO: Definir CronBackupReconciler
-	// TODO: Implementar metodo Reconcile()
+	// TODO: Implementar método Reconcile()
 	// TODO: Implementar handleDeletion() com finalizer
-	// TODO: Demonstrar criando instancias e logando acoes
+	// TODO: Demonstrar criando instancias e logando ações
 }
