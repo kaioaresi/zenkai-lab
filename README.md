@@ -53,6 +53,12 @@ Only real technical depth.
 | [System Design on AWS](./treinamentos/cloud/aws/system-design/) | Design de sistemas distribuídos na AWS | 3 atos / 8 fases + Desafio Final | System Design on AWS (O'Reilly, 2025) |
 | [AWS Solutions Architect Associate (SAA-C03)](./treinamentos/cloud/aws/certification/associate/solutions-architect/) | Preparação completa para certificação AWS SAA-C03 | 13 módulos + Simulado Final | Guia oficial AWS |
 
+### Linux
+
+| Treinamento | Descrição | Ferramentas |
+|---|---|---|
+| [Diagnóstico de Recursos](./treinamentos/linux/diagnostico-recursos/) | Guia operacional para SREs diagnosticarem CPU, memória, I/O e processos em produção | ps, top, dmesg, vmstat, iostat, sar, systemd-cgtop, lsof |
+
 ## Target
 
 Continuous evolution as a Senior/Staff-level Cloud & Platform Engineer.
