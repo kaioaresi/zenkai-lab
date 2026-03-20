@@ -11,6 +11,10 @@
 
 > "Se você não consegue explicar algo de forma simples, você não entendeu bem o suficiente." — Richard Feynman
 
+## Perfil Alvo
+
+Otimizado para **DevOps, SRE e Engenheiros de Plataforma** que querem dominar Go para construir ferramentas internas e contribuir para o ecossistema cloud-native (Kubernetes, Terraform, Prometheus).
+
 ## Filosofia
 
 Este treinamento foi construído com uma premissa: **você não aprende Go lendo sobre Go, você aprende Go escrevendo Go.** Cada fase tem labs guiados, exercícios progressivos e um projeto integrador conectado ao ecossistema real de engenharia.
