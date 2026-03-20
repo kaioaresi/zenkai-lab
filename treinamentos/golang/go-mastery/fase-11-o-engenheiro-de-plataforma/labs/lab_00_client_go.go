@@ -2,7 +2,7 @@
 // Objetivo: Aprender a interagir com o Kubernetes programaticamente usando client-go.
 // Vamos conectar ao cluster, listar recursos e observar eventos em tempo real.
 //
-// Pre-requisitos:
+// Pré-requisitos:
 //   - Cluster Kubernetes rodando (minikube start / kind create cluster)
 //   - kubectl configurado (~/.kube/config)
 //
@@ -27,15 +27,15 @@ import (
 )
 
 // ============================================================
-// PASSO 1: Configuracao — detectar ambiente automaticamente
+// PASSO 1: Configuração — detectar ambiente automaticamente
 // ============================================================
 // Se estamos dentro de um Pod, usamos InClusterConfig.
-// Se estamos na maquina local, usamos kubeconfig.
+// Se estamos na máquina local, usamos kubeconfig.
 func buildConfig() (*rest.Config, error) {
 	// Tenta in-cluster primeiro (quando roda como Pod no K8s)
 	config, err := rest.InClusterConfig()
 	if err == nil {
-		fmt.Println("[Config] Usando autenticacao in-cluster (ServiceAccount)")
+		fmt.Println("[Config] Usando autenticação in-cluster (ServiceAccount)")
 		return config, nil
 	}
 
@@ -54,7 +54,7 @@ func buildConfig() (*rest.Config, error) {
 // ============================================================
 // PASSO 2: Criar o clientset
 // ============================================================
-// O clientset e o ponto de entrada para TODAS as APIs do Kubernetes.
+// O clientset é o ponto de entrada para TODAS as APIs do Kubernetes.
 // Ele contem typed clients para cada grupo de API.
 func createClientset(config *rest.Config) (*kubernetes.Clientset, error) {
 	clientset, err := kubernetes.NewForConfig(config)
@@ -155,7 +155,7 @@ func watchWithInformers(clientset *kubernetes.Clientset) {
 	fmt.Println("  kubectl delete pod teste")
 
 	// SharedInformerFactory cria informers com cache compartilhado
-	// O resync period (30s) define com que frequencia o cache e revalidado
+	// O resync period (30s) define com que frequência o cache e revalidado
 	factory := informers.NewSharedInformerFactory(clientset, 30*time.Second)
 
 	// Criar informer para Pods no namespace default
@@ -191,11 +191,11 @@ func watchWithInformers(clientset *kubernetes.Clientset) {
 	factory.Start(stopCh)
 
 	// Esperar o cache sincronizar
-	fmt.Println("Aguardando sincronizacao do cache...")
+	fmt.Println("Aguardando sincronização do cache...")
 	factory.WaitForCacheSync(stopCh)
 	fmt.Println("Cache sincronizado! Observando eventos...")
 
-	// Bloquear ate Ctrl+C
+	// Bloquear até Ctrl+C
 	select {}
 }
 
@@ -205,7 +205,7 @@ func main() {
 	// Passo 1: Configuracao
 	config, err := buildConfig()
 	if err != nil {
-		log.Fatalf("Erro na configuracao: %v", err)
+		log.Fatalf("Erro na configuração: %v", err)
 	}
 
 	// Passo 2: Clientset
@@ -230,6 +230,6 @@ func main() {
 	// TODO: Descomente a linha abaixo para observar eventos em tempo real
 	// watchWithInformers(clientset)
 
-	fmt.Println("\n=== Lab 00 concluido! ===")
-	fmt.Println("Proximo: descomente watchWithInformers() para ver eventos em tempo real")
+	fmt.Println("\n=== Lab 00 concluído! ===")
+	fmt.Println("Próximo: descomente watchWithInformers() para ver eventos em tempo real")
 }

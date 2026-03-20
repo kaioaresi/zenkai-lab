@@ -1,8 +1,8 @@
 // Lab 03 — Prometheus Instrumentation
-// Objetivo: Aprender a instrumentar uma aplicacao Go com metricas Prometheus.
-// Vamos criar metricas customizadas, um custom collector e expor tudo via /metrics.
+// Objetivo: Aprender a instrumentar uma aplicação Go com métricas Prometheus.
+// Vamos criar métricas customizadas, um custom collector e expor tudo via /metrics.
 //
-// Pre-requisitos:
+// Pré-requisitos:
 //   - go get github.com/prometheus/client_golang/prometheus
 //   - go get github.com/prometheus/client_golang/prometheus/promhttp
 //
@@ -24,7 +24,7 @@ import (
 )
 
 // ============================================================
-// PASSO 1: Definir metricas com os 4 tipos fundamentais
+// PASSO 1: Definir métricas com os 4 tipos fundamentais
 // ============================================================
 
 var (
@@ -41,24 +41,24 @@ var (
 	)
 
 	// GAUGE — sobe e desce
-	// Uso: temperatura, goroutines ativas, conexoes abertas
+	// Uso: temperatura, goroutines ativas, conexões abertas
 	activeConnections = prometheus.NewGauge(
 		prometheus.GaugeOpts{
 			Namespace: "myapp",
 			Name:      "active_connections",
-			Help:      "Numero de conexoes ativas no momento",
+			Help:      "Numero de conexões ativas no momento",
 		},
 	)
 
-	// HISTOGRAM — distribuicao de valores em buckets
-	// Uso: latencia de requests, tamanho de payloads
+	// HISTOGRAM — distribuição de valores em buckets
+	// Uso: latência de requests, tamanho de payloads
 	// Gera automaticamente: _bucket, _sum, _count
 	httpRequestDuration = prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
 			Namespace: "myapp",
 			Subsystem: "http",
 			Name:      "request_duration_seconds",
-			Help:      "Duracao dos requests HTTP em segundos",
+			Help:      "Duração dos requests HTTP em segundos",
 			Buckets:   []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5},
 		},
 		[]string{"method", "path"},
@@ -77,11 +77,11 @@ var (
 )
 
 // ============================================================
-// PASSO 2: Registrar metricas
+// PASSO 2: Registrar métricas
 // ============================================================
 
 func init() {
-	// MustRegister faz panic se a metrica ja esta registrada
+	// MustRegister faz panic se a métrica já esta registrada
 	prometheus.MustRegister(
 		httpRequestsTotal,
 		activeConnections,
@@ -91,17 +91,17 @@ func init() {
 }
 
 // ============================================================
-// PASSO 3: Middleware de instrumentacao
+// PASSO 3: Middleware de instrumentação
 // ============================================================
-// Toda request HTTP passa por aqui, coletando metricas automaticamente.
+// Toda request HTTP passa por aqui, coletando métricas automaticamente.
 
 func instrumentHandler(path string, handler http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Iniciar timer para medir duracao
+		// Iniciar timer para medir duração
 		timer := prometheus.NewTimer(httpRequestDuration.WithLabelValues(r.Method, path))
 		defer timer.ObserveDuration()
 
-		// Incrementar conexoes ativas
+		// Incrementar conexões ativas
 		activeConnections.Inc()
 		defer activeConnections.Dec()
 
@@ -119,14 +119,14 @@ func instrumentHandler(path string, handler http.HandlerFunc) http.Handler {
 // ============================================================
 // PASSO 4: Custom Collector
 // ============================================================
-// Para metricas que nao se encaixam nos tipos padrao ou
-// que precisam ser coletadas sob demanda (ex: metricas de banco).
+// Para métricas que não se encaixam nos tipos padrão ou
+// que precisam ser coletadas sob demanda (ex: métricas de banco).
 
-// SystemCollector coleta metricas do "sistema" sob demanda
+// SystemCollector coleta métricas do "sistema" sob demanda
 type SystemCollector struct {
 	mu sync.Mutex
 
-	// Descritores — definem o "schema" de cada metrica
+	// Descritores — definem o "schema" de cada métrica
 	cpuUsage    *prometheus.Desc
 	memoryUsage *prometheus.Desc
 	diskUsage   *prometheus.Desc
@@ -143,7 +143,7 @@ func NewSystemCollector() *SystemCollector {
 		),
 		memoryUsage: prometheus.NewDesc(
 			"system_memory_usage_bytes",
-			"Uso de memoria em bytes",
+			"Uso de memória em bytes",
 			[]string{"type"}, // variableLabels: used, cached, free
 			nil,
 		),
@@ -155,8 +155,8 @@ func NewSystemCollector() *SystemCollector {
 		),
 		uptime: prometheus.NewDesc(
 			"system_uptime_seconds",
-			"Tempo desde o ultimo boot em segundos",
-			nil, // sem labels variaveis
+			"Tempo desde o último boot em segundos",
+			nil, // sem labels variáveis
 			prometheus.Labels{"hostname": "lab-server"}, // constLabel
 		),
 	}
@@ -171,14 +171,14 @@ func (c *SystemCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.uptime
 }
 
-// Collect e chamado a cada scrape do Prometheus
-// Aqui voce coleta os dados reais do sistema
+// Collect é chamado a cada scrape do Prometheus
+// Aqui você coleta os dados reais do sistema
 func (c *SystemCollector) Collect(ch chan<- prometheus.Metric) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	// Simular coleta de metricas do sistema
-	// Em producao, voce leria /proc/stat, /proc/meminfo, etc.
+	// Simular coleta de métricas do sistema
+	// Em produção, você leria /proc/stat, /proc/meminfo, etc.
 
 	// CPU por core
 	for i := 0; i < 4; i++ {
@@ -191,7 +191,7 @@ func (c *SystemCollector) Collect(ch chan<- prometheus.Metric) {
 		)
 	}
 
-	// Memoria
+	// Memória
 	ch <- prometheus.MustNewConstMetric(
 		c.memoryUsage, prometheus.GaugeValue,
 		float64(4*1024*1024*1024), // 4 GB usado
@@ -243,7 +243,7 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 	// Simular processamento mais pesado
 	time.Sleep(time.Duration(rand.Intn(200)) * time.Millisecond)
 	w.Header().Set("Content-Type", "application/json")
-	w.Write([]byte(`{"status": "ok", "data": "metricas funcionando!"}`))
+	w.Write([]byte(`{"status": "ok", "data": "métricas funcionando!"}`))
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -261,15 +261,15 @@ func main() {
 	collector := NewSystemCollector()
 	prometheus.MustRegister(collector)
 
-	// Rotas da aplicacao (com instrumentacao)
+	// Rotas da aplicação (com instrumentação)
 	http.Handle("/", instrumentHandler("/", homeHandler))
 	http.Handle("/api/data", instrumentHandler("/api/data", apiHandler))
 	http.Handle("/health", instrumentHandler("/health", healthHandler))
 
-	// Rota de metricas Prometheus (expoe TODAS as metricas registradas)
+	// Rota de métricas Prometheus (expoe TODAS as métricas registradas)
 	http.Handle("/metrics", promhttp.Handler())
 
-	fmt.Println("Metricas disponiveis:")
+	fmt.Println("Metricas disponíveis:")
 	fmt.Println("  Counter:   myapp_http_requests_total")
 	fmt.Println("  Gauge:     myapp_active_connections")
 	fmt.Println("  Histogram: myapp_http_request_duration_seconds")
@@ -277,17 +277,17 @@ func main() {
 	fmt.Println("  Custom:    system_cpu_usage_percent, system_memory_usage_bytes, etc.")
 	fmt.Println()
 	fmt.Println("Endpoints:")
-	fmt.Println("  http://localhost:9090/         — Pagina principal")
+	fmt.Println("  http://localhost:9090/         — Página principal")
 	fmt.Println("  http://localhost:9090/api/data — API de exemplo")
 	fmt.Println("  http://localhost:9090/health   — Health check")
 	fmt.Println("  http://localhost:9090/metrics  — Metricas Prometheus")
 	fmt.Println()
-	fmt.Println("Dica: Faca varias requests e depois olhe /metrics para ver as metricas")
+	fmt.Println("Dica: Faça varias requests e depois olhe /metrics para ver as métricas")
 	fmt.Println("  curl http://localhost:9090/")
 	fmt.Println("  curl http://localhost:9090/api/data")
 	fmt.Println("  curl http://localhost:9090/metrics | grep myapp")
 
-	// Gerar trafego simulado em background
+	// Gerar tráfego simulado em background
 	go func() {
 		endpoints := []string{"/", "/api/data", "/health"}
 		for {

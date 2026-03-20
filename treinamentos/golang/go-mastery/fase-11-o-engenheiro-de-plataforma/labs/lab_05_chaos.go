@@ -1,8 +1,8 @@
 // Lab 05 — Chaos Engineering
-// Objetivo: Implementar padroes de resiliencia — circuit breaker, retry com backoff,
+// Objetivo: Implementar padroes de resiliência — circuit breaker, retry com backoff,
 // fault injection e health checks.
 //
-// Pre-requisitos:
+// Pré-requisitos:
 //   - go get github.com/sony/gobreaker
 //
 // Execute: go run lab_05_chaos.go
@@ -27,7 +27,7 @@ import (
 // O circuit breaker tem 3 estados:
 //   Closed  → tudo normal, requests passam
 //   Open    → muitas falhas, requests sao bloqueados
-//   HalfOpen → testando se o servico voltou
+//   HalfOpen → testando se o serviço voltou
 
 func createCircuitBreaker(name string) *gobreaker.CircuitBreaker {
 	settings := gobreaker.Settings{
@@ -38,7 +38,7 @@ func createCircuitBreaker(name string) *gobreaker.CircuitBreaker {
 
 		// ReadyToTrip decide quando abrir o circuito
 		ReadyToTrip: func(counts gobreaker.Counts) bool {
-			// Abrir se mais de 50% das requests falharam (minimo 5 requests)
+			// Abrir se mais de 50% das requests falharam (mínimo 5 requests)
 			if counts.Requests < 5 {
 				return false
 			}
@@ -79,7 +79,7 @@ func callWithCircuitBreaker(cb *gobreaker.CircuitBreaker, url string) (string, e
 // ============================================================
 // PASSO 2: Retry com Exponential Backoff + Jitter
 // ============================================================
-// Retry sem backoff = DDoS no servico que ja esta com problema.
+// Retry sem backoff = DDoS no serviço que já esta com problema.
 // Jitter evita que todos os clientes retentem ao mesmo tempo.
 
 func retryWithBackoff(ctx context.Context, maxRetries int, operation string, fn func() error) error {
@@ -96,7 +96,7 @@ func retryWithBackoff(ctx context.Context, maxRetries int, operation string, fn 
 		}
 
 		if attempt == maxRetries {
-			return fmt.Errorf("[Retry] %s: falhou apos %d tentativas: %w", operation, maxRetries+1, err)
+			return fmt.Errorf("[Retry] %s: falhou após %d tentativas: %w", operation, maxRetries+1, err)
 		}
 
 		// Calcular delay com exponential backoff
@@ -124,7 +124,7 @@ func retryWithBackoff(ctx context.Context, maxRetries int, operation string, fn 
 // ============================================================
 // PASSO 3: Bulkhead (isolamento)
 // ============================================================
-// Bulkhead limita a concorrencia para evitar que um servico
+// Bulkhead limita a concorrência para evitar que um serviço
 // lento consuma todos os recursos.
 
 type Bulkhead struct {
@@ -159,8 +159,8 @@ func (b *Bulkhead) Execute(fn func() error) error {
 type FaultInjector struct {
 	mu              sync.RWMutex
 	enabled         bool
-	latencyPercent  float64       // 0.0 a 1.0 — % de requests com latencia
-	latencyDuration time.Duration // duracao da latencia injetada
+	latencyPercent  float64       // 0.0 a 1.0 — % de requests com latência
+	latencyDuration time.Duration // duração da latência injetada
 	errorPercent    float64       // 0.0 a 1.0 — % de requests com erro 500
 }
 
@@ -187,9 +187,9 @@ func (fi *FaultInjector) Middleware(next http.Handler) http.Handler {
 			return
 		}
 
-		// Injetar latencia
+		// Injetar latência
 		if rand.Float64() < fi.latencyPercent {
-			fmt.Printf("[Chaos] Injetando latencia de %v em %s\n", fi.latencyDuration, r.URL.Path)
+			fmt.Printf("[Chaos] Injetando latência de %v em %s\n", fi.latencyDuration, r.URL.Path)
 			time.Sleep(fi.latencyDuration)
 		}
 
@@ -257,7 +257,7 @@ func (hc *HealthChecker) Handler(w http.ResponseWriter, r *http.Request) {
 }
 
 // ============================================================
-// PASSO 6: Demonstracao completa
+// PASSO 6: Demonstração completa
 // ============================================================
 
 func main() {
@@ -272,7 +272,7 @@ func main() {
 		_, err := cb.Execute(func() (interface{}, error) {
 			// Simular: 70% das chamadas falham
 			if rand.Float64() < 0.7 {
-				return nil, fmt.Errorf("servico indisponivel")
+				return nil, fmt.Errorf("serviço indisponível")
 			}
 			return "ok", nil
 		})
@@ -290,7 +290,7 @@ func main() {
 	err := retryWithBackoff(ctx, 3, "consulta-banco", func() error {
 		attempt++
 		if attempt < 3 {
-			return fmt.Errorf("conexao recusada")
+			return fmt.Errorf("conexão recusada")
 		}
 		return nil // Sucesso na terceira tentativa
 	})
@@ -323,13 +323,13 @@ func main() {
 	fmt.Println("\n--- 4. Health Check ---")
 	hc := NewHealthChecker()
 	hc.AddCheck("database", func() error {
-		return nil // Simular banco saudavel
+		return nil // Simular banco saudável
 	})
 	hc.AddCheck("cache", func() error {
-		return nil // Simular cache saudavel
+		return nil // Simular cache saudável
 	})
 	hc.AddCheck("api-externa", func() error {
-		return fmt.Errorf("timeout apos 5s") // Simular API fora
+		return fmt.Errorf("timeout após 5s") // Simular API fora
 	})
 
 	// Simular request de health check
@@ -347,14 +347,14 @@ func main() {
 	fi := NewFaultInjector()
 	fmt.Println("  Fault injection DESABILITADO (para testes controlados)")
 	fmt.Println("  Use fi.Enable() para ativar")
-	fmt.Println("  Configuracao: 30% latencia (2s) + 20% erros 500")
+	fmt.Println("  Configuração: 30% latência (2s) + 20% erros 500")
 	_ = fi
 
-	fmt.Println("\n=== Lab 05 concluido! ===")
-	fmt.Println("Principios do Chaos Engineering:")
-	fmt.Println("  1. Defina o estado estavel (metricas normais)")
+	fmt.Println("\n=== Lab 05 concluído! ===")
+	fmt.Println("Princípios do Chaos Engineering:")
+	fmt.Println("  1. Defina o estado estável (métricas normais)")
 	fmt.Println("  2. Hipotetize ('o sistema sobrevive se X falhar')")
-	fmt.Println("  3. Introduza falhas reais (kill, latencia, rede)")
-	fmt.Println("  4. Observe a diferenca")
-	fmt.Println("  5. Minimize o raio de explosao (comece pequeno)")
+	fmt.Println("  3. Introduza falhas reais (kill, latência, rede)")
+	fmt.Println("  4. Observe a diferença")
+	fmt.Println("  5. Minimize o raio de explosão (comece pequeno)")
 }

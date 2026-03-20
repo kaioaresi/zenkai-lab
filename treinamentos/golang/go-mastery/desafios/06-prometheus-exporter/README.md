@@ -1,6 +1,6 @@
 # Desafio 06 — Prometheus Exporter
 
-> **Dificuldade:** ★★★☆☆ | **Tipo:** Observabilidade / Metricas | **Fases aplicadas:** 02–05
+> **Dificuldade:** ★★★☆☆ | **Tipo:** Observabilidade / Metricas | **Fases aplicadas:** 05, 07, 10, 11
 
 > **"Se voce nao consegue medir, voce nao consegue melhorar."**
 

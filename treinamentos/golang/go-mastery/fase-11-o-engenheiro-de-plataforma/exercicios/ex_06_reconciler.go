@@ -1,9 +1,9 @@
-// Exercicio 06 — Reconciler Avancado
-// Dificuldade: Dificil
+// Exercício 06 — Reconciler Avancado
+// Dificuldade: Difícil
 //
 // OBJETIVO:
-// Implementar um reconciler completo para o CRD "ManagedService" que gerencia
-// o lifecycle de um servico com deployment, service, HPA e PDB.
+// Implementar um reconciler completo para o CRD "ManagedService" que gerência
+// o lifecycle de um serviço com deployment, service, HPA e PDB.
 //
 // REQUISITOS:
 // 1. Definir o CRD ManagedService com:
@@ -27,40 +27,40 @@
 // 2. No Reconcile(), gerenciar 4 recursos filhos:
 //    a) Deployment — com a imagem, replicas, env e resources
 //    b) Service — ClusterIP expondo a porta
-//    c) HorizontalPodAutoscaler — com min/max replicas e target CPU
+//    c) HorizontalPodAutoscaler — com min/max réplicas e target CPU
 //    d) PodDisruptionBudget — com maxUnavailable
 //
 // 3. Implementar status conditions:
-//    - DeploymentReady (True quando todas as replicas estao prontas)
+//    - DeploymentReady (True quando todas as réplicas estão prontas)
 //    - ServiceReady (True quando o Service existe)
 //    - AutoscalingReady (True quando o HPA existe)
 //
-// 4. Implementar predicates para filtrar eventos desnecessarios:
+// 4. Implementar predicates para filtrar eventos desnecessários:
 //    - Ignorar updates onde apenas o status mudou (GenerationChangedPredicate)
 //
-// 5. Implementar observedGeneration para detectar mudancas na spec
+// 5. Implementar observedGeneration para detectar mudanças na spec
 //
 // 6. Adicionar finalizer com cleanup real:
 //    - Logar todos os recursos deletados
-//    - Notificar (simular notificacao via log)
+//    - Notificar (simular notificação via log)
 //
 // DICA:
 // - Use controllerutil.CreateOrUpdate para criar ou atualizar recursos
 // - HPA esta em autoscalingv2 (k8s.io/api/autoscaling/v2)
 // - PDB esta em policyv1 (k8s.io/api/policy/v1)
-// - Conditions devem seguir o padrao: meta.SetStatusCondition()
-// - ObservedGeneration compara com objeto.Generation para saber se ha mudancas pendentes
+// - Conditions devem seguir o padrão: meta.SetStatusCondition()
+// - ObservedGeneration compara com objeto.Generation para saber se ha mudanças pendentes
 //
 // REFERENCIA:
-// Veja lab_01_operator.go e a documentacao do controller-runtime.
+// Veja lab_01_operator.go e a documentação do controller-runtime.
 
 package main
 
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 06 — Implemente o Reconciler Avancado!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 06 — Implemente o Reconciler Avancado!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
 	// TODO: Definir CRD ManagedService completo
 	// TODO: Implementar reconcileDeployment()

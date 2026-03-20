@@ -1,5 +1,5 @@
-// Exercicio 02 — Event Watcher
-// Dificuldade: Medio
+// Exercício 02 — Event Watcher
+// Dificuldade: Médio
 //
 // OBJETIVO:
 // Criar um watcher que monitora eventos do Kubernetes em tempo real,
@@ -18,28 +18,28 @@
 //    - Objeto envolvido (tipo + nome)
 //    - Mensagem
 // 5. Suportar filtro por namespace (flag --namespace)
-// 6. Rodar indefinidamente ate Ctrl+C
+// 6. Rodar indefinidamente até Ctrl+C
 //
 // DICA:
-// - Events estao em clientset.CoreV1().Events(namespace)
+// - Events estão em clientset.CoreV1().Events(namespace)
 // - Use informers.NewFilteredSharedInformerFactory para filtrar por namespace
 // - O evento tem campos: Type, Reason, InvolvedObject, Message, LastTimestamp
-// - Para cores no terminal, use codigos ANSI: \033[32m (verde) \033[33m (amarelo)
+// - Para cores no terminal, use códigos ANSI: \033[32m (verde) \033[33m (amarelo)
 //
 // REFERENCIA:
-// Veja lab_00_client_go.go (secao de Informers) para o padrao de watch.
+// Veja lab_00_client_go.go (seção de Informers) para o padrão de watch.
 
 package main
 
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 02 — Implemente o Event Watcher!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 02 — Implemente o Event Watcher!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
-	// TODO: Configurar conexao com o cluster
+	// TODO: Configurar conexão com o cluster
 	// TODO: Criar SharedInformerFactory (filtrado por namespace se fornecido)
 	// TODO: Registrar event handlers para Add e Update
 	// TODO: Formatar output com tipo, reason, objeto e mensagem
-	// TODO: Rodar ate receber sinal de interrupcao
+	// TODO: Rodar até receber sinal de interrupcao
 }

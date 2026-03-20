@@ -1,16 +1,16 @@
-// Exercicio 21 — Event-Driven Automation
-// Dificuldade: Dificil
+// Exercício 21 — Event-Driven Automation
+// Dificuldade: Difícil
 //
 // OBJETIVO:
-// Criar um sistema de automacao event-driven que reage a eventos de multiplas
-// fontes (GitHub, Alertmanager, Kubernetes) e executa acoes automaticamente,
+// Criar um sistema de automação event-driven que reage a eventos de múltiplas
+// fontes (GitHub, Alertmanager, Kubernetes) e executa ações automaticamente,
 // integrando tudo que foi aprendido nesta fase.
 //
 // REQUISITOS:
 // 1. Implementar um Event Bus central:
-//    - Recebe eventos de multiplas fontes
+//    - Recebe eventos de múltiplas fontes
 //    - Roteia eventos para handlers baseado em regras
-//    - Suporta multiplos handlers por tipo de evento
+//    - Suporta múltiplos handlers por tipo de evento
 //    - Processamento assincrono com worker pool
 //
 // 2. Definir formato de evento padronizado:
@@ -26,9 +26,9 @@
 // 3. Implementar fontes de eventos:
 //    a) Webhook receiver (GitHub, Alertmanager) → converte para Event
 //    b) Kubernetes watcher (pod events) → converte para Event
-//    c) Cron scheduler (tarefas periodicas) → gera Event
+//    c) Cron scheduler (tarefas periódicas) → gera Event
 //
-// 4. Implementar regras de automacao via YAML:
+// 4. Implementar regras de automação via YAML:
 //    automations:
 //      - name: "Auto-deploy on push to main"
 //        trigger:
@@ -67,10 +67,10 @@
 //            params:
 //              channel: "#incidents"
 //
-// 5. Implementar tipos de acao:
+// 5. Implementar tipos de ação:
 //    - deploy: executar deploy (simulado)
 //    - scale: escalar deployment
-//    - notify: enviar notificacao (Slack/log)
+//    - notify: enviar notificação (Slack/log)
 //    - ssh_exec: executar comando remoto
 //    - delete_pod: deletar pod no K8s
 //    - webhook: chamar webhook externo
@@ -79,20 +79,20 @@
 //    - Metricas Prometheus: events_received_total, events_processed_total,
 //      actions_executed_total, action_duration_seconds
 //    - Log estruturado de cada evento e acao
-//    - Endpoint /events/recent mostrando ultimos 100 eventos
+//    - Endpoint /events/recent mostrando últimos 100 eventos
 //
 // 7. Implementar safety:
-//    - Rate limiting por regra de automacao
-//    - Cool-down period (nao executar mesma acao 2x em 5 min)
+//    - Rate limiting por regra de automação
+//    - Cool-down period (não executar mesma ação 2x em 5 min)
 //    - Dry-run mode para testar regras sem executar
-//    - Circuit breaker em acoes que podem falhar
+//    - Circuit breaker em ações que podem falhar
 //
 // DICA:
-// - Use channels para o event bus (fan-out para multiplos handlers)
-// - Use text/template para interpolacao de variaveis nas acoes
+// - Use channels para o event bus (fan-out para múltiplos handlers)
+// - Use text/template para interpolação de variáveis nas ações
 // - Use sync.Map para cache de cool-down
 // - Combine context.WithTimeout com cada acao
-// - Este exercicio integra: client-go, SSH, Prometheus, webhooks e ChatOps
+// - Este exercício integra: client-go, SSH, Prometheus, webhooks e ChatOps
 //
 // REFERENCIA:
 // Todos os labs desta fase, especialmente lab_00, lab_04, lab_05 e lab_06.
@@ -102,15 +102,15 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 21 — Implemente a Event-Driven Automation!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 21 — Implemente a Event-Driven Automation!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
 	// TODO: Definir Event struct padronizado
 	// TODO: Implementar EventBus com publish/subscribe
 	// TODO: Implementar fontes de eventos (webhook, k8s watcher, cron)
 	// TODO: Implementar parser de regras YAML
-	// TODO: Implementar tipos de acao (deploy, scale, notify, etc.)
+	// TODO: Implementar tipos de ação (deploy, scale, notify, etc.)
 	// TODO: Implementar safety (rate limit, cool-down, dry-run, circuit breaker)
-	// TODO: Implementar metricas Prometheus
-	// TODO: Demonstrar com cenarios simulados
+	// TODO: Implementar métricas Prometheus
+	// TODO: Demonstrar com cenários simulados
 }

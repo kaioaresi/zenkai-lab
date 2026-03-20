@@ -2,7 +2,7 @@
 // Objetivo: Implementar um servidor de webhooks e um bot de ChatOps.
 // Vamos receber webhooks do GitHub, Alertmanager e comandos do Slack.
 //
-// Pre-requisitos:
+// Pré-requisitos:
 //   - go get github.com/slack-go/slack
 //
 // Execute: go run lab_06_chatops.go
@@ -24,14 +24,14 @@ import (
 )
 
 // ============================================================
-// PASSO 1: Verificacao HMAC de Webhooks
+// PASSO 1: Verificação HMAC de Webhooks
 // ============================================================
-// Webhooks DEVEM ser verificados! Sem verificacao, qualquer pessoa
+// Webhooks DEVEM ser verificados! Sem verificação, qualquer pessoa
 // pode enviar requests falsos para seu endpoint.
 
-// webhookSecret deve vir de uma variavel de ambiente
-// NUNCA coloque o secret diretamente no codigo
-var webhookSecret = "meu-secret-super-seguro" // Em producao: os.Getenv("WEBHOOK_SECRET")
+// webhookSecret deve vir de uma variável de ambiente
+// NUNCA coloque o secret diretamente no código
+var webhookSecret = "meu-secret-super-seguro" // Em produção: os.Getenv("WEBHOOK_SECRET")
 
 // verifyGitHubSignature verifica a assinatura HMAC-SHA256 de webhooks GitHub
 func verifyGitHubSignature(payload []byte, signatureHeader string) bool {
@@ -44,7 +44,7 @@ func verifyGitHubSignature(payload []byte, signatureHeader string) bool {
 	mac.Write(payload)
 	expectedSignature := "sha256=" + hex.EncodeToString(mac.Sum(nil))
 
-	// Comparacao segura contra timing attacks
+	// Comparação segura contra timing attacks
 	return hmac.Equal([]byte(expectedSignature), []byte(signatureHeader))
 }
 
@@ -84,7 +84,7 @@ type GitHubPREvent struct {
 
 func githubWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "Metodo nao permitido", http.StatusMethodNotAllowed)
+		http.Error(w, "Método não permitido", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -121,7 +121,7 @@ func githubWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	case "pull_request":
 		var prEvent GitHubPREvent
 		json.Unmarshal(body, &prEvent)
-		fmt.Printf("[GitHub] PR #%d '%s' — acao: %s\n",
+		fmt.Printf("[GitHub] PR #%d '%s' — ação: %s\n",
 			prEvent.Number, prEvent.PullRequest.Title, prEvent.Action)
 		// TODO: Notificar no Slack
 
@@ -153,7 +153,7 @@ type Alert struct {
 
 func alertmanagerWebhookHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(w, "Metodo nao permitido", http.StatusMethodNotAllowed)
+		http.Error(w, "Método não permitido", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -173,12 +173,12 @@ func alertmanagerWebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 		fmt.Printf("  Alerta: %s (severity: %s, status: %s)\n",
 			alertName, severity, alert.Status)
-		fmt.Printf("  Descricao: %s\n", description)
+		fmt.Printf("  Descrição: %s\n", description)
 
-		// Auto-remediacao baseada no tipo de alerta
+		// Auto-remediação baseada no tipo de alerta
 		switch alertName {
 		case "HighMemoryUsage":
-			fmt.Println("  Acao: Reiniciando pod com alto consumo de memoria")
+			fmt.Println("  Acao: Reiniciando pod com alto consumo de memória")
 			// TODO: Chamar Kubernetes API para restart
 		case "DiskSpaceLow":
 			fmt.Println("  Acao: Limpando logs antigos")
@@ -187,7 +187,7 @@ func alertmanagerWebhookHandler(w http.ResponseWriter, r *http.Request) {
 			fmt.Println("  Acao: Renovando certificado")
 			// TODO: Chamar certbot ou cert-manager
 		default:
-			fmt.Println("  Acao: Enviando notificacao para o Slack")
+			fmt.Println("  Acao: Enviando notificação para o Slack")
 		}
 	}
 
@@ -215,32 +215,32 @@ func NewCommandRouter() *CommandRouter {
 
 	// Registrar comandos
 	r.Register("status", CommandHandler{
-		Description: "Mostra o status dos servicos",
-		Usage:       "status [servico]",
+		Description: "Mostra o status dos serviços",
+		Usage:       "status [serviço]",
 		Handler:     handleStatusCommand,
 	})
 	r.Register("deploy", CommandHandler{
-		Description: "Faz deploy de uma versao",
-		Usage:       "deploy <ambiente> <versao>",
+		Description: "Faz deploy de uma versão",
+		Usage:       "deploy <ambiente> <versão>",
 		Handler:     handleDeployCommand,
 	})
 	r.Register("rollback", CommandHandler{
-		Description: "Faz rollback para a versao anterior",
+		Description: "Faz rollback para a versão anterior",
 		Usage:       "rollback <ambiente>",
 		Handler:     handleRollbackCommand,
 	})
 	r.Register("scale", CommandHandler{
-		Description: "Escala um servico",
-		Usage:       "scale <servico> <replicas>",
+		Description: "Escala um serviço",
+		Usage:       "scale <serviço> <replicas>",
 		Handler:     handleScaleCommand,
 	})
 	r.Register("logs", CommandHandler{
-		Description: "Mostra logs recentes de um servico",
-		Usage:       "logs <servico> [linhas]",
+		Description: "Mostra logs recentes de um serviço",
+		Usage:       "logs <serviço> [linhas]",
 		Handler:     handleLogsCommand,
 	})
 	r.Register("help", CommandHandler{
-		Description: "Mostra comandos disponiveis",
+		Description: "Mostra comandos disponíveis",
 		Usage:       "help",
 		Handler:     r.handleHelp,
 	})
@@ -255,13 +255,13 @@ func (r *CommandRouter) Register(name string, handler CommandHandler) {
 func (r *CommandRouter) Route(input string) (string, error) {
 	parts := strings.Fields(input)
 	if len(parts) == 0 {
-		return "", fmt.Errorf("comando vazio. Use 'help' para ver opcoes")
+		return "", fmt.Errorf("comando vazio. Use 'help' para ver opções")
 	}
 
 	cmdName := strings.ToLower(parts[0])
 	cmd, ok := r.commands[cmdName]
 	if !ok {
-		return "", fmt.Errorf("comando desconhecido: '%s'. Use 'help' para ver opcoes", cmdName)
+		return "", fmt.Errorf("comando desconhecido: '%s'. Use 'help' para ver opções", cmdName)
 	}
 
 	return cmd.Handler(parts[1:])
@@ -269,7 +269,7 @@ func (r *CommandRouter) Route(input string) (string, error) {
 
 func (r *CommandRouter) handleHelp(args []string) (string, error) {
 	var sb strings.Builder
-	sb.WriteString("Comandos disponiveis:\n")
+	sb.WriteString("Comandos disponíveis:\n")
 	for name, cmd := range r.commands {
 		sb.WriteString(fmt.Sprintf("  %-12s — %s (uso: %s)\n", name, cmd.Description, cmd.Usage))
 	}
@@ -288,7 +288,7 @@ func handleStatusCommand(args []string) (string, error) {
 
 func handleDeployCommand(args []string) (string, error) {
 	if len(args) < 2 {
-		return "", fmt.Errorf("uso: deploy <ambiente> <versao>")
+		return "", fmt.Errorf("uso: deploy <ambiente> <versão>")
 	}
 	env, version := args[0], args[1]
 	return fmt.Sprintf("Deploy iniciado!\n  Ambiente: %s\n  Versao: %s\n  Status: em progresso...", env, version), nil
@@ -303,16 +303,16 @@ func handleRollbackCommand(args []string) (string, error) {
 
 func handleScaleCommand(args []string) (string, error) {
 	if len(args) < 2 {
-		return "", fmt.Errorf("uso: scale <servico> <replicas>")
+		return "", fmt.Errorf("uso: scale <serviço> <replicas>")
 	}
 	return fmt.Sprintf("Escalando %s para %s replicas...", args[0], args[1]), nil
 }
 
 func handleLogsCommand(args []string) (string, error) {
 	if len(args) < 1 {
-		return "", fmt.Errorf("uso: logs <servico> [linhas]")
+		return "", fmt.Errorf("uso: logs <serviço> [linhas]")
 	}
-	return fmt.Sprintf("Ultimas 10 linhas de %s:\n  [INFO] Request processed in 45ms\n  [INFO] Health check OK\n  [WARN] Connection pool near limit (18/20)", args[0]), nil
+	return fmt.Sprintf("Últimas 10 linhas de %s:\n  [INFO] Request processed in 45ms\n  [INFO] Health check OK\n  [WARN] Connection pool near limit (18/20)", args[0]), nil
 }
 
 // ============================================================
@@ -387,7 +387,7 @@ func main() {
 		json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
 	})
 
-	fmt.Println("\nEndpoints disponiveis:")
+	fmt.Println("\nEndpoints disponíveis:")
 	fmt.Println("  POST /webhooks/github       — Receber eventos do GitHub")
 	fmt.Println("  POST /webhooks/alertmanager  — Receber alertas do Alertmanager")
 	fmt.Println("  POST /chatops               — Executar comandos (ChatOps)")

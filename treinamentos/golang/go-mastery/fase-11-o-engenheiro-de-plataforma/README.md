@@ -1,54 +1,54 @@
 # Fase 11 — O Engenheiro de Plataforma
 
-> **Nivel:** Mestre+ | **Exercicios:** 21 | **Labs:** 7 | **Projeto Integrador:** Platform Toolkit
+> **Nível:** Mestre+ | **Exercícios:** 21 | **Labs:** 7 | **Projeto Integrador:** Platform Toolkit
 
-> **Pergunta Gatilho:** "Docker, Kubernetes, Terraform, Prometheus — todos escritos em Go. E se voce pudesse criar ferramentas desse calibre?"
+> **Pergunta Gatilho:** "Docker, Kubernetes, Terraform, Prometheus — todos escritos em Go. E se você pudesse criar ferramentas desse calibre?"
 
 ## Filosofia
 
-Imagine que voce e o arquiteto de um **aeroporto**. Os passageiros (desenvolvedores) so querem embarcar e desembarcar (fazer deploy e rodar codigo). Mas para isso funcionar, alguem precisa construir as pistas, os terminais, os sistemas de radar, a torre de controle e a logistica de bagagem. **Voce e essa pessoa.** O Engenheiro de Plataforma constroi a plataforma onde os outros codificam.
+Imagine que você é o arquiteto de um **aeroporto**. Os passageiros (desenvolvedores) só querem embarcar e desembarcar (fazer deploy e rodar código). Mas para isso funcionar, alguém precisa construir as pistas, os terminais, os sistemas de radar, a torre de controle e a logística de bagagem. **Você é essa pessoa.** O Engenheiro de Plataforma constrói a plataforma onde os outros codificam.
 
-Go nasceu dentro do Google justamente para resolver problemas de infraestrutura em larga escala. Nao e coincidencia que as ferramentas que definiram a era cloud-native sao todas escritas em Go:
+Go nasceu dentro do Google justamente para resolver problemas de infraestrutura em larga escala. Não e coincidência que as ferramentas que definiram a era cloud-native sao todas escritas em Go:
 
 - **Docker** — container runtime
-- **Kubernetes** — orquestracao de containers
-- **Terraform** — infraestrutura como codigo
+- **Kubernetes** — orquestração de containers
+- **Terraform** — infraestrutura como código
 - **Prometheus** — monitoramento e alertas
 - **etcd** — banco de dados distribuido
 - **Consul, Vault, Nomad** — stack HashiCorp
 
-Nesta fase, voce vai aprender a estender essas ferramentas e criar as suas proprias.
+Nesta fase, você vai aprender a estender essas ferramentas e criar as suas proprias.
 
-## Pre-requisitos
+## Pré-requisitos
 
-| Requisito | Descricao |
+| Requisito | Descrição |
 |-----------|-----------|
-| Fases 00-10 | Todo o conteudo anterior do Go Mastery |
+| Fases 00-10 | Todo o conteúdo anterior do Go Mastery |
 | Cluster Kubernetes | minikube, kind ou k3d instalado e funcionando |
 | Terraform | >= 1.5 instalado |
 | kubectl | Configurado e apontando para o cluster local |
 | Docker | Para build de imagens e testes locais |
 
-## Metodologia
+## Métodologia
 
-| Componente | Peso | Descricao |
+| Componente | Peso | Descrição |
 |------------|------|-----------|
 | Teoria | 20% | Conceitos com analogias Feynman |
 | Labs guiados | 30% | Code-along passo a passo |
-| Exercicios | 30% | Desafios progressivos (Facil → Dificil) |
+| Exercícios | 30% | Desafios progressivos (Fácil → Difícil) |
 | Projeto integrador | 20% | Platform Toolkit completo |
 
 ---
 
 ## Modulo 1 — Kubernetes client-go
 
-> **Analogia:** client-go e como ser o `kubectl`, mas com superpoderes. O kubectl e um canivete suico — resolve muita coisa, mas so faz o que o menu permite. Com client-go, voce tem acesso a **oficina inteira** — pode criar ferramentas personalizadas, automatizar fluxos complexos, e reagir a eventos em tempo real.
+> **Analogia:** client-go é como ser o `kubectl`, mas com superpoderes. O kubectl é um canivete suíço — resolve muita coisa, mas so faz o que o menu permite. Com client-go, você tem acesso a **oficina inteira** — pode criar ferramentas personalizadas, automatizar fluxos complexos, e reagir a eventos em tempo real.
 
 ### Conceitos Fundamentais
 
-#### Autenticacao: In-Cluster vs Kubeconfig
+#### Autenticação: In-Cluster vs Kubeconfig
 
-Quando sua aplicacao roda **dentro** do cluster (como um Pod), ela usa automaticamente o ServiceAccount montado em `/var/run/secrets/kubernetes.io/serviceaccount/`. Quando roda **fora** (sua maquina), ela usa o `~/.kube/config`.
+Quando sua aplicação roda **dentro** do cluster (como um Pod), ela usa automaticamente o ServiceAccount montado em `/var/run/secrets/kubernetes.io/serviceaccount/`. Quando roda **fora** (sua máquina), ela usa o `~/.kube/config`.
 
 ```go
 import (
@@ -76,7 +76,7 @@ func buildConfig() (*rest.Config, error) {
 
 #### Clientset e Typed Clients
 
-O `clientset` e o ponto de entrada para todas as APIs do Kubernetes. Cada grupo de API (core/v1, apps/v1, batch/v1) tem seu proprio **typed client**.
+O `clientset` e o ponto de entrada para todas as APIs do Kubernetes. Cada grupo de API (core/v1, apps/v1, batch/v1) tem seu próprio **typed client**.
 
 ```go
 clientset, err := kubernetes.NewForConfig(config)
@@ -146,21 +146,21 @@ opts = metav1.ListOptions{
 }
 ```
 
-> **Na pratica:** Ferramentas como o `kubecost`, `kube-state-metrics` e o proprio `kubectl` usam client-go internamente. Quando voce cria um CLI que interage com K8s, voce esta usando a mesma base.
+> **Na prática:** Ferramentas como o `kubecost`, `kube-state-metrics` e o próprio `kubectl` usam client-go internamente. Quando você cria um CLI que interage com K8s, você esta usando a mesma base.
 
-**Lab:** `lab_00_client_go.go` | **Exercicios:** `ex_01`, `ex_02`, `ex_03`
+**Lab:** `lab_00_client_go.go` | **Exercícios:** `ex_01`, `ex_02`, `ex_03`
 
 ---
 
 ## Modulo 2 — Custom Kubernetes Operator
 
-> **Analogia:** Um operator e como um SRE que nunca dorme — ele observa, decide e age automaticamente. Imagine que voce contratou um funcionario que conhece TODAS as regras operacionais do seu sistema. Ele fica olhando o cluster 24/7: "O banco caiu? Eu restauro. Precisa escalar? Eu escalo. Tem certificado expirando? Eu renovo." Isso e um operator.
+> **Analogia:** Um operator é como um SRE que nunca dorme — ele observa, decide e age automaticamente. Imagine que você contratou um funcionário que conhece TODAS as regras operacionais do seu sistema. Ele fica olhando o cluster 24/7: "O banco caiu? Eu restauro. Precisa escalar? Eu escalo. Tem certificado expirando? Eu renovo." Isso é um operator.
 
 ### Conceitos Fundamentais
 
-#### O que e um Operator?
+#### O que é um Operator?
 
-Um Operator e um controlador customizado que estende o Kubernetes para gerenciar aplicacoes complexas. Ele segue o **principio de reconciliacao**: compara o estado desejado com o estado atual e age para convergir os dois.
+Um Operator é um controlador customizado que estende o Kubernetes para gerenciar aplicações complexas. Ele segue o **princípio de reconciliação**: compara o estado desejado com o estado atual e age para convergir os dois.
 
 ```
 Estado Desejado (spec)  →  Reconciliation Loop  →  Estado Atual (status)
@@ -170,10 +170,10 @@ Estado Desejado (spec)  →  Reconciliation Loop  →  Estado Atual (status)
 
 #### CRDs — Custom Resource Definitions
 
-CRDs permitem criar seus proprios tipos de recurso no Kubernetes:
+CRDs permitem criar seus próprios tipos de recurso no Kubernetes:
 
 ```go
-// Definicao do tipo customizado
+// Definição do tipo customizado
 type Database struct {
     metav1.TypeMeta   `json:",inline"`
     metav1.ObjectMeta `json:"metadata,omitempty"`
@@ -185,7 +185,7 @@ type Database struct {
 type DatabaseSpec struct {
     Engine   string `json:"engine"`   // postgres, mysql, redis
     Version  string `json:"version"`  // 16, 8.0, 7.2
-    Replicas int32  `json:"replicas"` // numero de replicas
+    Replicas int32  `json:"replicas"` // número de replicas
     Storage  string `json:"storage"`  // 10Gi, 50Gi
 }
 
@@ -211,7 +211,7 @@ type DatabaseReconciler struct {
     Scheme *runtime.Scheme
 }
 
-// Reconcile e chamado toda vez que o estado muda
+// Reconcile é chamado toda vez que o estado muda
 func (r *DatabaseReconciler) Reconcile(ctx context.Context, req reconcile.Request) (reconcile.Result, error) {
     log := ctrl.LoggerFrom(ctx)
 
@@ -249,7 +249,7 @@ func (r *DatabaseReconciler) Reconcile(ctx context.Context, req reconcile.Reques
 
 ```go
 func main() {
-    // Manager gerencia todos os controllers
+    // Manager gerência todos os controllers
     mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), ctrl.Options{
         Scheme: scheme,
         Port:   9443,
@@ -281,7 +281,7 @@ func main() {
 #### Finalizers e Owner References
 
 ```go
-// Finalizer impede a delecao ate que a limpeza seja feita
+// Finalizer impede a deleção até que a limpeza seja feita
 const finalizerName = "database.example.com/finalizer"
 
 func (r *DatabaseReconciler) handleDeletion(ctx context.Context, db *Database) (reconcile.Result, error) {
@@ -290,7 +290,7 @@ func (r *DatabaseReconciler) handleDeletion(ctx context.Context, db *Database) (
         if err := r.cleanupResources(ctx, db); err != nil {
             return reconcile.Result{}, err
         }
-        // Remover finalizer para permitir delecao
+        // Remover finalizer para permitir deleção
         controllerutil.RemoveFinalizer(db, finalizerName)
         if err := r.Update(ctx, db); err != nil {
             return reconcile.Result{}, err
@@ -314,21 +314,21 @@ func (r *DatabaseReconciler) ensureStatefulSet(ctx context.Context, db *Database
 }
 ```
 
-> **Na pratica:** Operators reais incluem o Prometheus Operator, cert-manager, ArgoCD, e Crossplane. Todos seguem esse padrao de reconciliacao.
+> **Na prática:** Operators reais incluem o Prometheus Operator, cert-manager, ArgoCD, e Crossplane. Todos seguem esse padrão de reconciliação.
 
-**Lab:** `lab_01_operator.go` | **Exercicios:** `ex_04`, `ex_05`, `ex_06`
+**Lab:** `lab_01_operator.go` | **Exercícios:** `ex_04`, `ex_05`, `ex_06`
 
 ---
 
 ## Modulo 3 — Terraform Provider SDK
 
-> **Analogia:** Um Terraform provider e um tradutor — traduz HCL declarativo em chamadas de API imperativas. Voce escreve "quero um servidor com 4 CPUs" e o provider traduz isso em: `POST /api/servers { "cpus": 4 }`. O provider e a ponte entre o mundo declarativo do Terraform e o mundo imperativo das APIs.
+> **Analogia:** Um Terraform provider é um tradutor — traduz HCL declarativo em chamadas de API imperativas. Você escreve "quero um servidor com 4 CPUs" e o provider traduz isso em: `POST /api/servers { "cpus": 4 }`. O provider é a ponte entre o mundo declarativo do Terraform e o mundo imperativo das APIs.
 
 ### Conceitos Fundamentais
 
 #### Plugin Framework
 
-O Terraform Plugin Framework (v2) e a forma moderna de criar providers. Cada provider define **resources** (CRUD) e **data sources** (read-only).
+O Terraform Plugin Framework (v2) é a forma moderna de criar providers. Cada provider define **resources** (CRUD) e **data sources** (read-only).
 
 ```go
 import (
@@ -421,7 +421,7 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
 
     server, err := r.client.GetServer(state.ID.ValueString())
     if err != nil {
-        resp.State.RemoveResource(ctx) // Recurso nao existe mais
+        resp.State.RemoveResource(ctx) // Recurso não existe mais
         return
     }
 
@@ -430,7 +430,7 @@ func (r *ServerResource) Read(ctx context.Context, req resource.ReadRequest, res
     resp.State.Set(ctx, state)
 }
 
-// Update — terraform apply (recurso existente com mudancas)
+// Update — terraform apply (recurso existente com mudanças)
 func (r *ServerResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
     var plan ServerModel
     req.Plan.Get(ctx, &plan)
@@ -484,26 +484,26 @@ func TestAccServerResource(t *testing.T) {
 }
 ```
 
-> **Na pratica:** Providers oficiais como AWS, GCP, Azure e Cloudflare seguem exatamente esse padrao. A comunidade mantem centenas de providers no Terraform Registry.
+> **Na prática:** Providers oficiais como AWS, GCP, Azure e Cloudflare seguem exatamente esse padrão. A comunidade mantem centenas de providers no Terraform Registry.
 
-**Lab:** `lab_02_terraform.go` | **Exercicios:** `ex_07`, `ex_08`, `ex_09`
+**Lab:** `lab_02_terraform.go` | **Exercícios:** `ex_07`, `ex_08`, `ex_09`
 
 ---
 
 ## Modulo 4 — Prometheus Instrumentation
 
-> **Analogia:** Prometheus e como um medico que faz check-up periodico — ele **vem ate voce** e pergunta como voce esta. Diferente de outros sistemas onde a aplicacao envia metricas (push), no Prometheus a aplicacao **expoe** metricas e o Prometheus **coleta** (pull/scrape). E como ter um termometro, um oximetro e um medidor de pressao sempre visiveis no painel.
+> **Analogia:** Prometheus é como um médico que faz check-up periódico — ele **vem até você** e pergunta como você está. Diferente de outros sistemas onde a aplicação envia métricas (push), no Prometheus a aplicação **expõe** métricas e o Prometheus **coleta** (pull/scrape). É como ter um termômetro, um oxímetro e um medidor de pressão sempre visíveis no painel.
 
 ### Conceitos Fundamentais
 
 #### Tipos de Metricas
 
-| Tipo | Descricao | Exemplo |
+| Tipo | Descrição | Exemplo |
 |------|-----------|---------|
 | **Counter** | So sobe, nunca desce | Total de requests, erros |
 | **Gauge** | Sobe e desce | Temperatura, goroutines ativas |
-| **Histogram** | Distribuicao de valores em buckets | Latencia de requests |
-| **Summary** | Quantis calculados no cliente | Percentis de duracao |
+| **Histogram** | Distribuição de valores em buckets | Latencia de requests |
+| **Summary** | Quantis calculados no cliente | Percentis de duração |
 
 #### client_golang Basico
 
@@ -514,7 +514,7 @@ import (
     "net/http"
 )
 
-// Definir metricas
+// Definir métricas
 var (
     httpRequestsTotal = prometheus.NewCounterVec(
         prometheus.CounterOpts{
@@ -527,7 +527,7 @@ var (
     httpRequestDuration = prometheus.NewHistogramVec(
         prometheus.HistogramOpts{
             Name:    "http_request_duration_seconds",
-            Help:    "Duracao dos requests HTTP em segundos",
+            Help:    "Duração dos requests HTTP em segundos",
             Buckets: prometheus.DefBuckets, // .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10
         },
         []string{"method", "path"},
@@ -536,7 +536,7 @@ var (
     activeConnections = prometheus.NewGauge(
         prometheus.GaugeOpts{
             Name: "active_connections",
-            Help: "Numero de conexoes ativas no momento",
+            Help: "Numero de conexões ativas no momento",
         },
     )
 )
@@ -570,13 +570,13 @@ func instrumentHandler(next http.HandlerFunc) http.Handler {
 
 #### Custom Collector (Describe/Collect)
 
-Para metricas que nao se encaixam nos tipos padrao ou que precisam ser coletadas sob demanda:
+Para métricas que não se encaixam nos tipos padrão ou que precisam ser coletadas sob demanda:
 
 ```go
 type DatabaseCollector struct {
     db *sql.DB
 
-    // Descritores das metricas
+    // Descritores das métricas
     connectionsActive *prometheus.Desc
     queryDuration     *prometheus.Desc
     tableRows         *prometheus.Desc
@@ -587,13 +587,13 @@ func NewDatabaseCollector(db *sql.DB) *DatabaseCollector {
         db: db,
         connectionsActive: prometheus.NewDesc(
             "db_connections_active",
-            "Numero de conexoes ativas no pool",
+            "Numero de conexões ativas no pool",
             nil, // sem variableLabels
             prometheus.Labels{"driver": "postgres"}, // constLabels
         ),
         queryDuration: prometheus.NewDesc(
             "db_query_duration_seconds",
-            "Duracao das queries em segundos",
+            "Duração das queries em segundos",
             []string{"query_type"}, // variableLabels
             nil,
         ),
@@ -606,37 +606,37 @@ func NewDatabaseCollector(db *sql.DB) *DatabaseCollector {
     }
 }
 
-// Describe envia os descritores das metricas
+// Describe envia os descritores das métricas
 func (c *DatabaseCollector) Describe(ch chan<- *prometheus.Desc) {
     ch <- c.connectionsActive
     ch <- c.queryDuration
     ch <- c.tableRows
 }
 
-// Collect e chamado a cada scrape do Prometheus
+// Collect é chamado a cada scrape do Prometheus
 func (c *DatabaseCollector) Collect(ch chan<- prometheus.Metric) {
     stats := c.db.Stats()
     ch <- prometheus.MustNewConstMetric(
         c.connectionsActive, prometheus.GaugeValue, float64(stats.InUse),
     )
-    // ... coletar outras metricas sob demanda
+    // ... coletar outras métricas sob demanda
 }
 ```
 
 #### constLabels vs variableLabels
 
-- **constLabels**: Fixas por instancia do coletor. Ex: `driver="postgres"`. Nao mudam entre scrapes.
-- **variableLabels**: Mudam por metrica. Ex: `method="GET"`, `path="/api/users"`. Definidas na chamada `WithLabelValues()`.
+- **constLabels**: Fixas por instancia do coletor. Ex: `driver="postgres"`. Não mudam entre scrapes.
+- **variableLabels**: Mudam por métrica. Ex: `method="GET"`, `path="/api/users"`. Definidas na chamada `WithLabelValues()`.
 
-> **Na pratica:** Toda aplicacao Go em producao deveria expor metricas Prometheus. Ferramentas como Grafana consomem essas metricas para dashboards, e o Alertmanager dispara alertas baseado em regras PromQL.
+> **Na prática:** Toda aplicação Go em produção deveria expor métricas Prometheus. Ferramentas como Grafana consomem essas métricas para dashboards, e o Alertmanager dispara alertas baseado em regras PromQL.
 
-**Lab:** `lab_03_prometheus.go` | **Exercicios:** `ex_10`, `ex_11`, `ex_12`
+**Lab:** `lab_03_prometheus.go` | **Exercícios:** `ex_10`, `ex_11`, `ex_12`
 
 ---
 
-## Modulo 5 — Automacao de Infra (SSH)
+## Modulo 5 — Automação de Infra (SSH)
 
-> **Analogia:** SSH programatico e como ter um controle remoto universal para todos os seus servidores. Em vez de abrir um terminal, digitar `ssh user@server`, rodar comandos manualmente e copiar arquivos com `scp`, voce programa tudo isso em Go. E como a diferenca entre trocar canais na TV manualmente e programar uma automacao na smart home.
+> **Analogia:** SSH programático é como ter um controle remoto universal para todos os seus servidores. Em vez de abrir um terminal, digitar `ssh user@server`, rodar comandos manualmente e copiar arquivos com `scp`, você programa tudo isso em Go. E como a diferença entre trocar canais na TV manualmente e programar uma automação na smart home.
 
 ### Conceitos Fundamentais
 
@@ -648,7 +648,7 @@ import (
     "os"
 )
 
-// Autenticacao por chave privada
+// Autenticação por chave privada
 func connectWithKey(host, user, keyPath string) (*ssh.Client, error) {
     key, err := os.ReadFile(keyPath)
     if err != nil {
@@ -665,14 +665,14 @@ func connectWithKey(host, user, keyPath string) (*ssh.Client, error) {
         Auth: []ssh.AuthMethod{
             ssh.PublicKeys(signer),
         },
-        HostKeyCallback: ssh.InsecureIgnoreHostKey(), // Em producao, use known_hosts!
+        HostKeyCallback: ssh.InsecureIgnoreHostKey(), // Em produção, use known_hosts!
         Timeout:         10 * time.Second,
     }
 
     return ssh.Dial("tcp", host+":22", config)
 }
 
-// Autenticacao por senha
+// Autenticação por senha
 func connectWithPassword(host, user, password string) (*ssh.Client, error) {
     config := &ssh.ClientConfig{
         User: user,
@@ -741,7 +741,7 @@ func uploadFile(client *ssh.Client, localPath, remotePath string) error {
     }
     defer dstFile.Close()
 
-    // Copiar conteudo
+    // Copiar conteúdo
     _, err = io.Copy(dstFile, srcFile)
     return err
 }
@@ -757,13 +757,13 @@ func connectViaBastion(bastionAddr, targetAddr, user, keyPath string) (*ssh.Clie
         return nil, fmt.Errorf("erro ao conectar no bastion: %w", err)
     }
 
-    // Criar conexao TCP do bastion ate o alvo
+    // Criar conexão TCP do bastion até o alvo
     conn, err := bastionClient.Dial("tcp", targetAddr+":22")
     if err != nil {
         return nil, fmt.Errorf("erro ao criar tunel: %w", err)
     }
 
-    // Estabelecer sessao SSH sobre a conexao tunelada
+    // Estabelecer sessão SSH sobre a conexão tunelada
     key, _ := os.ReadFile(keyPath)
     signer, _ := ssh.ParsePrivateKey(key)
 
@@ -780,29 +780,29 @@ func connectViaBastion(bastionAddr, targetAddr, user, keyPath string) (*ssh.Clie
 }
 ```
 
-> **Na pratica:** Ferramentas como Ansible (em Python) e Bolt (em Ruby) fazem isso internamente. Em Go, voce pode criar runbooks automatizados, deploy scripts, e ferramentas de troubleshooting que conectam em dezenas de servidores simultaneamente usando goroutines.
+> **Na prática:** Ferramentas como Ansible (em Python) e Bolt (em Ruby) fazem isso internamente. Em Go, você pode criar runbooks automatizados, deploy scripts, e ferramentas de troubleshooting que conectam em dezenas de servidores simultaneamente usando goroutines.
 
-**Lab:** `lab_04_ssh.go` | **Exercicios:** `ex_13`, `ex_14`, `ex_15`
+**Lab:** `lab_04_ssh.go` | **Exercícios:** `ex_13`, `ex_14`, `ex_15`
 
 ---
 
 ## Modulo 6 — Chaos Engineering
 
-> **Analogia:** Chaos Engineering e como um simulado de incendio — voce causa o problema **de proposito** para saber se esta preparado. Bombeiros nao esperam o predio pegar fogo para testar os equipamentos. Eles simulam cenarios, medem o tempo de resposta e identificam falhas no plano. Voce faz o mesmo com sua infraestrutura.
+> **Analogia:** Chaos Engineering é como um simulado de incêndio — você causa o problema **de propósito** para saber se esta preparado. Bombeiros não esperam o predio pegar fogo para testar os equipamentos. Eles simulam cenários, medem o tempo de resposta e identificam falhas no plano. Você faz o mesmo com sua infraestrutura.
 
 ### Conceitos Fundamentais
 
-#### Principios (Netflix)
+#### Princípios (Netflix)
 
-1. **Defina o estado estavel** — como e o comportamento normal do sistema?
+1. **Defina o estado estável** — como é o comportamento normal do sistema?
 2. **Hipotetize** — "acredito que o sistema continua funcionando se X falhar"
-3. **Introduza variaveis do mundo real** — mate um processo, injete latencia, corte a rede
-4. **Tente refutar a hipotese** — busque diferencas entre o controle e o experimento
-5. **Minimize o raio de explosao** — comece pequeno, em ambiente controlado
+3. **Introduza variáveis do mundo real** — mate um processo, injete latência, corte a rede
+4. **Tente refutar a hipótese** — busque diferenças entre o controle e o experimento
+5. **Minimize o raio de explosão** — comece pequeno, em ambiente controlado
 
 #### Circuit Breaker com gobreaker
 
-O circuit breaker impede chamadas a servicos que estao falhando, dando tempo para eles se recuperarem:
+O circuit breaker impede chamadas a serviços que estão falhando, dando tempo para eles se recuperarem:
 
 ```go
 import "github.com/sony/gobreaker"
@@ -828,7 +828,7 @@ result, err := cb.Execute(func() (interface{}, error) {
     return http.Get("https://api-externa.com/data")
 })
 if err != nil {
-    // Se o circuito esta aberto, err sera gobreaker.ErrOpenState
+    // Se o circuito esta aberto, err será gobreaker.ErrOpenState
     fmt.Println("Fallback: usando cache local")
 }
 ```
@@ -847,7 +847,7 @@ func retryWithBackoff(ctx context.Context, maxRetries int, fn func() error) erro
         }
 
         if attempt == maxRetries {
-            return fmt.Errorf("falhou apos %d tentativas: %w", maxRetries, err)
+            return fmt.Errorf("falhou após %d tentativas: %w", maxRetries, err)
         }
 
         // Exponential backoff com jitter
@@ -855,7 +855,7 @@ func retryWithBackoff(ctx context.Context, maxRetries int, fn func() error) erro
         if delay > maxDelay {
             delay = maxDelay
         }
-        // Adicionar jitter aleatorio (0-50% do delay)
+        // Adicionar jitter aleatório (0-50% do delay)
         jitter := time.Duration(rand.Int63n(int64(delay / 2)))
         delay += jitter
 
@@ -874,10 +874,10 @@ func retryWithBackoff(ctx context.Context, maxRetries int, fn func() error) erro
 #### Fault Injection
 
 ```go
-// Middleware que injeta falhas aleatoriamente
+// Middleware que injeta falhas aleatóriamente
 type FaultInjector struct {
-    latencyPercent  float64       // % de requests com latencia injetada
-    latencyDuration time.Duration // duracao da latencia
+    latencyPercent  float64       // % de requests com latência injetada
+    latencyDuration time.Duration // duração da latência
     errorPercent    float64       // % de requests que retornam erro
     enabled         bool
 }
@@ -889,7 +889,7 @@ func (fi *FaultInjector) Middleware(next http.Handler) http.Handler {
             return
         }
 
-        // Injetar latencia
+        // Injetar latência
         if rand.Float64() < fi.latencyPercent {
             time.Sleep(fi.latencyDuration)
         }
@@ -936,15 +936,15 @@ func (hc *HealthChecker) Handler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-> **Na pratica:** Netflix usa o Chaos Monkey para matar instancias em producao. AWS tem o Fault Injection Simulator. O Litmus Chaos roda dentro do Kubernetes. Todas essas ferramentas seguem os principios descritos aqui.
+> **Na prática:** Netflix usa o Chaos Monkey para matar instancias em produção. AWS tem o Fault Injection Simulator. O Litmus Chaos roda dentro do Kubernetes. Todas essas ferramentas seguem os princípios descritos aqui.
 
-**Lab:** `lab_05_chaos.go` | **Exercicios:** `ex_16`, `ex_17`, `ex_18`
+**Lab:** `lab_05_chaos.go` | **Exercícios:** `ex_16`, `ex_17`, `ex_18`
 
 ---
 
 ## Modulo 7 — ChatOps & Webhooks
 
-> **Analogia:** ChatOps e como ter um estagiario superinteligente no canal do Slack que executa qualquer tarefa que voce pedir. Em vez de abrir o terminal, conectar no servidor, rodar comandos e copiar o resultado de volta, voce simplesmente digita no Slack: `/deploy production` e o bot faz tudo para voce — e ainda posta o resultado no canal para todo mundo ver.
+> **Analogia:** ChatOps é como ter um estagiário superinteligente no canal do Slack que executa qualquer tarefa que você pedir. Em vez de abrir o terminal, conectar no servidor, rodar comandos e copiar o resultado de volta, você simplesmente digita no Slack: `/deploy production` e o bot faz tudo para você — e ainda posta o resultado no canal para todo mundo ver.
 
 ### Conceitos Fundamentais
 
@@ -962,7 +962,7 @@ import (
     "net/http"
 )
 
-// Verificacao HMAC de webhook do GitHub
+// Verificação HMAC de webhook do GitHub
 func verifyGitHubSignature(payload []byte, signature, secret string) bool {
     mac := hmac.New(sha256.New, []byte(secret))
     mac.Write(payload)
@@ -1037,7 +1037,7 @@ func main() {
                 slack.MsgOptionBlocks(
                     slack.NewSectionBlock(
                         slack.NewTextBlockObject("mrkdwn",
-                            fmt.Sprintf("*Deploy concluido!*\nEnv: `%s`\nVersion: `%s`\nStatus: %s",
+                            fmt.Sprintf("*Deploy concluído!*\nEnv: `%s`\nVersion: `%s`\nStatus: %s",
                                 env, version, result),
                             false, false,
                         ),
@@ -1072,21 +1072,21 @@ func NewCommandRouter() *CommandRouter {
 
     // Registrar comandos
     r.Register("status", CommandHandler{
-        Description: "Mostra o status dos servicos",
+        Description: "Mostra o status dos serviços",
         Handler:     handleStatus,
     })
     r.Register("deploy", CommandHandler{
-        Description: "Faz deploy de uma versao",
+        Description: "Faz deploy de uma versão",
         Handler:     handleDeploy,
         RequireAuth: true,
     })
     r.Register("rollback", CommandHandler{
-        Description: "Faz rollback para a versao anterior",
+        Description: "Faz rollback para a versão anterior",
         Handler:     handleRollback,
         RequireAuth: true,
     })
     r.Register("help", CommandHandler{
-        Description: "Mostra comandos disponiveis",
+        Description: "Mostra comandos disponíveis",
         Handler:     r.handleHelp,
     })
 
@@ -1101,7 +1101,7 @@ func (r *CommandRouter) Route(input string) (string, error) {
 
     cmd, ok := r.commands[parts[0]]
     if !ok {
-        return "", fmt.Errorf("comando desconhecido: %s. Use 'help' para ver opcoes", parts[0])
+        return "", fmt.Errorf("comando desconhecido: %s. Use 'help' para ver opções", parts[0])
     }
 
     return cmd.Handler(parts[1:])
@@ -1138,7 +1138,7 @@ func alertWebhookHandler(w http.ResponseWriter, r *http.Request) {
             // Automatizar limpeza de logs
             go cleanupLogs(alert.Labels["instance"])
         case "CertificateExpiring":
-            // Automatizar renovacao
+            // Automatizar renovação
             go renewCertificate(alert.Labels["domain"])
         }
 
@@ -1150,9 +1150,9 @@ func alertWebhookHandler(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
-> **Na pratica:** Times de SRE usam ChatOps extensivamente. O PagerDuty, Opsgenie e Grafana OnCall todos suportam webhooks. Bots como Hubot (GitHub), Errbot e Lita popularizaram o conceito.
+> **Na prática:** Times de SRE usam ChatOps extensivamente. O PagerDuty, Opsgenie e Grafana OnCall todos suportam webhooks. Bots como Hubot (GitHub), Errbot e Lita popularizaram o conceito.
 
-**Lab:** `lab_06_chatops.go` | **Exercicios:** `ex_19`, `ex_20`, `ex_21`
+**Lab:** `lab_06_chatops.go` | **Exercícios:** `ex_19`, `ex_20`, `ex_21`
 
 ---
 
@@ -1160,27 +1160,27 @@ func alertWebhookHandler(w http.ResponseWriter, r *http.Request) {
 
 ### Contexto
 
-Voce foi contratado como Engenheiro de Plataforma em uma empresa que esta migrando para Kubernetes. Sua missao: criar um **toolkit** unificado que os times de desenvolvimento possam usar para gerenciar seus servicos. O toolkit deve integrar monitoramento, automacao, resiliencia e comunicacao.
+Você foi contratado como Engenheiro de Plataforma em uma empresa que esta migrando para Kubernetes. Sua missao: criar um **toolkit** unificado que os times de desenvolvimento possam usar para gerenciar seus serviços. O toolkit deve integrar monitoramento, automação, resiliência e comúnicação.
 
 ### Requisitos Obrigatorios
 
 1. **CLI com Cobra** que agrupe todos os subcomandos
 2. **Kubernetes client** que liste, monitore e gerencie recursos (pods, deployments, services)
-3. **Custom metrics exporter** que exponha metricas Prometheus da saude do cluster
+3. **Custom metrics exporter** que exponha métricas Prometheus da saúde do cluster
 4. **Webhook receiver** para GitHub (CI/CD triggers) e Alertmanager (auto-remediation)
-5. **SSH executor** para rodar comandos em servidores que nao estao no K8s
+5. **SSH executor** para rodar comandos em servidores que não estão no K8s
 6. **Circuit breaker** em todas as chamadas externas
-7. **Health check endpoint** com status agregado de todas as dependencias
-8. **Slack integration** para notificacoes e comandos basicos
+7. **Health check endpoint** com status agregado de todas as dependências
+8. **Slack integration** para notificações e comandos básicos
 
 ### Requisitos Bonus
 
 - Operator customizado para um recurso simples (ex: CronBackup)
 - Terraform provider mock para um recurso interno
-- Gameday runner que executa cenarios de chaos automaticamente
+- Gameday runner que executa cenários de chaos automaticamente
 - Dashboard TUI com bubbletea mostrando status em tempo real
 - Rate limiting nos webhooks
-- Audit log de todas as acoes executadas
+- Audit log de todas as ações executadas
 
 ### Arquitetura Sugerida
 
@@ -1193,16 +1193,16 @@ platform-toolkit/
 │   ├── k8s/
 │   │   ├── client.go            // Wrapper do client-go
 │   │   ├── watcher.go           // Informers e event handlers
-│   │   └── metrics.go           // Coletor de metricas do cluster
+│   │   └── metrics.go           // Coletor de métricas do cluster
 │   ├── ssh/
 │   │   ├── executor.go          // Execucao remota de comandos
 │   │   └── transfer.go          // Upload/download de arquivos
 │   ├── webhook/
 │   │   ├── github.go            // Handler de webhooks GitHub
 │   │   ├── alertmanager.go      // Handler de alertas
-│   │   └── verify.go            // Verificacao HMAC
+│   │   └── verify.go            // Verificação HMAC
 │   ├── chatops/
-│   │   ├── slack.go             // Integracao Slack
+│   │   ├── slack.go             // Integração Slack
 │   │   └── router.go            // Command routing
 │   ├── chaos/
 │   │   ├── injector.go          // Fault injection
@@ -1213,7 +1213,7 @@ platform-toolkit/
 │   └── metrics/
 │       └── collector.go         // Custom Prometheus collector
 ├── configs/
-│   └── toolkit.yaml             // Configuracao (Viper)
+│   └── toolkit.yaml             // Configuração (Viper)
 ├── Dockerfile
 ├── Makefile
 ├── go.mod
@@ -1224,26 +1224,26 @@ platform-toolkit/
 
 | # | Criterio | Peso |
 |---|----------|------|
-| 1 | **Funcionalidade** — Todos os requisitos obrigatorios implementados | 20% |
-| 2 | **Arquitetura** — Separacao clara de responsabilidades, clean architecture | 15% |
+| 1 | **Funcionalidade** — Todos os requisitos obrigatórios implementados | 20% |
+| 2 | **Arquitetura** — Separação clara de responsabilidades, clean architecture | 15% |
 | 3 | **Resiliencia** — Circuit breaker, retry, graceful degradation em uso | 10% |
 | 4 | **Observabilidade** — Metricas Prometheus, logs estruturados, health checks | 10% |
 | 5 | **Seguranca** — HMAC verification, secrets via env vars, RBAC no K8s | 10% |
-| 6 | **Testes** — Unit tests para logica de negocio, integration tests para webhooks | 10% |
+| 6 | **Testes** — Unit tests para lógica de negocio, integration tests para webhooks | 10% |
 | 7 | **Concorrencia** — Uso correto de goroutines, channels, context | 5% |
-| 8 | **Documentacao** — README claro, comentarios nos pontos complexos | 5% |
+| 8 | **Documentação** — README claro, comentarios nos pontos complexos | 5% |
 | 9 | **DevOps** — Dockerfile multi-stage, Makefile, CI/CD configurado | 10% |
-| 10 | **Bonus** — Implementacao de requisitos extras | 5% |
+| 10 | **Bonus** — Implementação de requisitos extras | 5% |
 
 ### Dicas para o Projeto
 
 - Comece pelo CLI (Cobra) e va adicionando subcomandos
-- Use interfaces para todas as dependencias externas (facilita testes)
-- O circuit breaker deve ser configuravel via YAML
-- Metricas Prometheus devem seguir as convencoes de nomenclatura
+- Use interfaces para todas as dependências externas (fácilita testes)
+- O circuit breaker deve ser configurável via YAML
+- Metricas Prometheus devem seguir as convenções de nomenclatura
 - O webhook receiver DEVE validar assinaturas HMAC
 - Use context.Context em todas as funcoes que fazem I/O
 
 ---
 
-> **Proximo passo:** Apos completar esta fase, voce estara pronto para o **Desafio Final** — onde todos os conceitos de todas as fases convergem em um projeto de escala real.
+> **Próximo passo:** Apos completar esta fase, você estara pronto para o **Desafio Final** — onde todos os conceitos de todas as fases convergem em um projeto de escala real.

@@ -1,15 +1,15 @@
-// Exercicio 18 — Gameday Runner
-// Dificuldade: Dificil
+// Exercício 18 — Gameday Runner
+// Dificuldade: Difícil
 //
 // OBJETIVO:
-// Criar um framework de Gameday (simulacao de incidentes) que define cenarios
-// de chaos, executa experimentos e gera relatorios de resiliencia.
+// Criar um framework de Gameday (simulação de incidentes) que define cenários
+// de chaos, executa experimentos e gera relatórios de resiliência.
 //
 // REQUISITOS:
-// 1. Definir formato YAML para cenarios de gameday:
+// 1. Definir formato YAML para cenários de gameday:
 //    gameday:
 //      name: "Gameday Q1 2025 — Resiliencia do Pagamento"
-//      hypothesis: "O sistema continua processando pedidos mesmo com o servico de pagamento fora"
+//      hypothesis: "O sistema continua processando pedidos mesmo com o serviço de pagamento fora"
 //      steady_state:
 //        - metric: "orders_per_minute"
 //          condition: "> 100"
@@ -38,33 +38,33 @@
 //
 // 2. Implementar tipos de experimento:
 //    - pod_kill: deletar pods de um deployment
-//    - latency_injection: injetar latencia via middleware
-//    - resource_stress: consumir CPU/memoria
+//    - latency_injection: injetar latência via middleware
+//    - resource_stress: consumir CPU/memória
 //    - network_partition: simular perda de pacotes
 //
 // 3. Implementar o runner que:
 //    a) Valida o steady state antes do experimento
 //    b) Executa os experimentos na ordem
-//    c) Monitora metricas durante a execucao
+//    c) Monitora métricas durante a execução
 //    d) Valida o steady state depois do experimento
-//    e) Executa rollback se necessario
+//    e) Executa rollback se necessário
 //
-// 4. Gerar relatorio completo:
-//    - Hipotese: confirmada/refutada
+// 4. Gerar relatório completo:
+//    - Hipótese: confirmada/refutada
 //    - Timeline de eventos
 //    - Metricas antes/durante/depois
-//    - Tempo de recuperacao (MTTR)
-//    - Recomendacoes
+//    - Tempo de recuperação (MTTR)
+//    - Recomendações
 //
 // 5. Implementar safety checks:
 //    - Parar automaticamente se error_rate > threshold
-//    - Timeout maximo para cada experimento
-//    - Botao de panico (endpoint /abort)
+//    - Timeout máximo para cada experimento
+//    - Botao de pânico (endpoint /abort)
 //
 // DICA:
 // - Use context com cancel para permitir abortar experimentos
 // - Goroutines para rodar experimento + observadores em paralelo
-// - MTTR = tempo entre a injecao da falha e a recuperacao ao steady state
+// - MTTR = tempo entre a injeção da falha e a recuperação ao steady state
 // - Para pod_kill, use client-go: clientset.CoreV1().Pods(ns).Delete()
 // - Mantenha um timeline com timestamps de cada evento
 //
@@ -76,14 +76,14 @@ package main
 import "fmt"
 
 func main() {
-	fmt.Println("Exercicio 18 — Implemente o Gameday Runner!")
-	fmt.Println("Veja os comentarios no codigo para instrucoes.")
+	fmt.Println("Exercício 18 — Implemente o Gameday Runner!")
+	fmt.Println("Veja os comentarios no código para instruções.")
 
 	// TODO: Definir structs para Gameday, Experiment, SteadyState, Observer
 	// TODO: Implementar parser YAML
 	// TODO: Implementar tipos de experimento
-	// TODO: Implementar runner com pre/pos validacao
+	// TODO: Implementar runner com pre/pos validação
 	// TODO: Implementar observadores (Prometheus query, log grep)
 	// TODO: Implementar safety checks e abort
-	// TODO: Gerar relatorio com timeline e MTTR
+	// TODO: Gerar relatório com timeline e MTTR
 }

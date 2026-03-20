@@ -1,6 +1,6 @@
 # Desafio 10 — Internal Developer Platform (IDP)
 
-> **Dificuldade:** ★★★★★ | **Tipo:** Plataforma / API | **Fases aplicadas:** 01–06
+> **Dificuldade:** ★★★★★ | **Tipo:** Plataforma / API | **Fases aplicadas:** 05, 07, 07b, 09, 10, 11
 
 > **"A plataforma existe para que o desenvolvedor foque no produto."**
 

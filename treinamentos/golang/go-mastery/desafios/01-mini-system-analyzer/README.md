@@ -1,6 +1,6 @@
 # Desafio 01 — Mini System Analyzer
 
-> **Dificuldade:** ★★★★☆ | **Tipo:** CLI + API | **Fases aplicadas:** 00–06
+> **Dificuldade:** ★★★★☆ | **Tipo:** CLI + API | **Fases aplicadas:** 05, 07, 08, 09, 10
 
 > **Nota:** Este desafio e o desafio clássico em [../../desafio-final/](../../desafio-final/) compartilham a mesma especificacao. Esta versao existe para manter a numeracao consistente dentro do diretorio `desafios/`.
 
