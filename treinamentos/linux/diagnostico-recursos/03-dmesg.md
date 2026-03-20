@@ -1,18 +1,19 @@
-# dmesg — Log do Kernel e OOM Killer
+# dmesg — Buffer do Kernel e OOM Global
 
 ## O que é
 
-`dmesg` exibe o **ring buffer do kernel** — mensagens geradas pelo kernel durante boot e operação. É a ferramenta definitiva para investigar:
-- **OOM kills** (quem foi morto, por quê, quanto de memória havia)
-- Erros de hardware (disco, memória, rede)
-- Falhas de driver
-- Eventos de sistema não registrados em `/var/log/`
+`dmesg` mostra mensagens do kernel. É essencial para investigar:
 
-> Se um processo morreu sem explicação, `dmesg` é o primeiro lugar a olhar.
+- OOM kill global do kernel
+- erros de hardware
+- falhas de driver
+- erros de filesystem e storage
+
+> Em hosts com cgroups e systemd, `dmesg` sozinho pode não explicar por que um serviço inteiro foi encerrado. Nesses casos, complemente com `journalctl`, `oomctl` e `memory.events`.
 
 ## Anatomia da saída OOM
 
-```
+```text
 [1234567.890123] python3 invoked oom-killer: gfp_mask=0x1100cca, order=0, oom_score_adj=0
 [1234567.890456] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),...
 [1234567.890789] Out of memory: Killed process 4821 (python3) total-vm:2048000kB, anon-rss:1847296kB, file-rss:0kB
@@ -21,151 +22,103 @@
 
 | Campo | Significado |
 |---|---|
-| `[timestamp]` | Segundos desde o boot (use `-T` para data/hora real) |
-| `invoked oom-killer` | Processo que *causou* a pressão de memória (nem sempre o que morre) |
-| `Killed process 4821` | Processo que o kernel escolheu matar |
-| `total-vm` | Memória virtual total do processo morto |
-| `anon-rss` | RAM física anônima em uso (a que importa) |
+| `invoked oom-killer` | Processo cuja alocação bateu na condição de OOM; não é garantia de causa raiz |
+| `Killed process` | Processo escolhido para morrer |
+| `total-vm` | Espaço virtual do processo |
+| `anon-rss` | Memória anônima residente |
+| `file-rss` | Memória residente baseada em arquivo |
 
-### Como o kernel escolhe quem matar
+## Como o kernel escolhe a vítima
 
-O kernel calcula um `oom_score` para cada processo (0-1000). Quanto maior, mais candidato a ser morto. Fatores:
-- Quanto de memória consome
-- Tempo de vida
-- `oom_score_adj` (pode ser ajustado manualmente)
+O kernel usa heurísticas de OOM, incluindo consumo de memória e `oom_score_adj`.
 
 ```bash
-# Ver oom_score atual de um processo
 cat /proc/PID/oom_score
-
-# Ver oom_score_adj (ajuste manual, -1000 a 1000)
 cat /proc/PID/oom_score_adj
 ```
+
+> `oom_score` é informativo, mas a análise final deve considerar contexto de cgroup, limites e política da unidade.
 
 ## Flags essenciais
 
 | Flag | O que faz | Quando usar |
 |---|---|---|
-| `-T` | Timestamps em data/hora legível | **Sempre** |
-| `-H` | Human-readable com timestamps relativos | Leitura fácil |
-| `-l err` | Apenas mensagens de erro | Filtrar ruído |
-| `-l warn,err,crit` | Warnings e acima | Visão geral de problemas |
-| `--since "1 hour ago"` | Mensagens da última hora | Investigar incidente recente |
-| `--since "2025-01-20 14:00"` | Desde horário específico | Correlacionar com incidente |
-| `-w` | Seguir novas mensagens em tempo real | Monitorar problema ativo |
-| `-c` | Limpar o ring buffer (cuidado!) | Apenas em debug controlado |
+| `-T` | Mostra timestamps legíveis | Leitura humana |
+| `-w` | Segue novas mensagens | Incidente ativo |
+| `-l err,crit,alert,emerg` | Filtra severidade | Reduz ruído |
 
 ## Cenários reais
 
-### Cenário 1: Processo morreu — foi OOM kill?
-
-**Sintoma:** Processo desapareceu, sem log de erro da aplicação.
+### Cenário 1: Processo desapareceu
 
 ```bash
-# Verificar OOM kills recentes
-dmesg -T | grep -i "oom\|killed process\|out of memory"
-
-# Mais detalhado: últimas horas
-dmesg -T --since "2 hours ago" | grep -i oom
-```
-
-**Saída típica:**
-```
-[Thu Jan 20 14:32:15 2025] Out of memory: Killed process 4821 (python3) total-vm:2048000kB, anon-rss:1847296kB
+dmesg -T | grep -Ei 'oom|killed process|out of memory'
+journalctl -k -g 'oom|killed process|Out of memory'
 ```
 
 **Interpretação:**
-- `Killed process 4821 (python3)` = esse foi o processo morto
-- `anon-rss:1847296kB` ≈ 1.8GB de RAM física no momento da morte
-- O processo que `invoked oom-killer` pode ser diferente — é quem *causou* a pressão
+- se aparecer `Killed process`, houve kill do kernel
+- se não aparecer nada, não conclua que não foi OOM; pode ter sido kill em cgroup ou por userspace OOM daemon
 
-**O que fazer:** Entender por que o processo estava com 1.8GB. Checar histórico de memória com `sar -r`.
-
----
-
-### Cenário 2: Investigar OOM kill completo (quem causou, estado da memória)
-
-**Sintoma:** Múltiplos OOM kills, precisa entender a causa raiz.
+### Cenário 2: Precisa do bloco completo do OOM
 
 ```bash
-# Capturar bloco completo do OOM (inclui estado da memória)
-dmesg -T | grep -A 50 "oom-killer"
-```
-
-**Saída típica (truncada):**
-```
-[...] python3 invoked oom-killer: gfp_mask=0x1100cca
-[...] Mem-Info:
-[...] active_anon:450000 inactive_anon:12000 ...
-[...] Node 0 DMA: 0*4kB 0*8kB ...
-[...] Out of memory: Killed process 4821 (python3)
+dmesg -T | grep -A 80 'oom-killer'
 ```
 
 **Interpretação:**
-- `Mem-Info` mostra o estado da memória no momento do OOM
-- `active_anon` = memória anônima ativa (heap de processos)
-- Se `active_anon` é grande = muita memória em uso por processos
+- o bloco pode mostrar estado da memória no momento do incidente
+- use isso para saber se o problema foi pressão global do host
 
----
-
-### Cenário 3: Erros de hardware — disco com setores defeituosos
-
-**Sintoma:** I/O lento, erros esporádicos, aplicação com timeouts.
+### Cenário 3: Erros de storage
 
 ```bash
-# Erros de disco
-dmesg -T | grep -i "error\|failed\|fault\|i/o error"
-
-# Específico para SCSI/SATA
-dmesg -T | grep -iE "sd[a-z]|nvme|ata"
-```
-
-**Saída típica:**
-```
-[Thu Jan 20 15:10:22 2025] end_request: I/O error, dev sda, sector 1234567890
-[Thu Jan 20 15:10:22 2025] EXT4-fs error (device sda1): ...
+dmesg -T | grep -Ei 'error|failed|fault|I/O error|EXT4-fs|xfs'
+dmesg -T | grep -Ei 'sd[a-z]|nvme|ata'
 ```
 
 **Interpretação:**
-- `I/O error, dev sda` = disco `sda` com erro físico
-- `sector 1234567890` = setor defeituoso específico
-- Erros repetidos no mesmo disco = falha iminente
+- erro de filesystem ou bloco repetido aponta para storage ou caminho de I/O
+- correlacione com `iostat` e logs do serviço
 
-**O que fazer:** Checar SMART do disco: `smartctl -a /dev/sda`. Iniciar processo de troca de hardware.
+## Quando `dmesg` não basta
 
----
-
-### Cenário 4: Monitorar eventos em tempo real durante incidente
-
-**Sintoma:** Incidente ativo, quer ver eventos do kernel à medida que ocorrem.
+Se o processo ou serviço foi finalizado em ambiente com cgroup v2 e systemd:
 
 ```bash
-# Seguir novos eventos em tempo real
-dmesg -T -w
-
-# Filtrar apenas erros em tempo real
-dmesg -w -l err,crit,alert,emerg
+systemctl show SERVICE -p ControlGroup -p OOMPolicy -p MemoryCurrent -p MemoryHigh -p MemoryMax
+oomctl
+cat /sys/fs/cgroup/CGROUP_PATH/memory.events
+cat /sys/fs/cgroup/CGROUP_PATH/memory.current
 ```
+
+Consulte o guia dedicado:
+
+- [09-cgroups-oom.md](./09-cgroups-oom.md)
 
 ## Cheat Sheet
 
 | Objetivo | Comando |
 |---|---|
-| OOM kills recentes | `dmesg -T \| grep -i "killed process"` |
-| Todos os eventos OOM | `dmesg -T \| grep -i oom` |
-| Bloco OOM completo (estado de memória) | `dmesg -T \| grep -A 50 "oom-killer"` |
-| Erros de hardware | `dmesg -T \| grep -i "error\|failed"` |
-| Erros de disco específico | `dmesg -T \| grep -i "sda\|nvme"` |
-| Última hora | `dmesg -T --since "1 hour ago"` |
-| Desde horário específico | `dmesg -T --since "2025-01-20 14:00"` |
+| OOM kill do kernel | `dmesg -T \| grep -Ei 'oom|killed process|out of memory'` |
+| OOM via journal do kernel | `journalctl -k -g 'oom\|killed process\|Out of memory'` |
+| Bloco completo do OOM | `dmesg -T \| grep -A 80 'oom-killer'` |
+| Erros de hardware | `dmesg -T \| grep -Ei 'error|failed|fault'` |
 | Seguir em tempo real | `dmesg -w -T` |
-| Apenas erros e acima | `dmesg -T -l err,crit,alert,emerg` |
 
 ## Combinando com outras ferramentas
 
 | Use com | Quando |
 |---|---|
-| `sar -r` | dmesg confirmou OOM, sar mostra histórico de memória antes do evento |
-| `journalctl -k` | Alternativa ao dmesg com melhor integração ao systemd |
-| `ps aux` antes do kill | Capturar estado antes de um kill planejado |
-| `smartctl -a /dev/sdX` | dmesg mostrou erro de disco, smartctl detalha saúde do hardware |
+| `sar -r` | Ver tendência histórica antes do OOM |
+| `journalctl -u SERVICE` | Correlacionar com a unidade do systemd |
+| `oomctl` | Ver atuação do systemd-oomd |
+| `memory.events` | Confirmar OOM no cgroup |
+
+## Referências Oficiais
+
+- OOM no kernel: https://docs.kernel.org/6.8/mm/oom.html
+- cgroup v2 e `memory.events`: https://docs.kernel.org/6.6/admin-guide/cgroup-v2.html
+- `dmesg` e util-linux: https://www.kernel.org/pub/linux/utils/util-linux/
+- `journalctl`: https://www.freedesktop.org/software/systemd/man/latest/journalctl.html
+- `oomctl`: https://www.freedesktop.org/software/systemd/man/latest/oomctl.html

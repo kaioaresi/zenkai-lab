@@ -2,187 +2,142 @@
 
 ## O que é
 
-`vmstat` (virtual memory statistics) oferece uma **visão geral e instantânea** do sistema: CPU, memória, swap, I/O e processos em uma única linha. É a **primeira ferramenta a usar** em qualquer incidente — em 5 segundos você sabe onde está o gargalo.
+`vmstat` oferece uma visão compacta de CPU, run queue, memória, swap, I/O e atividade do kernel. É excelente como primeira triagem.
 
-> Regra de ouro: `vmstat 1 5` antes de qualquer outra coisa.
+> Regra prática: comece com `vmstat 1 5` e ignore a primeira linha de métricas, porque ela resume desde o boot.
 
 ## Anatomia da saída
 
-```bash
+```text
 $ vmstat 1 5
 procs -----------memory---------- ---swap-- -----io---- -system-- ------cpu-----
  r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st
  3  0      0 423000 128000 2637000    0    0     0   142  892 1823 78 12  6  4  0
  2  0      0 419000 128000 2637000    0    0     0    88  756 1654 75 14  8  3  0
- 4  2      0 398000 128000 2637000    0  124   892  1456  1234 2890 65 18  2 15  0
- 3  4   8192 312000 128000 2600000  256  512   2048  4096 2456 4123 45 22  1 32  0
+ 4  2      0 398000 128000 2637000    0  124   892  1456 1234 2890 65 18  2 15  0
+ 3  4   8192 312000 128000 2600000  256  512  2048  4096 2456 4123 45 22  1 32  0
 ```
 
-### Coluna por coluna
+## Colunas importantes
 
-**procs:**
-
-| Campo | Significado | Alerta |
-|---|---|---|
-| `r` | Processos aguardando CPU (run queue) | > nº de CPUs = saturação |
-| `b` | Processos bloqueados em I/O (estado D) | > 2 = gargalo de I/O |
-
-**memory (KB):**
+### Processos
 
 | Campo | Significado | Alerta |
 |---|---|---|
-| `swpd` | Swap em uso | > 0 e crescendo = pressão de memória |
-| `free` | RAM livre | Valor baixo sozinho não é problema |
-| `buff` | Buffer de metadados de disco | — |
-| `cache` | Cache de arquivos (liberável) | — |
+| `r` | Processos prontos para CPU | Persistentemente acima do número de CPUs sugere saturação |
+| `b` | Processos bloqueados | Pode indicar I/O, reclaim ou locks |
 
-**swap:**
+### Memória e swap
 
 | Campo | Significado | Alerta |
 |---|---|---|
-| `si` | Swap in (disco → RAM, KB/s) | > 0 = sistema usando swap ativamente |
-| `so` | Swap out (RAM → disco, KB/s) | > 0 = pressão de memória crítica |
+| `swpd` | Swap em uso | Sozinho não prova problema |
+| `si` | Swap in | Atividade de swap em andamento |
+| `so` | Swap out | Pressão de memória em andamento |
 
-**io:**
+> `swpd` pode ficar alto por muito tempo sem crise aguda. Para pressão ativa, olhe `si` e `so`.
+
+### I/O
+
+| Campo | Significado | Observação |
+|---|---|---|
+| `bi` | Blocos lidos | Tendência importa mais que valor isolado |
+| `bo` | Blocos escritos | Tendência importa mais que valor isolado |
+
+### Kernel
+
+| Campo | Significado | Observação |
+|---|---|---|
+| `in` | Interrupções por segundo | Alto sozinho não fecha diagnóstico |
+| `cs` | Context switches por segundo | Muito alto pode indicar contenção, lock ou excesso de threads |
+
+### CPU
 
 | Campo | Significado | Alerta |
 |---|---|---|
-| `bi` | Blocos lidos do disco (blocks/s) | Alto = leitura intensa |
-| `bo` | Blocos escritos no disco (blocks/s) | Alto = escrita intensa |
-
-**system:**
-
-| Campo | Significado | Alerta |
-|---|---|---|
-| `in` | Interrupções por segundo | Muito alto = hardware ou driver problemático |
-| `cs` | Context switches por segundo | Muito alto = muitos processos competindo por CPU |
-
-**cpu (%):**
-
-| Campo | Significado | Alerta |
-|---|---|---|
-| `us` | CPU em user space | App pesada |
-| `sy` | CPU em kernel/system | I/O intenso, syscalls |
-| `id` | CPU idle | < 10% = saturado |
-| `wa` | CPU esperando I/O | > 20% = gargalo de disco |
-| `st` | Steal (roubado pelo hypervisor) | > 5% em VM = problema no host |
+| `us` | User space | Aplicação usando CPU |
+| `sy` | Kernel space | Syscalls, I/O, rede, locks |
+| `id` | Idle | Muito baixo sugere saturação |
+| `wa` | Espera por I/O | Alto sugere storage ou reclaim lento |
+| `st` | CPU steal | Relevante em VMs |
 
 ## Flags essenciais
 
 | Flag | O que faz | Quando usar |
 |---|---|---|
-| `vmstat 1 5` | 5 amostras a cada 1 segundo | **Triagem inicial padrão** |
-| `vmstat 1` | Contínuo a cada 1 segundo | Monitorar incidente ativo |
-| `-s` | Estatísticas cumulativas desde boot | Visão histórica geral |
-| `-d` | Estatísticas de disco por device | Confirmar I/O por dispositivo |
-| `-m` | Estatísticas de slab memory (kernel) | Investigar uso de memória do kernel |
-| `-a` | Memória active/inactive | Entender pressão de memória |
+| `vmstat 1 5` | 5 amostras em 1s | Triagem inicial |
+| `vmstat 1` | Contínuo | Incidente ativo |
+| `-s` | Estatísticas cumulativas | Visão geral desde o boot |
+| `-a` | Active/inactive memory | Pressão de memória |
+| `-m` | Slab | Kernel memory |
+| `-d` | Estatísticas por device | Apenas confirmação superficial; para profundidade prefira `iostat` |
 
 ## Cenários reais
 
-### Cenário 1: Triagem inicial — sistema lento, causa desconhecida
-
-**Sintoma:** Usuários reportando lentidão, causa desconhecida.
+### Cenário 1: Triagem inicial
 
 ```bash
 vmstat 1 5
 ```
-
-**Leitura do resultado:**
 
 | O que ver | O que significa | Próximo passo |
 |---|---|---|
-| `r` > nº CPUs | CPU saturada | → `top -c` |
-| `wa` > 20% | Gargalo de I/O | → `iostat -x 1` |
-| `si`/`so` > 0 | Pressão de memória/swap | → `free -h` + `top M` |
-| `b` > 2 | Processos travados em I/O | → `iostat -x 1` |
-| `st` > 5% | Hypervisor roubando CPU | → Escalar para time de infra |
-| Tudo normal | Problema pode ser de rede ou app | → `ss -tulpn` + logs da app |
+| `r` alto | CPU disputada | `top -c` |
+| `wa` alto | Gargalo de I/O | `iostat -x 1 5` |
+| `si`/`so` ativos | Pressão de memória | `top -c`, `ps --sort=-%mem`, `/proc/PID/status` |
+| `b` alto | Threads bloqueadas | `iostat`, `ps ...wchan`, logs |
+| `st` alto | Roubo de CPU no hypervisor | Escalar para infra |
 
----
-
-### Cenário 2: Swap sendo usado ativamente
-
-**Sintoma:** Sistema lento, suspeita de falta de memória.
+### Cenário 2: Swap ativa
 
 ```bash
 vmstat 1 10
 ```
 
-**Saída preocupante:**
-```
- r  b   swpd   free   si   so   ...
- 2  0  524288  12000  256  512  ...
- 2  0  786432   8000  512  768  ...
-```
-
 **Interpretação:**
-- `swpd` crescendo = mais memória sendo movida para swap
-- `so` (swap out) > 0 = kernel está ativamente paginando para disco — isso é lento
-- `si` (swap in) > 0 = dados do swap sendo puxados de volta — thrashing
+- `si` e `so` diferentes de zero em várias amostras indicam pressão real
+- se junto de `wa` alto, o host pode estar degradando por reclaim e swap
 
-**O que fazer:** Identificar o processo consumindo mais RAM com `top -c` (ordenar por `M`). Considerar restart ou adicionar memória.
-
----
-
-### Cenário 3: CPU steal em VM — hypervisor roubando recursos
-
-**Sintoma:** Aplicação lenta sem justificativa, sistema com carga baixa.
-
-```bash
-vmstat 1 10
-# Observe coluna 'st'
-```
-
-**Saída:**
-```
-us sy id wa st
-45 12 38  1  4   # st=4% → borderline
-60 15 10  1 14   # st=14% → problema real
-```
-
-**Interpretação:**
-- `st` = CPU steal = tempo que o kernel queria usar CPU mas o hypervisor negou
-- > 5% = outros VMs no mesmo host estão consumindo demais
-- A aplicação está sendo prejudicada por vizinhos ruidosos ("noisy neighbor")
-
-**O que fazer:** Escalar para equipe de infraestrutura/cloud. Considerar migrar para outro host ou mudar tipo de instância.
-
----
-
-### Cenário 4: Alta taxa de context switches
-
-**Sintoma:** CPU alta em `sy`, muitos processos ativos.
+### Cenário 3: Muitos context switches
 
 ```bash
 vmstat 1 5
-# Observe coluna 'cs' (context switches)
 ```
 
 **Interpretação:**
-- `cs` muito alto (>100.000/s em servidores busy) pode indicar:
-  - Muitas threads competindo por locks
-  - Configuração incorreta de threads (mais do que CPUs)
-  - Polling intensivo
+- `cs` alto pode aparecer com excesso de threads, lock contention, polling ou carga de rede
+- confirme com `top -H`, `pidstat -wt` ou `perf` se disponível
 
-**O que fazer:** Combinar com `perf top` para identificar hot spots, ou analisar configuração de threads da aplicação.
+### Cenário 4: Tudo parece normal, mas a latência continua alta
+
+`vmstat` pode não capturar bem contenção curta e recorrente. Nesses casos, complemente com PSI:
+
+```bash
+cat /proc/pressure/cpu
+cat /proc/pressure/memory
+cat /proc/pressure/io
+```
 
 ## Cheat Sheet
 
 | Objetivo | Comando |
 |---|---|
-| Triagem inicial padrão | `vmstat 1 5` |
-| Monitorar incidente contínuo | `vmstat 1` |
-| Estatísticas cumulativas desde boot | `vmstat -s` |
-| I/O por device | `vmstat -d` |
-| Memória active/inactive | `vmstat -a 1 5` |
-| Salvar para análise posterior | `vmstat 1 60 > /tmp/vmstat-incidente.txt` |
+| Triagem inicial | `vmstat 1 5` |
+| Monitor contínuo | `vmstat 1` |
+| Estatísticas desde boot | `vmstat -s` |
+| Active/inactive | `vmstat -a 1 5` |
+| Slab | `vmstat -m` |
 
 ## Combinando com outras ferramentas
 
 | Use com | Quando |
 |---|---|
-| `top -c` | vmstat mostrou `r` alto (CPU saturada) |
-| `iostat -x 1` | vmstat mostrou `wa` alto ou `b` > 2 |
-| `free -h` | vmstat mostrou `si`/`so` > 0 (pressão de memória) |
-| `sar -u -r` | vmstat é ponto no tempo, sar mostra histórico |
+| `top` | `r` alto ou CPU saturada |
+| `iostat` | `wa` ou `b` altos |
+| `ps` e `/proc/PID/status` | Pressão de memória |
+| PSI | Latência percebida sem explicação clara no snapshot |
+
+## Referências Oficiais
+
+- PSI: https://docs.kernel.org/6.10/accounting/psi.html
+- `/proc` e métricas do kernel: https://docs.kernel.org/filesystems/proc.html

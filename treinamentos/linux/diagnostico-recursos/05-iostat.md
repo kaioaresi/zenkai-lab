@@ -2,141 +2,106 @@
 
 ## O que é
 
-`iostat` (I/O statistics) mostra estatísticas detalhadas de I/O por dispositivo de disco. Use quando `vmstat` mostrar `wa` (I/O wait) alto ou `b` (processos bloqueados) > 0. É a ferramenta para identificar qual disco está saturado e por quê.
+`iostat` mostra estatísticas de I/O por dispositivo. Use quando houver `wa` alto, processos em `D`, latência de storage ou suspeita de fila em disco.
 
-> `vmstat` diz "tem problema de I/O". `iostat` diz qual dispositivo e o quão saturado está.
+> `vmstat` aponta que existe problema de I/O. `iostat` ajuda a localizar o device e o padrão do gargalo.
 
 ## Anatomia da saída
 
-```bash
+```text
 $ iostat -x 1
 Device   r/s    w/s  rkB/s  wkB/s  rrqm/s wrqm/s  %rrqm  %wrqm r_await w_await aqu-sz rareq-sz wareq-sz  svctm  %util
 sda     12.0  245.0  192.0 3920.0    0.0    8.0    0.0    3.2    0.8   48.3    11.8    16.0    16.0    3.9  100.0
-sdb      0.5    1.2    8.0   19.2    0.0    0.0    0.0    0.0    0.4    0.3     0.0    16.0    16.0    0.8    0.2
-nvme0n1  45.0  120.0  720.0 1920.0    0.0    0.0    0.0    0.0    0.2    0.3     0.1    16.0    16.0    0.1    1.6
+nvme0n1 45.0  120.0  720.0 1920.0    0.0    0.0    0.0    0.0    0.2    0.3     0.1    16.0    16.0    0.1    1.6
 ```
 
-| Campo | Significado | Alerta |
+| Campo | Significado | O que observar |
 |---|---|---|
-| `r/s` | Leituras por segundo | — |
-| `w/s` | Escritas por segundo | — |
-| `rkB/s` | KB lidos por segundo | — |
-| `wkB/s` | KB escritos por segundo | — |
-| `r_await` | Latência média de leitura (ms) | > 20ms HDD, > 1ms SSD = problema |
-| `w_await` | Latência média de escrita (ms) | > 20ms HDD, > 1ms SSD = problema |
-| `aqu-sz` | Tamanho médio da fila de I/O | > 1 = disco não consegue atender |
-| `%util` | % do tempo que o disco estava ocupado | **> 80% = disco saturado** |
+| `r/s`, `w/s` | IOPS de leitura e escrita | Volume |
+| `rkB/s`, `wkB/s` | Vazão de leitura e escrita | Throughput |
+| `r_await`, `w_await` | Tempo médio total por operação | Latência percebida |
+| `aqu-sz` | Tamanho médio da fila | Acúmulo de backlog |
+| `%util` | Tempo ocupado | Útil, mas não deve ser analisado sozinho |
 
-> **`%util` é o indicador principal.** 100% = disco no limite. Em SSDs NVMe, `%util` pode ser enganoso (são paralelos) — prefira `aqu-sz` e `r_await`/`w_await`.
+> Em HDD e SATA/SAS simples, `%util` ajuda bastante. Em SSD/NVMe e storages paralelos, priorize `await` e `aqu-sz`.
 
 ## Flags essenciais
 
 | Flag | O que faz | Quando usar |
 |---|---|---|
-| `-x` | Estatísticas extendidas (inclui %util, await, aqu-sz) | **Sempre** |
-| `1` | Atualizar a cada 1 segundo | Monitorar em tempo real |
-| `-d` | Apenas estatísticas de dispositivos (sem CPU) | Focar em I/O |
-| `-h` | Saída human-readable (KB, MB) | Leitura mais fácil |
-| `-p sda` | Apenas o dispositivo especificado | Focar em disco suspeito |
-| `-g GROUP sda sdb` | Agrupar dispositivos | RAID / LVM |
+| `-x` | Estatísticas estendidas | Sempre |
+| `1 5` | 5 amostras em 1s | Incidente ativo |
+| `-d` | Foca em dispositivos | Menos ruído |
+| `-h` | Human readable | Leitura manual |
+| `-p DEV` | Foca em device/partições | Aprofundar suspeito |
 
 ## Cenários reais
 
-### Cenário 1: Disco saturado — qual device está no limite?
-
-**Sintoma:** `vmstat` mostra `wa` > 20%, sistema com I/O lento.
+### Cenário 1: Disco saturado
 
 ```bash
 iostat -x 1 5
 ```
 
-**Saída reveladora:**
-```
-Device   %util  r_await  w_await  aqu-sz
-sda      100.0    0.8     245.3    18.7
-sdb        2.1    0.3       0.4     0.0
-```
-
 **Interpretação:**
-- `sda`: `%util=100%`, `w_await=245ms`, `aqu-sz=18.7` = completamente saturado em escritas
-- `sdb`: normal
-- Latência de escrita de 245ms em `sda` é o gargalo
+- `%util` alto com `await` e `aqu-sz` altos aponta gargalo real
+- se o problema está só em escrita, `w_await` tende a disparar
 
-**O que fazer:** Identificar qual processo está escrevendo em `sda` com `iotop -aoP` ou `lsof | grep sda`.
-
----
-
-### Cenário 2: Latência alta mas utilização baixa
-
-**Sintoma:** Aplicação com timeouts de I/O mas `%util` não está em 100%.
+### Cenário 2: Latência alta sem `%util` alto
 
 ```bash
 iostat -x 1 10
-# Observe r_await e w_await mesmo com %util baixo
-```
-
-**Saída:**
-```
-Device   %util  r_await  w_await
-sda       45.0    0.8     890.3
 ```
 
 **Interpretação:**
-- `%util=45%` mas `w_await=890ms` = disco responde devagar mesmo não estando saturado
-- Possíveis causas: disco com setores defeituosos, RAID degradado, storage remoto com latência de rede
+- em storage remoto, RAID, SAN ou NVMe, latência pode subir sem `%util` encostar em 100
+- nesse caso `await` e `aqu-sz` valem mais que `%util`
 
-**O que fazer:** Verificar `dmesg -T | grep -i "sda\|error"` para erros de hardware.
+### Cenário 3: Qual processo escreve no volume afetado
 
----
-
-### Cenário 3: Write-heavy — banco de dados ou logs sobrecarregando disco
-
-**Sintoma:** wKB/s altíssimo, aplicação de escrita (DB, logs) degradada.
+1. descubra qual filesystem ou mountpoint está sobre o device:
 
 ```bash
-# Ver evolução das escritas
-iostat -x -d 1 30 | grep sda
+lsblk -f
+findmnt
 ```
+
+2. depois encontre os processos:
+
+```bash
+lsof +D /mount/point
+iotop -aoP
+```
+
+> `lsof | grep /dev/sda` raramente é o melhor caminho para achar o escritor real.
+
+### Cenário 4: NVMe
 
 **Interpretação:**
-- `wkB/s` > capacidade do disco = escritas se acumulam
-- `w_await` crescendo = fila de escrita aumentando
-- `aqu-sz` crescendo = confirmação de fila acumulada
-
-**O que fazer:** Considerar throttling da aplicação, mover logs para outro volume, ou otimizar frequência de flush.
-
----
-
-### Cenário 4: SSD NVMe — interpretar corretamente
-
-**Sintoma:** NVMe com `%util` alto mas performance parece OK.
-
-```bash
-iostat -x 1 5
-# Para NVMe, foque em r_await, w_await e aqu-sz
-```
-
-**Interpretação para NVMe:**
-- `%util` em NVMe é menos significativo (processamento paralelo)
-- `r_await` < 0.2ms e `w_await` < 0.5ms = saudável
-- `aqu-sz` > 4 = fila real acumulando = saturação real
+- `%util` isolado pode enganar
+- se `r_await` e `w_await` continuam baixos e `aqu-sz` pequeno, o device pode estar saudável mesmo com ocupação aparente alta
 
 ## Cheat Sheet
 
 | Objetivo | Comando |
 |---|---|
-| Triagem de I/O (padrão) | `iostat -x 1 5` |
-| Monitorar disco específico | `iostat -x -p sda 1` |
-| Human-readable contínuo | `iostat -xh 1` |
-| Identificar write-heavy | `iostat -x 1 \| grep -v "^$" \| awk '$7>1000'` |
-| Latência por device | `iostat -x 1 5 \| awk 'NR>3 {print $1, $10, $11}'` |
+| Triagem de I/O | `iostat -x 1 5` |
+| Focar em device | `iostat -x -p sda 1 5` |
+| Human readable | `iostat -xh 1 5` |
+| Ver devices com muita escrita | `iostat -x 1 5` |
+| Mapear device para mountpoint | `lsblk -f` |
 
 ## Combinando com outras ferramentas
 
 | Use com | Quando |
 |---|---|
-| `vmstat 1` | Confirmar I/O wait geral antes de usar iostat |
-| `iotop -aoP` | iostat identificou disco saturado, iotop identifica o processo |
-| `lsof \| grep /dev/sda` | Processos com o device aberto |
-| `dmesg -T \| grep sda` | iostat mostra latência estranha, dmesg revela erros de hardware |
-| `sar -d` | iostat é tempo real, sar mostra histórico de I/O |
+| `vmstat` | Confirmar `wa` e processos bloqueados |
+| `iotop` | Encontrar o processo que gera I/O |
+| `lsof +D /mountpoint` | Relacionar processo e volume |
+| `dmesg` | Procurar erro de bloco, filesystem ou controlador |
+| `sar -d -f ...` | Ver histórico do mesmo device |
+
+## Referências Oficiais
+
+- sysstat: https://sysstat.github.io/
+- Recursos e FAQ do sysstat: https://sysstat.github.io/faq.html
