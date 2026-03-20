@@ -8,6 +8,9 @@ Imagine que seu código é um hospital. Na **arquitetura espaguete**, médicos, 
 
 O infra-vision-analyzer é exatamente assim: as interfaces (`ports/`) definem os contratos, as implementações (`adapters/`) podem ser trocadas sem mexer nos handlers.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> O controller pattern de Kubernetes É arquitetura hexagonal: o reconciler é um port, o client-go é um adapter, o CRD é o domain model. Entender hexagonal é entender como operators funcionam.
+
 ## Conceitos Fundamentais
 
 ### Arquitetura Hexagonal (Ports & Adapters)
@@ -340,6 +343,86 @@ func setupServer() *http.Server {
 }
 ```
 
+### DI Frameworks — Quando Manual Não Escala
+
+#### A Progressão
+
+| Estágio | Ferramenta | Quando usar |
+|---------|-----------|-------------|
+| 1 | DI manual (composition root) | Projetos até ~20 dependências |
+| 2 | Google Wire (code generation) | Projetos médios, type-safety em compile-time |
+| 3 | Uber FX (runtime reflection) | Projetos grandes, lifecycle management complexo |
+
+> **Regra:** Comece SEMPRE com DI manual. Só migre quando a dor for real.
+
+#### Google Wire
+
+Wire gera código em compile-time. Você define "providers" e Wire monta o grafo.
+
+```go
+// wire.go (arquivo de configuração)
+//go:build wireinject
+
+package main
+
+import "github.com/google/wire"
+
+func InitializeApp(cfg Config) (*App, error) {
+    wire.Build(
+        NewDatabase,       // func(Config) (*sql.DB, error)
+        NewUserRepository, // func(*sql.DB) UserRepository
+        NewUserService,    // func(UserRepository) *UserService
+        NewUserHandler,    // func(*UserService) *UserHandler
+        NewApp,            // func(*UserHandler) *App
+    )
+    return nil, nil // Wire substitui isso em compile-time
+}
+```
+
+```bash
+# Gera wire_gen.go com a implementação real
+wire ./...
+```
+
+#### Uber FX
+
+FX resolve dependências em runtime e gerencia lifecycle (start/stop).
+
+```go
+func main() {
+    fx.New(
+        fx.Provide(
+            NewConfig,
+            NewDatabase,
+            NewUserRepository,
+            NewUserService,
+            NewUserHandler,
+        ),
+        fx.Invoke(StartServer),  // Ponto de entrada
+    ).Run()
+}
+```
+
+**Lifecycle hooks** — para recursos que precisam de init/cleanup:
+
+```go
+fx.Provide(func(lc fx.Lifecycle, cfg Config) (*sql.DB, error) {
+    db, err := sql.Open("postgres", cfg.DSN)
+    if err != nil {
+        return nil, err
+    }
+    lc.Append(fx.Hook{
+        OnStart: func(ctx context.Context) error { return db.PingContext(ctx) },
+        OnStop:  func(ctx context.Context) error { return db.Close() },
+    })
+    return db, err
+})
+```
+
+> **Fonte:** Dependency Injection in Golang (PDF)
+
+---
+
 ## Labs
 
 | # | Lab | Arquivo | Conceito |
@@ -349,6 +432,8 @@ func setupServer() *http.Server {
 | 02 | Factory Pattern | [lab_02_factory.go](labs/lab_02_factory.go) | Factory, cache |
 | 03 | Builder Pattern | [lab_03_builder.go](labs/lab_03_builder.go) | Fluent builder |
 | 04 | DI Composition | [lab_04_di.go](labs/lab_04_di.go) | Composição na raiz |
+| 05 | Google Wire | [lab_05_wire.go](labs/lab_05_wire.go) | Wire providers, injectors |
+| 06 | Uber FX | [lab_06_fx.go](labs/lab_06_fx.go) | FX Provide, Invoke, Lifecycle |
 
 ## Exercícios
 
@@ -360,6 +445,7 @@ func setupServer() *http.Server {
 | 04 | Factory Cache | [ex_04_factory.go](exercicios/ex_04_factory.go) | Difícil |
 | 05 | Registry Plugin | [ex_05_registry.go](exercicios/ex_05_registry.go) | Difícil |
 | 06 | **Projeto: Hexagonal App** | [ex_06_hexagonal_app.go](exercicios/ex_06_hexagonal_app.go) | Desafio |
+| 07 | DI Frameworks | [ex_07_di_frameworks.go](exercicios/ex_07_di_frameworks.go) | Difícil |
 
 ## Critérios de Conclusão
 
@@ -370,7 +456,8 @@ func setupServer() *http.Server {
 - [ ] Usar Builder pattern para objetos complexos
 - [ ] Compor dependências sem framework de DI
 - [ ] Trocar adapter sem mudar nenhum handler
-- [ ] Completar todos os 6 exercícios
+- [ ] Conhecer DI frameworks (Wire e FX) e saber quando usar
+- [ ] Completar todos os 7 exercícios
 
 ## Próximo Passo
 

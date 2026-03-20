@@ -8,6 +8,9 @@ Imagine que você construiu uma máquina incrível na sua oficina. Agora precisa
 
 **Docker multi-stage** é como uma fábrica com duas salas: na primeira sala (builder) você tem TODAS as ferramentas para montar a máquina. Na segunda sala (runtime) você coloca APENAS a máquina finalizada. O resultado? Uma imagem de 15MB em vez de 1.5GB.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Day-2 operations: rollout strategies, canary deploys, runbooks automatizados, SLO/SLI com métricas Go, profiling de serviços em produção com pprof.
+
 ## Conceitos Fundamentais
 
 ### Dockerfile Multi-Stage
@@ -457,6 +460,174 @@ go build -gcflags='-m -m' ./...
 // Sempre rode com -race em desenvolvimento!
 ```
 
+### Kubernetes client-go — Falando com o Cluster
+
+> client-go é como ter uma linha direta com o control plane do Kubernetes. Em vez de executar `kubectl get pods`, você faz isso programaticamente.
+
+#### Conectando ao cluster
+
+```go
+import (
+    "k8s.io/client-go/kubernetes"
+    "k8s.io/client-go/tools/clientcmd"
+    "k8s.io/client-go/rest"
+)
+
+func NewK8sClient() (*kubernetes.Clientset, error) {
+    // Em ambiente local: usa kubeconfig
+    config, err := clientcmd.BuildConfigFromFlags("",
+        filepath.Join(os.Getenv("HOME"), ".kube", "config"))
+    if err != nil {
+        // Em pod: usa service account automaticamente
+        config, err = rest.InClusterConfig()
+        if err != nil {
+            return nil, err
+        }
+    }
+    return kubernetes.NewForConfig(config)
+}
+```
+
+#### Listando pods
+
+```go
+pods, err := clientset.CoreV1().Pods("default").List(ctx, metav1.ListOptions{
+    LabelSelector: "app=api-gateway",
+})
+for _, pod := range pods.Items {
+    fmt.Printf("Pod: %s | Status: %s | IP: %s\n",
+        pod.Name, pod.Status.Phase, pod.Status.PodIP)
+}
+```
+
+#### Watch events com Informers
+
+```go
+factory := informers.NewSharedInformerFactory(clientset, 30*time.Second)
+podInformer := factory.Core().V1().Pods().Informer()
+
+podInformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+    AddFunc:    func(obj interface{}) { fmt.Println("Pod criado") },
+    UpdateFunc: func(old, new interface{}) { fmt.Println("Pod atualizado") },
+    DeleteFunc: func(obj interface{}) { fmt.Println("Pod removido") },
+})
+
+factory.Start(ctx.Done())
+factory.WaitForCacheSync(ctx.Done())
+```
+
+> **Fonte:** Go for DevOps (Packt), Cap. 9
+
+---
+
+### Prometheus Instrumentation — Métricas Custom
+
+> Prometheus é como um médico que faz check-up periódico — ele vem até você e pergunta como você está.
+
+#### Tipos de métricas
+
+| Tipo | Comportamento | Exemplo |
+|------|--------------|---------|
+| **Counter** | Só sobe | `http_requests_total` |
+| **Gauge** | Sobe e desce | `goroutines_active` |
+| **Histogram** | Distribuição (buckets) | `request_duration_seconds` |
+| **Summary** | Percentis (client-side) | `response_size_bytes` |
+
+#### Expondo métricas
+
+```go
+import (
+    "github.com/prometheus/client_golang/prometheus"
+    "github.com/prometheus/client_golang/prometheus/promhttp"
+)
+
+var requestDuration = prometheus.NewHistogramVec(
+    prometheus.HistogramOpts{
+        Name:    "http_request_duration_seconds",
+        Help:    "Duração das requests HTTP",
+        Buckets: prometheus.DefBuckets,
+    },
+    []string{"method", "path", "status"},
+)
+
+func init() {
+    prometheus.MustRegister(requestDuration)
+}
+
+// Middleware que coleta métricas
+func metricsMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        start := time.Now()
+        next.ServeHTTP(w, r)
+        duration := time.Since(start).Seconds()
+        requestDuration.WithLabelValues(r.Method, r.URL.Path, "200").Observe(duration)
+    })
+}
+
+// Endpoint /metrics
+http.Handle("/metrics", promhttp.Handler())
+```
+
+> **Fonte:** Go for DevOps (Packt), Cap. 4
+
+---
+
+### Chaos Engineering — Resiliência na Prática
+
+> Chaos Engineering é como um simulado de incêndio — você causa o problema de propósito para saber se está preparado.
+
+#### Circuit Breaker com sony/gobreaker
+
+```go
+import "github.com/sony/gobreaker/v2"
+
+cb := gobreaker.NewCircuitBreaker[[]byte](gobreaker.Settings{
+    Name:        "external-api",
+    MaxRequests: 3,                // requests permitidos em half-open
+    Interval:    10 * time.Second, // janela de contagem de falhas
+    Timeout:     30 * time.Second, // tempo em open antes de half-open
+    ReadyToTrip: func(counts gobreaker.Counts) bool {
+        return counts.ConsecutiveFailures > 5
+    },
+})
+
+result, err := cb.Execute(func() ([]byte, error) {
+    return callExternalAPI()
+})
+```
+
+#### Health checks avançados
+
+```go
+type HealthChecker interface {
+    Name() string
+    Check(ctx context.Context) error
+}
+
+func healthHandler(checkers []HealthChecker) http.HandlerFunc {
+    return func(w http.ResponseWriter, r *http.Request) {
+        results := make(map[string]string)
+        healthy := true
+        for _, checker := range checkers {
+            if err := checker.Check(r.Context()); err != nil {
+                results[checker.Name()] = err.Error()
+                healthy = false
+            } else {
+                results[checker.Name()] = "ok"
+            }
+        }
+        if !healthy {
+            w.WriteHeader(http.StatusServiceUnavailable)
+        }
+        json.NewEncoder(w).Encode(results)
+    }
+}
+```
+
+> **Fonte:** Go for DevOps (Packt), Cap. 11
+
+---
+
 ## Labs
 
 | # | Lab | Arquivo | Conceito |
@@ -469,6 +640,9 @@ go build -gcflags='-m -m' ./...
 | 05 | gRPC | [lab_05_grpc.go](labs/lab_05_grpc.go) | Protobuf, server, client |
 | 06 | Observabilidade | [lab_06_observability.go](labs/lab_06_observability.go) | Tracing, metrics |
 | 07 | Debugger | [lab_07_debugger.go](labs/lab_07_debugger.go) | dlv, trace |
+| 08 | Kubernetes client-go | [lab_08_client_go.go](labs/lab_08_client_go.go) | Clientset, informers |
+| 09 | Prometheus | [lab_09_prometheus.go](labs/lab_09_prometheus.go) | Counter, histogram, /metrics |
+| 10 | Chaos Engineering | [lab_10_chaos.go](labs/lab_10_chaos.go) | Circuit breaker, health checks |
 
 ## Exercícios
 
@@ -483,6 +657,9 @@ go build -gcflags='-m -m' ./...
 | 07 | gRPC Service | [ex_07_grpc.go](exercicios/ex_07_grpc.go) | Difícil |
 | 08 | Observabilidade com OpenTelemetry | [ex_08_observability.go](exercicios/ex_08_observability.go) | Difícil |
 | 09 | Escape Analysis | [ex_09_escape.go](exercicios/ex_09_escape.go) | Médio |
+| 10 | Kubernetes client-go | [ex_10_client_go.go](exercicios/ex_10_client_go.go) | Difícil |
+| 11 | Prometheus Metrics | [ex_11_prometheus.go](exercicios/ex_11_prometheus.go) | Difícil |
+| 12 | Circuit Breaker | [ex_12_circuit_breaker.go](exercicios/ex_12_circuit_breaker.go) | Difícil |
 
 ## Critérios de Conclusão
 
@@ -496,7 +673,10 @@ go build -gcflags='-m -m' ./...
 - [ ] Instrumentar código com OpenTelemetry (tracing + metrics)
 - [ ] Debugar aplicação com dlv
 - [ ] Analisar escape analysis com `go build -gcflags='-m'`
-- [ ] Completar todos os 9 exercícios
+- [ ] Conectar ao Kubernetes com client-go e listar recursos
+- [ ] Instrumentar aplicação com métricas Prometheus
+- [ ] Implementar circuit breaker para chamadas externas
+- [ ] Completar todos os 12 exercícios
 
 ## Próximo Passo
 

@@ -6,6 +6,9 @@
 
 Uma CLI é como um canivete suíço: cada lâmina (subcomando) tem uma função específica, e todas compartilham o mesmo cabo (configuração global). **Cobra** é a fábrica que produz esse canivete — define as lâminas, os botões (flags) e o manual. **Viper** é o sistema nervoso que conecta tudo: lê configuração de arquivo, variáveis de ambiente e flags, e entrega para qualquer lâmina que precisar. **Zap** é o sistema de registro de voo — grava tudo que acontece para análise posterior.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> kubectl plugins, CLIs de plataforma (terraform, helm, argocd) — todas usam Cobra. Output inteligente (JSON para máquinas, tabela para humanos) é essencial para ferramentas que vivem em pipelines e terminais.
+
 ## Conceitos Fundamentais
 
 ### Cobra — CLI Framework

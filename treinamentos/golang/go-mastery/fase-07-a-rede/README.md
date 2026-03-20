@@ -8,6 +8,9 @@ Imagine que `net/http` é como um restaurante básico: tem cozinha, salão e gar
 
 **Middleware** é como uma esteira de aeroporto: seu pacote (request) passa por vários checkpoints (logging, auth, rate limiting) antes de chegar ao destino (handler). Cada checkpoint pode inspecionar, modificar ou rejeitar o pacote.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Webhooks de admission, APIs internas de plataforma, health/readiness probes, endpoints de métricas — HTTP é a lingua franca da infra moderna.
+
 ## Conceitos Fundamentais
 
 ### net/http Básico

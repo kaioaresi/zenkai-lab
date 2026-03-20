@@ -8,6 +8,9 @@ Imagine um restaurante. O modelo **thread** é como ter um garçom para cada mes
 
 **Channels** são como o balcão de pedidos entre o salão e a cozinha: garçons colocam pedidos, cozinheiros retiram. Ninguém precisa gritar pelo restaurante. E o **select** é como um garçom olhando para 3 balcões ao mesmo tempo e atendendo o primeiro que tiver algo pronto.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Watch loops de operators, reconciliation concorrente, parallel health checks, fan-out para múltiplos clusters, rate limiting de API calls — concorrência é o coração de toda ferramenta de plataforma.
+
 ## Conceitos Fundamentais
 
 ### Goroutines
