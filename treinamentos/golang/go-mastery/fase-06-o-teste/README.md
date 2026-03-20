@@ -10,6 +10,9 @@ Imagine que você é um engenheiro civil. Você pode construir uma ponte e torce
 
 **Benchmarks** são como um cronômetro de Fórmula 1: medem performance com precisão de nanossegundos para que você saiba exatamente qual implementação é mais rápida.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Testar infra é diferente: `fake.NewSimpleClientset()` para K8s, `envtest` para operators, testcontainers para bancos, httptest para webhooks. Se você não testa, você não deploya.
+
 ## Conceitos Fundamentais
 
 ### Teste Básico
@@ -364,6 +367,169 @@ func TestMain(m *testing.M) {
 }
 ```
 
+## Testify — Assertions Profissionais
+
+### Por que testify?
+
+O `testing.T` nativo é poderoso, mas verboso para assertions complexas. `testify/assert` e `testify/require` são o padrão de facto em projetos Go profissionais.
+
+### assert vs require
+
+```go
+import (
+    "testing"
+    "github.com/stretchr/testify/assert"
+    "github.com/stretchr/testify/require"
+)
+
+func TestCreateUser(t *testing.T) {
+    svc := NewUserService(fakeRepo)
+    user, err := svc.Create(ctx, "alice", "alice@example.com")
+
+    // require: PARA na primeira falha (use para pré-condições)
+    require.NoError(t, err)
+    require.NotNil(t, user)
+
+    // assert: CONTINUA executando (use para validações independentes)
+    assert.Equal(t, "alice", user.Name)
+    assert.Equal(t, "alice@example.com", user.Email)
+    assert.NotEmpty(t, user.ID)
+    assert.WithinDuration(t, time.Now(), user.CreatedAt, time.Second)
+}
+```
+
+**Regra:** `require` para o que impede o teste de continuar, `assert` para validações independentes.
+
+### Assertions úteis
+
+```go
+assert.Contains(t, logs, "deploy started")     // substring
+assert.Len(t, pods, 3)                          // tamanho
+assert.Empty(t, errors)                          // vazio
+assert.ElementsMatch(t, expected, actual)        // mesmos elementos, qualquer ordem
+assert.JSONEq(t, expectedJSON, actualJSON)       // JSON semanticamente igual
+assert.ErrorIs(t, err, ErrNotFound)             // error chain
+assert.ErrorContains(t, err, "connection refused") // mensagem de erro
+```
+
+---
+
+## gomock — Mocking com Code Generation
+
+### Por que gomock?
+
+Mocks manuais (como ensinado antes) funcionam para interfaces pequenas. Para interfaces com muitos métodos ou quando você precisa verificar **como** o mock foi chamado (quantas vezes, com quais argumentos, em qual ordem), gomock é a ferramenta certa.
+
+### Instalação
+
+```bash
+go install go.uber.org/mock/mockgen@latest
+```
+
+### Gerando mocks
+
+```bash
+# A partir de uma interface no arquivo
+mockgen -source=internal/ports/repository.go -destination=internal/mocks/mock_repository.go -package=mocks
+```
+
+### Usando no teste
+
+```go
+import (
+    "testing"
+    "go.uber.org/mock/gomock"
+    "github.com/stretchr/testify/assert"
+    "myapp/internal/mocks"
+)
+
+func TestServiceCreate(t *testing.T) {
+    ctrl := gomock.NewController(t)
+
+    mockRepo := mocks.NewMockUserRepository(ctrl)
+
+    // Expectativa: Save deve ser chamado 1 vez com esses args
+    mockRepo.EXPECT().
+        Save(gomock.Any(), gomock.Eq(expectedUser)).
+        Return(nil).
+        Times(1)
+
+    svc := NewUserService(mockRepo)
+    err := svc.Create(context.Background(), expectedUser)
+    assert.NoError(t, err)
+}
+```
+
+### Matchers úteis
+
+```go
+gomock.Any()           // qualquer valor
+gomock.Eq(value)       // valor exato
+gomock.Nil()           // nil
+gomock.Not(value)      // diferente de
+gomock.InOrder(...)    // chamadas em ordem específica
+```
+
+---
+
+## Testes por Camada — Repository, Service, Controller
+
+### Estratégia
+
+| Camada | O que testar | Como testar |
+|--------|-------------|-------------|
+| **Repository** | Queries, CRUD, edge cases | In-memory fake ou testcontainers |
+| **Service** | Lógica de negócio, validações | gomock para repository |
+| **Controller/Handler** | HTTP status, response body, headers | httptest + gomock para service |
+
+### Exemplo: teste de service com gomock
+
+```go
+func TestDeployService_Rollback(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    mockRepo := mocks.NewMockDeployRepository(ctrl)
+
+    // Setup: deploy atual e anterior existem
+    current := &Deploy{ID: "d2", Version: "v2", Active: true}
+    previous := &Deploy{ID: "d1", Version: "v1", Active: false}
+
+    mockRepo.EXPECT().GetActive(gomock.Any(), "api").Return(current, nil)
+    mockRepo.EXPECT().GetPrevious(gomock.Any(), "api").Return(previous, nil)
+    mockRepo.EXPECT().Deactivate(gomock.Any(), "d2").Return(nil)
+    mockRepo.EXPECT().Activate(gomock.Any(), "d1").Return(nil)
+
+    svc := NewDeployService(mockRepo)
+    err := svc.Rollback(context.Background(), "api")
+
+    require.NoError(t, err)
+}
+```
+
+### Exemplo: teste de handler com httptest
+
+```go
+func TestDeployHandler_List(t *testing.T) {
+    ctrl := gomock.NewController(t)
+    mockSvc := mocks.NewMockDeployService(ctrl)
+
+    deploys := []Deploy{{ID: "d1", Version: "v1"}}
+    mockSvc.EXPECT().List(gomock.Any(), "api").Return(deploys, nil)
+
+    handler := NewDeployHandler(mockSvc)
+    req := httptest.NewRequest("GET", "/deploys?service=api", nil)
+    rec := httptest.NewRecorder()
+
+    handler.List(rec, req)
+
+    assert.Equal(t, http.StatusOK, rec.Code)
+    assert.Contains(t, rec.Body.String(), "v1")
+}
+```
+
+> **Fonte:** Testes em Go — Do básico ao avançado (Mercado Livre, 2019)
+
+---
+
 ## Conexão com infra-vision-analyzer
 
 - **122 arquivos de teste** — testing é levado a sério
@@ -383,6 +549,8 @@ func TestMain(m *testing.M) {
 | 02 | Mocks: Service | [lab_02_service.go](labs/lab_02_service.go) | Interface mocking |
 | 03 | HTTP Testing: Handlers | [lab_03_handler.go](labs/lab_03_handler.go) | httptest |
 | 04 | Benchmark: Busca | [lab_04_search.go](labs/lab_04_search.go) | b.N, benchmem |
+| 05 | Testify | [lab_05_testify.go](labs/lab_05_testify.go) | assert, require, suite |
+| 06 | gomock | [lab_06_gomock.go](labs/lab_06_gomock.go) | mockgen, EXPECT, matchers |
 
 ## Exercícios
 
@@ -396,6 +564,8 @@ func TestMain(m *testing.M) {
 | 06 | Fuzz Parser | [ex_06_fuzz.go](exercicios/ex_06_fuzz.go) | Difícil |
 | 07 | TestMain | [ex_07_testmain.go](exercicios/ex_07_testmain.go) | Médio |
 | 08 | **Projeto: Test Suite** | [ex_08_test_suite.go](exercicios/ex_08_test_suite.go) | Desafio |
+| 09 | Testify + gomock | [ex_09_testify_gomock.go](exercicios/ex_09_testify_gomock.go) | Difícil |
+| 10 | Testes por Camada | [ex_10_layer_tests.go](exercicios/ex_10_layer_tests.go) | Desafio |
 
 ## Critérios de Conclusão
 
@@ -406,7 +576,10 @@ func TestMain(m *testing.M) {
 - [ ] Escrever benchmarks e interpretar resultados
 - [ ] Alcançar 80%+ de coverage em um package
 - [ ] Usar `go test -race` sem warnings
-- [ ] Completar todos os 8 exercícios
+- [ ] Usar testify assert/require em testes
+- [ ] Gerar mocks com gomock e verificar chamadas
+- [ ] Escrever testes por camada (repo, service, handler)
+- [ ] Completar todos os 10 exercícios
 
 ## Próximo Passo
 

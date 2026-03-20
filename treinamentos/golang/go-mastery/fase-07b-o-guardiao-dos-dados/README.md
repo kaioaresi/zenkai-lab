@@ -6,6 +6,9 @@
 
 `database/sql` é como um controle remoto universal — os mesmos botões (interface) funcionam com qualquer marca de TV (banco de dados). O driver é a frequência infravermelha específica para cada marca. Você aprende UMA interface e ela funciona com PostgreSQL, MySQL, SQLite, etc.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> etcd como state store de operators, estado de reconciliation, migrations em produção com zero-downtime, connection pooling para serviços de alta disponibilidade.
+
 ## Conceitos Fundamentais
 
 ### database/sql — A Interface Universal

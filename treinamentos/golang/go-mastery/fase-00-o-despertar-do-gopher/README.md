@@ -19,6 +19,9 @@ Imagine que você está construindo uma casa. C++ é como ter uma caixa de ferra
 | Dependency hell | Go Modules integrado |
 | Deploy complexo | Binário estático único |
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Go é a linguagem do ecossistema cloud-native. Docker, Kubernetes, Terraform, Prometheus, Vault, etcd, Consul, Istio, Jaeger, CRI-O, containerd — todos escritos em Go. Aprender Go é aprender a ler, contribuir e construir as ferramentas que você usa todo dia.
+
 ## Conceitos Fundamentais
 
 ### Estrutura de um programa Go

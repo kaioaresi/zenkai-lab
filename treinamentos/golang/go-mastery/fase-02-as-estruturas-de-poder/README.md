@@ -8,6 +8,9 @@ Imagine que linguagens com herança são como uma árvore genealógica: o avô p
 
 **Interfaces em Go** são como tomadas elétricas: qualquer aparelho que tenha o plugue certo funciona. Você não precisa "declarar" que é compatível — se implementa os métodos, satisfaz a interface. Isso é **duck typing com segurança de tipos**.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Kubernetes é construído sobre interfaces. `runtime.Object`, `client.Client`, `Reconciler` — tudo é interface. Composição sobre herança é o padrão dominante em todo o ecossistema. Entender isso é pré-requisito para ler o source de qualquer ferramenta cloud-native.
+
 ## Conceitos Fundamentais
 
 ### Structs

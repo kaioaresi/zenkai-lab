@@ -8,6 +8,9 @@ Pense em uma cidade. Se todas as casas, hospitais, escolas e fábricas estivesse
 
 Packages em Go são como bairros. O `internal/` é como um bairro privado — só moradores da cidade (seu projeto) podem acessar. O `cmd/` é a recepção — o ponto de entrada para visitantes. E o `go.mod` é o mapa da cidade, dizendo exatamente de quais outras cidades (dependências) você importa coisas.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Todo projeto de infra segue a mesma estrutura: `cmd/` para entrypoints, `internal/` para lógica, `pkg/` para bibliotecas reutilizáveis. Operators, providers, exporters — todos seguem esse padrão.
+
 ## Conceitos Fundamentais
 
 ### Packages

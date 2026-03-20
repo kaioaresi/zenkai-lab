@@ -8,6 +8,9 @@ Em linguagens com exceções, um erro é como um alarme de incêndio: quando dis
 
 Em Go, um erro é como um **relatório de inspeção**: a função termina, te entrega o resultado E o relatório. Você é OBRIGADO a ler o relatório antes de usar o resultado. Parece burocrático? Sim. Mas quando você tem um sistema com 435 arquivos Go em produção (como o infra-vision-analyzer), saber exatamente onde cada erro pode ocorrer e como ele é tratado vale ouro.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Seu dia-a-dia: parsear logs, processar métricas, ler `/proc/meminfo`, transformar JSON de APIs. `io.Reader`/`io.Writer` é a base de tudo — de `kubectl exec` a `terraform plan`.
+
 ## Conceitos Fundamentais
 
 ### Slices em Profundidade
@@ -332,6 +335,104 @@ var resultado map[string]int
 json.NewDecoder(&jsonBuf).Decode(&resultado)
 ```
 
+## Go Idiomático — Escrevendo Como um Gopher
+
+### Analogia
+
+> Imagine dois carpinteiros: ambos fazem a mesma mesa, mas um usa 20 movimentos
+> e o outro usa 10. O resultado é idêntico, mas o segundo é um mestre.
+> Go idiomático é sobre usar os movimentos certos.
+
+### Comparação de strings sem case sensitivity
+
+```go
+// ❌ Aloca 2 strings novas na memória
+if strings.ToLower(a) == strings.ToLower(b) {
+    // ...
+}
+
+// ✅ Zero alocação — compara byte a byte com fold
+if strings.EqualFold(a, b) {
+    // ...
+}
+```
+
+### Verificar se elemento existe em slice
+
+```go
+// ❌ Loop manual para busca simples
+found := false
+for _, v := range hosts {
+    if v == target {
+        found = true
+        break
+    }
+}
+
+// ✅ Go 1.21+ — uma linha, intenção clara
+if slices.Contains(hosts, target) {
+    // ...
+}
+```
+
+### Early return sobre if-else aninhado
+
+```go
+// ❌ Pirâmide da perdição
+func process(data []byte) (Result, error) {
+    if len(data) > 0 {
+        if isValid(data) {
+            result, err := parse(data)
+            if err == nil {
+                return result, nil
+            } else {
+                return Result{}, err
+            }
+        } else {
+            return Result{}, ErrInvalid
+        }
+    } else {
+        return Result{}, ErrEmpty
+    }
+}
+
+// ✅ Guard clauses — fluxo linear, fácil de ler
+func process(data []byte) (Result, error) {
+    if len(data) == 0 {
+        return Result{}, ErrEmpty
+    }
+    if !isValid(data) {
+        return Result{}, ErrInvalid
+    }
+    return parse(data)
+}
+```
+
+### Merge de slices eficiente
+
+```go
+// ❌ Loop desnecessário
+for _, v := range second {
+    first = append(first, v)
+}
+
+// ✅ Spread operator — uma operação
+first = append(first, second...)
+```
+
+### Check erro + valor em uma linha
+
+```go
+// ✅ Escopo do val limitado ao if
+if val, err := strconv.Atoi(s); err == nil {
+    fmt.Println(val)
+}
+```
+
+> **Fonte:** Efficient Golang Code (PDF)
+
+---
+
 ## Conexão com infra-vision-analyzer
 
 - **`AppError`** com `Code`, `Message`, `HTTPStatus`, `Unwrap()` — tratamento profissional de erros
@@ -350,6 +451,7 @@ json.NewDecoder(&jsonBuf).Decode(&resultado)
 | 03 | JSON | [lab_03_json.go](labs/lab_03_json.go) | Marshal, unmarshal |
 | 04 | Arquivos | [lab_04_arquivos.go](labs/lab_04_arquivos.go) | Read, write, scanner |
 | 05 | I/O Composition | [lab_05_io.go](labs/lab_05_io.go) | Reader, Writer, Pipe, Buffer |
+| 06 | Go Idiomático | [lab_06_idiomatico.go](labs/lab_06_idiomatico.go) | Padrões idiomáticos, benchmarks |
 
 ## Exercícios
 
@@ -364,6 +466,7 @@ json.NewDecoder(&jsonBuf).Decode(&resultado)
 | 07 | Error Chain | [ex_07_error_chain.go](exercicios/ex_07_error_chain.go) | Difícil |
 | 08 | **Projeto: Log Parser** | [ex_08_log_parser.go](exercicios/ex_08_log_parser.go) | Desafio |
 | 09 | I/O Compose | [ex_09_io_compose.go](exercicios/ex_09_io_compose.go) | Médio |
+| 10 | Refatoração Idiomática | [ex_10_idiomatico.go](exercicios/ex_10_idiomatico.go) | Médio |
 
 ## Critérios de Conclusão
 
@@ -375,7 +478,8 @@ json.NewDecoder(&jsonBuf).Decode(&resultado)
 - [ ] Serializar/deserializar JSON com tags
 - [ ] Ler e escrever arquivos com `bufio`
 - [ ] Compor io.Reader/io.Writer para operações de I/O
-- [ ] Completar todos os 9 exercícios
+- [ ] Escrever Go idiomático: early return, EqualFold, slices.Contains
+- [ ] Completar todos os 10 exercícios
 
 ## Próximo Passo
 

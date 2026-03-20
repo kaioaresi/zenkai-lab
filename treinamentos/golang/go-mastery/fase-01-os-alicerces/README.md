@@ -8,6 +8,9 @@ Pense no controle de fluxo como um mapa rodoviário. Em Java, você tem 5 tipos 
 
 Funções em Go são como caixas de ferramentas que podem devolver **várias ferramentas ao mesmo tempo** (múltiplos retornos) — enquanto na maioria das linguagens, a caixa só devolve uma coisa por vez.
 
+> **Para DevOps/SRE/Platform Engineers:**
+> Parsing de YAML/JSON para configs, validação de inputs de pipeline, conversão de tipos ao ler métricas de /proc — tudo começa aqui. Os fundamentos são o alicerce de toda automação que você vai construir.
+
 ## Conceitos Fundamentais
 
 ### Sistema de Tipos
