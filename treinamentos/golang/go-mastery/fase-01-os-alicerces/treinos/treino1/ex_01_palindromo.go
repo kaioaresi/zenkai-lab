@@ -38,7 +38,7 @@ import (
 func ePalindromo(s string) bool {
 	// TODO: 1. Converter para minúsculas com strings.ToLower()
 	s = strings.ToLower(s)
-	fmt.Println("lower", s)
+	// fmt.Println("lower", s)
 	// TODO: 2. Filtrar apenas letras/dígitos (usar unicode.IsLetter ou unicode.IsDigit)
 	//       Dica: itere com for range (runes!) e construa um []rune limpo
 
@@ -49,7 +49,7 @@ func ePalindromo(s string) bool {
 		}
 	}
 
-	fmt.Println(runes)
+	// fmt.Println(runes)
 
 	// TODO: 3. Comparar runes do início com runes do fim
 	//       runes[i] == runes[len(runes)-1-i]
@@ -66,9 +66,7 @@ func ePalindromo(s string) bool {
 }
 
 func main() {
-	// fmt.Println("Arara =>", ePalindromo("arAra"))
-	// fmt.Println("golang =>", ePalindromo("golang"))
-	// fmt.Println("A man a plan a canal Panama =>", ePalindromo("A man a plan a canal Panama"))
+
 	testes := []struct {
 		entrada  string
 		esperado bool
