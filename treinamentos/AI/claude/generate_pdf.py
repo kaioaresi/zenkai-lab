@@ -583,7 +583,9 @@ def main():
 </html>"""
 
     # Gerar PDF
-    output = Path("/home/aresi/projetos/zenkai-lab/claude-code-treinamento.pdf")
+    output_dir = Path("/home/aresi/projetos/zenkai-lab/pdfs")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output = output_dir / "claude-code-treinamento.pdf"
     print(f"\nGerando PDF em {output}...")
     HTML(string=full_html, base_url=str(BASE)).write_pdf(
         str(output),
