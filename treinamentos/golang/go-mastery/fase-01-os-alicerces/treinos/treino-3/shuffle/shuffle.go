@@ -7,11 +7,8 @@ import (
 	"math/big"
 )
 
-func main() {
-	deck := []string{"A", "B", "C", "D", "E"}
-	fmt.Println("Valor inicial => ", deck)
-
-	for i := len(deck) - 1; i > 0; i-- {
+func shuffler(words []string) []string {
+	for i := len(words) - 1; i > 0; i-- {
 
 		sorted, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
 		if err != nil {
@@ -20,9 +17,15 @@ func main() {
 
 		j := int(sorted.Int64())
 
-		deck[i], deck[j] = deck[j], deck[i]
-
+		words[i], words[j] = words[j], words[i]
 	}
 
-	fmt.Println("Resultado: ", deck)
+	return words
+}
+
+func main() {
+	deck := []string{"A", "B", "C", "D", "E"}
+	fmt.Println("Valor inicial => ", deck)
+	deckShorted := shuffler(deck)
+	fmt.Println("Resultado: ", deckShorted)
 }

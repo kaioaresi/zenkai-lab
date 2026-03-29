@@ -26,7 +26,6 @@ package main
 import (
 	"crypto/rand"
 	"fmt"
-	"log"
 	"math/big"
 )
 
@@ -37,22 +36,30 @@ const (
 	especiais  = "!@#$%&*()-_=+[]{}|;:,.<>?"
 )
 
-// charAleatorio retorna um caractere aleatório de um charset
 func charAleatorio(charset string) (byte, error) {
-	// TODO: Usar crypto/rand.Int para gerar índice aleatório
 	n, err := rand.Int(rand.Reader, big.NewInt(int64(len(charset))))
 	return charset[n.Int64()], err
 }
 
-// gerarSenha gera uma senha segura com o comprimento especificado
+func shuffler(words []string) ([]string, error) {
+	for i := len(words) - 1; i > 0; i-- {
+		sorted, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
+		if err != nil {
+			return []string{}, err
+		}
+
+		j := int(sorted.Int64())
+
+		words[i], words[j] = words[j], words[i]
+	}
+	return words, nil
+}
+
 func gerarSenha(tamanho int) (string, error) {
-	// TODO: 1. Validar que tamanho >= 4 (mínimo para ter 1 de cada grupo)
 	if tamanho <= 4 {
 		return "", fmt.Errorf("error: minimo de 4 caracter!")
 	}
 
-	// TODO: 2. Garantir pelo menos 1 char de cada grupo (maiúscula, minúscula, dígito, especial)
-	//       Adicione 1 char de cada charset ao resultado
 	chartSets := []string{}
 
 	for _, v := range []string{maiusculas, minusculas, digitos, especiais} {
@@ -63,9 +70,6 @@ func gerarSenha(tamanho int) (string, error) {
 		chartSets = append(chartSets, string(randonChat))
 	}
 
-	fmt.Println("Obrigatorio => ", chartSets)
-
-	// TODO: 3. Preencher o restante com chars aleatórios do charset completo
 	allChars := maiusculas + minusculas + digitos + especiais
 
 	for i := 0; i < (tamanho - 4); i++ {
@@ -76,55 +80,34 @@ func gerarSenha(tamanho int) (string, error) {
 		chartSets = append(chartSets, string(c))
 	}
 
-	fmt.Println("Full => ", chartSets)
-
-	// TODO: 4. Embaralhar (shuffle) o resultado para não ter padrão
-	//       Use crypto/rand para o shuffle também!
-	// sliceChars := []string{}
-	for _, v := range chartSets {
-
-		for j := len(chartSets) - 1; j > 0; j-- {
-
-			n, err := rand.Int(rand.Reader, big.NewInt(int64(len(chartSets))))
-			if err != nil {
-				return "", err
-			}
-			fmt.Println(v, j, n)
-		}
-
-		// sliceChars = append(sliceChars, string(v[n.Int64()]))
+	sorted, err := shuffler(chartSets)
+	if err != nil {
+		return "", err
 	}
 
-	// fmt.Println("before randing => ", sliceChars)
+	var password string
+	for _, w := range sorted {
+		password += w
+	}
 
-	// TODO: 5. Retornar a senha como string
-
-	_ = tamanho
-	return "", fmt.Errorf("não implementado")
+	return password, nil
 }
 
 func main() {
 	fmt.Println("=== Exercício: Gerador de Senhas ===")
-
-	a, e := gerarSenha(10)
-	if e != nil {
-		log.Fatal(e)
+	tamanhos := []int{8, 16, 32, 3}
+	for _, tam := range tamanhos {
+		senha, err := gerarSenha(tam)
+		if err != nil {
+			fmt.Printf("  Erro (tam=%d): %v\n", tam, err)
+			continue
+		}
+		fmt.Printf("  Senha (%d): %s\n", tam, senha)
 	}
-	fmt.Println(a)
-	// tamanhos := []int{8, 16, 32}
-	// for _, tam := range tamanhos {
-	// 	senha, err := gerarSenha(tam)
-	// 	if err != nil {
-	// 		fmt.Printf("  Erro (tam=%d): %v\n", tam, err)
-	// 		continue
-	// 	}
-	// 	fmt.Printf("  Senha (%d): %s\n", tam, senha)
-	// }
 
-	// // Gerar 5 senhas de tamanho 16 para mostrar aleatoriedade
-	// fmt.Println("\n  5 senhas de 16 caracteres:")
-	// for i := 0; i < 5; i++ {
-	// 	senha, _ := gerarSenha(16)
-	// 	fmt.Printf("    %d: %s\n", i+1, senha)
-	// }
+	fmt.Println("5 senhas de 16 caracteres:")
+	for i := 0; i < 5; i++ {
+		senha, _ := gerarSenha(16)
+		fmt.Printf("    %d: %s\n", i+1, senha)
+	}
 }
