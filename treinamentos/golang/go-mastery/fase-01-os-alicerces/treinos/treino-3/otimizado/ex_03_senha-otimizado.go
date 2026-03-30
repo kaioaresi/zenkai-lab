@@ -41,36 +41,36 @@ func charAleatorio(charset string) (byte, error) {
 	if err != nil {
 		return 0, err
 	}
-	return charset[n.Int64()], err
+	return charset[n.Int64()], nil
 }
 
-func shuffler(words []byte) ([]byte, error) {
-	for i := len(words) - 1; i > 0; i-- {
-		sorted, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
+func shuffler(bt []byte) ([]byte, error) {
+	for i := len(bt) - 1; i > 0; i-- {
+		randIdx, err := rand.Int(rand.Reader, big.NewInt(int64(i+1)))
 		if err != nil {
 			return []byte{}, err
 		}
 
-		j := int(sorted.Int64())
+		j := int(randIdx.Int64())
 
-		words[i], words[j] = words[j], words[i]
+		bt[i], bt[j] = bt[j], bt[i]
 	}
-	return words, nil
+	return bt, nil
 }
 
 func gerarSenha(tamanho int) (string, error) {
-	if tamanho <= 4 {
+	if tamanho < 4 {
 		return "", fmt.Errorf("error: minimo de 4 caracter!")
 	}
 
-	chartSets := []byte{}
+	pwdBuffer := make([]byte, 0, tamanho)
 
 	for _, v := range []string{maiusculas, minusculas, digitos, especiais} {
-		randonChat, err := charAleatorio(v)
+		randomChar, err := charAleatorio(v)
 		if err != nil {
 			return "", err
 		}
-		chartSets = append(chartSets, randonChat)
+		pwdBuffer = append(pwdBuffer, randomChar)
 	}
 
 	allChars := maiusculas + minusculas + digitos + especiais
@@ -80,15 +80,14 @@ func gerarSenha(tamanho int) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		chartSets = append(chartSets, c)
+		pwdBuffer = append(pwdBuffer, c)
 	}
 
-	sorted, err := shuffler(chartSets)
-	if err != nil {
+	if _, err := shuffler(pwdBuffer); err != nil {
 		return "", err
 	}
 
-	return string(sorted), nil
+	return string(pwdBuffer), nil
 }
 
 func main() {
