@@ -52,6 +52,7 @@ Only real technical depth.
 |---|---|---|---|
 | [System Design on AWS](./treinamentos/cloud/aws/system-design/) | Design de sistemas distribuídos na AWS | 3 atos / 8 fases + Desafio Final | System Design on AWS (O'Reilly, 2025) |
 | [AWS Solutions Architect Associate (SAA-C03)](./treinamentos/cloud/aws/certification/associate/solutions-architect/) | Preparação completa para certificação AWS SAA-C03 | 13 módulos + Simulado Final | Guia oficial AWS |
+| [GitHub Actions](./treinamentos/cloud/github-actions/) | Treinamento direto ao ponto para criar pipelines de CI/CD com o básico necessário | 1 módulo prático (2 horas) | Prática guiada + templates operacionais |
 
 ### Linux
 
