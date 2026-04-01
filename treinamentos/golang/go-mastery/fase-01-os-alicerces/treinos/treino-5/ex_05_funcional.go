@@ -76,7 +76,7 @@ func ReduceInts(items []int, inicial int, fn func(int, int) int) int {
 
 	soma := inicial
 	for _, v := range items {
-		soma += fn(inicial, v)
+		soma = fn(soma, v)
 	}
 
 	return soma
