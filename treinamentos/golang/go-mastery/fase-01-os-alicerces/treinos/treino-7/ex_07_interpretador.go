@@ -46,15 +46,30 @@ func avaliar(expr string) (float64, error) {
 	}()
 
 	// TODO: 1. Tokenizar: separar em tokens com strings.Fields()
-	//       tokens := strings.Fields(expr)
+	tokens := strings.Fields(expr)
 
 	// TODO: 2. Validar: deve ter número ímpar de tokens (num op num op num ...)
 
+	if len(tokens)%2 != 1 {
+		return 0, fmt.Errorf("error: input com formato incorreto!")
+	}
+
 	// TODO: 3. Separar em listas de números e operadores
-	//       numeros := []float64{}
-	//       operadores := []string{}
+	// numeros := []float64{}
+	// operadores := []string{}
 	//       Para cada token par (0, 2, 4...): parse como float64
 	//       Para cada token ímpar (1, 3, 5...): guardar como operador
+
+	for _, v := range tokens {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return 0, err
+		}
+
+		if (n % 2) == 0 {
+			fmt.Println("Par => ", n)
+		}
+	}
 
 	// TODO: 4. Primeiro passe — resolver * e / (maior precedência)
 	//       Iterar operadores, quando encontrar * ou /:
@@ -70,11 +85,12 @@ func avaliar(expr string) (float64, error) {
 	_ = expr
 	_ = strings.Fields
 	_ = strconv.ParseFloat
-	return 0, fmt.Errorf("não implementado")
+	// return 0, fmt.Errorf("não implementado")
+	return 0, nil
 }
 
 func main() {
-	fmt.Println("=== Exercício: Mini Interpretador ===\n")
+	fmt.Println("=== Exercício: Mini Interpretador ===")
 
 	expressoes := []string{
 		"2 + 3",
