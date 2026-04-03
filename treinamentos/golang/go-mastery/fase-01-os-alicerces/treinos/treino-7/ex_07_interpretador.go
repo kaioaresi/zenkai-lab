@@ -55,21 +55,28 @@ func avaliar(expr string) (float64, error) {
 	}
 
 	// TODO: 3. Separar em listas de números e operadores
-	// numeros := []float64{}
-	// operadores := []string{}
+	numeros := []float64{}
+	operadores := []string{}
 	//       Para cada token par (0, 2, 4...): parse como float64
 	//       Para cada token ímpar (1, 3, 5...): guardar como operador
 
-	for _, v := range tokens {
-		n, err := strconv.Atoi(v)
-		if err != nil {
-			return 0, err
+	for i, token := range tokens {
+		if i%2 == 0 {
+			num, err := strconv.ParseFloat(token, 64)
+			if err != nil {
+				return 0, err
+			}
+			numeros = append(numeros, num)
 		}
 
-		if (n % 2) == 0 {
-			fmt.Println("Par => ", n)
+		if token == "+" || token == "-" || token == "/" || token == "*" {
+			operadores = append(operadores, token)
 		}
+
 	}
+
+	fmt.Println("Numero => ", numeros)
+	fmt.Println("Operadores => ", operadores)
 
 	// TODO: 4. Primeiro passe — resolver * e / (maior precedência)
 	//       Iterar operadores, quando encontrar * ou /:
