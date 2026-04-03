@@ -11,6 +11,12 @@ import (
 	"time"
 )
 
+type registro struct {
+	Value     string  `json:"value"`
+	Version   int64   `json:"version"`
+	Timestamp float64 `json:"timestamp"`
+}
+
 type replicationOp struct {
 	Key       string
 	Value     string
@@ -37,7 +43,6 @@ var (
 )
 
 func main() {
-	rand.Seed(time.Now().UnixNano())
 	go workerReplicacao()
 
 	mux := http.NewServeMux()
@@ -179,6 +184,17 @@ func metricasEventualHandler(w http.ResponseWriter, r *http.Request) {
 		"avg_replication_lag_ms": media(metricasEventual.ReplicationLagMs),
 		"max_replication_lag_ms": maxFloat(metricasEventual.ReplicationLagMs),
 	})
+}
+
+func media(vals []float64) string {
+	if len(vals) == 0 {
+		return "N/A"
+	}
+	var soma float64
+	for _, v := range vals {
+		soma += v
+	}
+	return fmt.Sprintf("%.1f", soma/float64(len(vals)))
 }
 
 func maxFloat(vals []float64) string {

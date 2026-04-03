@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"math/rand"
 	"net/http"
 	"os"
 	"strconv"
@@ -17,8 +16,6 @@ type resultado struct {
 }
 
 func main() {
-	rand.Seed(time.Now().UnixNano())
-
 	clientes := 10
 	pedidos := 5
 	if len(os.Args) > 1 {

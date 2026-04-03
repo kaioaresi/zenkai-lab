@@ -330,7 +330,7 @@ func (s *distributedKVStore) get(key string) (map[string]any, int) {
 	entry, ok := s.data[key]
 	s.mu.RUnlock()
 	if !ok {
-		return map[string]string{"detail": "Chave nao encontrada"}, http.StatusNotFound
+		return map[string]any{"detail": "Chave nao encontrada"}, http.StatusNotFound
 	}
 
 	s.mu.Lock()
@@ -362,7 +362,7 @@ func (s *distributedKVStore) percentiles() map[string]any {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	if len(s.metrics.Latencies) == 0 {
-		return map[string]float64{"p50": 0, "p90": 0, "p95": 0, "p99": 0, "min": 0, "max": 0}
+		return map[string]any{"p50": 0.0, "p90": 0.0, "p95": 0.0, "p99": 0.0, "min": 0.0, "max": 0.0}
 	}
 	lats := append([]float64(nil), s.metrics.Latencies...)
 	sort.Float64s(lats)

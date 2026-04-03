@@ -41,7 +41,6 @@ var (
 )
 
 func main() {
-	rand.Seed(time.Now().UnixNano())
 	pizzaiolo <- struct{}{}
 
 	mux := http.NewServeMux()

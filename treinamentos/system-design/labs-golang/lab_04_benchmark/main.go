@@ -133,3 +133,14 @@ func benchmark(baseURL string, requests, concurrency int) {
 	}
 	fmt.Printf("============================================================\n")
 }
+
+func mediaFloat(vals []float64) float64 {
+	if len(vals) == 0 {
+		return 0
+	}
+	var soma float64
+	for _, v := range vals {
+		soma += v
+	}
+	return soma / float64(len(vals))
+}
