@@ -14,6 +14,8 @@ Voce foi contratado como **Arquiteto de Solucoes** de uma startup de e-commerce 
 - Nunca perca um pedido (mesmo se servidores cairem)
 - Mostre precos atualizados (consistencia de dados)
 - Carregue paginas em menos de 200ms (performance)
+- Impeca abuso, escalacao de privilegio e vazamento entre tenants
+- Seja diagnosticavel em minutos quando a cauda de latencia piorar
 - Custe o minimo possivel (custo-efetivo)
 
 **Voce tem 1 semana para projetar e implementar um MVP.**
@@ -44,6 +46,12 @@ Voce foi contratado como **Arquiteto de Solucoes** de uma startup de e-commerce 
    - Atualizar precos e estoque
    - Ver pedidos em tempo real
    - Metricas de performance
+
+5. SEGURANCA
+   - Login de clientes e administradores
+   - Permissoes separadas para operacoes administrativas
+   - Rate limiting nos endpoints sensiveis
+   - Isolamento por tenant
 ```
 
 ### Nao-Funcionais
@@ -56,6 +64,8 @@ Voce foi contratado como **Arquiteto de Solucoes** de uma startup de e-commerce 
 | Consistencia | Eventual para catalogo, forte para pedidos | Testes de replicacao |
 | Recuperacao | RTO < 5min, RPO < 1min | Simulacao de falha |
 | Escalabilidade | De 10 a 10.000 usuarios sem mudanca de codigo | Auto-scaling |
+| Seguranca | Sem acesso indevido entre perfis ou tenants | Testes de auth/authz + auditoria |
+| Observabilidade | Diagnostico de incidente em minutos, nao horas | Dashboards + traces + alertas |
 
 ---
 
@@ -75,6 +85,8 @@ Deve incluir:
                            |
                     [Route 53 DNS]
                            |
+                    [WAF / Rate Limit]
+                           |
                   [Application Load Balancer]
                      /            \
               [EC2/ECS #1]    [EC2/ECS #2]    <-- Auto Scaling Group
@@ -91,6 +103,12 @@ Deve incluir:
              [Lambda Worker]
                     |
               [SNS -> Email]
+
+Autenticacao:
+  Cliente/Admin -> Cognito/OIDC -> Tokens -> App
+
+Autorizacao:
+  Middleware/RBAC valida permissoes antes de acessar /admin/*
 ```
 
 #### 2. Tabela de Decisoes e Trade-offs
@@ -107,6 +125,9 @@ Para CADA componente, documente:
 | Database | RDS PostgreSQL | DynamoDB | Consistencia vs Escalabilidade | Pedidos precisam de ACID |
 | Fila | SQS | SNS | Garantia vs Velocidade | SQS garante processamento at-least-once |
 | Notificacao | SNS + SES | Lambda direto | Desacoplamento vs Complexidade | SNS desacopla notificacao do processamento |
+| Autenticacao | Cognito | Auth proprio | Velocidade vs Controle | Evita reinventar login e federacao |
+| Protecao na borda | WAF | Logica na app | Custo vs Resiliencia | Bloqueia abuso antes de consumir compute |
+| Multi-tenancy | tenant_id + RBAC | Banco por tenant | Simplicidade vs Isolamento | MVP com isolamento logico bem testado |
 ```
 
 #### 3. Analise de Disponibilidade
@@ -137,6 +158,58 @@ Atingido? SIM/NAO
 | Assets (imagens) | CDN Push | 7 dias | Versionamento URL | Raramente mudam |
 ```
 
+#### 5. Modelo de Seguranca
+
+Documente no minimo:
+
+```markdown
+| Tema | Decisao | Justificativa |
+|---|---|---|
+| Autenticacao | Cognito/OIDC | Evita construir fluxo de login do zero |
+| Autorizacao | RBAC com roles `cliente` e `admin` | Painel admin exige privilegios separados |
+| Isolamento | `tenant_id` em todas as entidades | Evita leitura cruzada entre clientes |
+| Rate limiting | WAF/API Gateway + Redis | Protege login e checkout contra abuso |
+| Secrets | Secrets Manager / env local seguro | Nao versionar credenciais no repo |
+```
+
+#### 6. Modelo de Dados
+
+Documente no minimo:
+
+```markdown
+| Consulta principal | Estrutura escolhida | Indice/Chave | Trade-off |
+|---|---|---|---|
+| Listar produtos por categoria | Tabela/colecao de produtos + indice por categoria | category + status | Escrita mais cara, leitura muito mais rapida |
+| Consultar pedidos por usuario | Order + indice por user_id | user_id, created_at | Mais armazenamento de indice |
+| Atualizar estoque no checkout | Escrita transacional | PK produto + lock/version | Menor throughput, maior consistencia |
+| Painel admin por status | Indice por status | status, updated_at | Custo adicional para consultas operacionais |
+```
+
+Explique tambem:
+- por que SQL ou NoSQL ganhou em cada parte
+- onde existe desnormalizacao
+- qual chave pode virar hot partition
+- onde optimistic locking ou transacao e obrigatoria
+
+#### 7. Plano de Observabilidade
+
+Documente no minimo:
+
+```markdown
+| Sinal | O que medir | Onde olhar |
+|---|---|---|
+| Metrics | RPS, error rate, p95, p99, saturation | Dashboard principal |
+| Logs | correlation_id, tenant_id, erro, operacao | Busca centralizada |
+| Traces | fluxo de checkout ponta a ponta | Ferramenta de tracing |
+| SLO | p99 de leitura < 200ms, erro < 0.1% | Painel executivo |
+| Alertas | checkout degradado, fila acumulando, cache hit ratio caindo | Pager/Slack/Email |
+```
+
+Inclua:
+- liveness vs readiness vs health
+- um runbook curto para incidente de latencia no checkout
+- quais dependencias entram no dashboard de ouro
+
 ---
 
 ## Fase 2: Implemente o MVP (Dia 3-5)
@@ -151,6 +224,7 @@ desafio-final/
       nginx.conf              # Load balancer / reverse proxy
     app/
       main.py                 # API principal (FastAPI)
+      auth.py                 # Login, validacao de token, RBAC
       models.py               # Modelos de dados
       cache.py                # Camada de cache (Redis)
       queue.py                # Produtor de mensagens (simula SQS)
@@ -161,9 +235,11 @@ desafio-final/
       load_test.py            # Teste de carga
       failover_test.py        # Teste de failover
       cache_test.py           # Teste de cache hit ratio
+      security_test.py        # Testes de auth/authz/rate limiting
     arquitetura/
       README.md               # Documento de arquitetura
       trade-offs.md           # Decisoes e justificativas
+      observability.md        # SLOs, dashboards, alertas e runbooks
 ```
 
 ### Estrutura Equivalente em Go
@@ -179,6 +255,7 @@ desafio-final/
       nginx.conf
     app/
       main.go                 # API principal
+      auth.go                 # Login, validacao de token, RBAC
       models.go               # Modelos de dados
       cache.go                # Camada de cache (Redis)
       queue.go                # Produtor de mensagens
@@ -187,6 +264,7 @@ desafio-final/
       load_test.go
       failover_test.go
       cache_test.go
+      security_test.go
 ```
 
 O importante e preservar os mesmos contratos HTTP, a mesma topologia e os mesmos
@@ -200,10 +278,12 @@ trade-offs arquiteturais.
 # 1. API com pelo menos esses endpoints:
 GET  /produtos                  # Lista produtos (com cache)
 GET  /produtos/{id}             # Detalhe do produto (com cache)
+POST /login                     # Emite token/sessao
 POST /carrinho/{session_id}     # Adiciona item ao carrinho (Redis)
 GET  /carrinho/{session_id}     # Ve o carrinho (Redis)
 POST /checkout/{session_id}     # Finaliza pedido (DB + Fila)
 GET  /pedidos/{pedido_id}       # Status do pedido
+PATCH /admin/produtos/{id}      # Atualiza preco/estoque (admin only)
 
 # 2. Cache com Redis:
 # - Catalogo cacheado com TTL
@@ -218,6 +298,18 @@ GET  /pedidos/{pedido_id}       # Status do pedido
 # 4. Health check e metricas:
 GET /health                     # Status de todos os componentes
 GET /metricas                   # Cache hit ratio, latencia, throughput
+
+# 5. Seguranca:
+# - AuthN para clientes e admins
+# - AuthZ por role para endpoints administrativos
+# - tenant_id propagado na camada de dados
+# - Rate limiting em /login, /checkout e /admin/*
+
+# 6. Observabilidade:
+# - Correlation ID ponta a ponta
+# - Logs estruturados nos fluxos criticos
+# - Percentis p95/p99 expostos
+# - Alertas para fila acumulada, erro e degradacao de latencia
 ```
 
 ### Docker Compose Base
@@ -349,10 +441,12 @@ Valida que o cache esta funcionando corretamente.
 | Criterio | Peso | Descricao |
 |---|---|---|
 | Arquitetura | 25% | Documento completo com diagramas, trade-offs, e justificativas |
-| Implementacao | 30% | Codigo funcional com cache, fila, e load balancer |
-| Testes | 20% | Load test, failover test, e cache test passando |
-| Trade-offs | 15% | Cada decisao documentada com ganhos e perdas |
-| Reflexao Feynman | 10% | Consegue explicar cada decisao em linguagem simples |
+| Implementacao | 25% | Codigo funcional com cache, fila, auth e load balancer |
+| Testes | 20% | Load test, failover test, cache test e security test |
+| Trade-offs | 10% | Cada decisao documentada com ganhos e perdas |
+| Observabilidade | 10% | SLOs, sinais, alertas e runbook coerentes |
+| Reflexao Feynman | 5% | Consegue explicar cada decisao em linguagem simples |
+| Defesa de Entrevista | 5% | Consegue justificar o desenho em formato de entrevista |
 
 ---
 
@@ -376,6 +470,16 @@ Ao terminar, escreva um arquivo `REFLEXAO.md` respondendo:
 ## 4. O proximo passo
 <!-- O que voce estudaria em seguida? -->
 ```
+
+## Defesa de Entrevista
+
+Ao final, faca tambem uma apresentacao de 10 minutos respondendo:
+
+1. Quais foram os 3 requisitos que mais mudaram a arquitetura?
+2. Onde voce escolheu consistencia acima de latencia?
+3. Onde voce escolheu simplicidade acima de flexibilidade?
+4. Qual hot spot ou gargalo voce espera primeiro?
+5. Como voce detectaria esse problema em producao?
 
 ---
 

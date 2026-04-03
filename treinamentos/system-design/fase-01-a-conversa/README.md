@@ -91,6 +91,198 @@ PRECISA DE RESPOSTA IMEDIATA?
 
 ---
 
+## Conceito Core: Semantica de Entrega e Correção
+
+Em sistema distribuido real, nao basta dizer "vai para uma fila". Voce precisa saber o que acontece
+quando a mensagem duplica, atrasa, reordena, falha ou volta do dead letter.
+
+### 1. Delivery Semantics
+
+| Semantica | Garantia | Risco principal | Uso tipico |
+|---|---|---|---|
+| At-most-once | No maximo uma entrega | Pode perder mensagem | Telemetria descartavel |
+| At-least-once | Pelo menos uma entrega | Pode duplicar | Processamento resiliente |
+| Effectively-once | Efeito final sem duplicacao visivel | Exige idempotencia e dedup | Pedido, pagamento, workflow |
+
+Regra pratica:
+- perda aceitavel -> at-most-once
+- perda inaceitavel, duplicacao toleravel -> at-least-once
+- duplicacao inaceitavel -> effectively-once via aplicacao
+
+### 2. Idempotencia
+
+Idempotencia e a capacidade de repetir uma operacao sem mudar o resultado final.
+
+```
+POST /checkout
+  1a tentativa -> cria pedido 123
+  retry        -> retorna o mesmo pedido 123
+```
+
+Use quando:
+- checkout
+- criacao de pedido
+- confirmacao de pagamento
+- webhooks de terceiros
+
+Tecnicas:
+- `idempotency_key`
+- `message_id` unico
+- `unique constraint`
+- optimistic locking
+
+### 3. Deduplicacao
+
+Mensagens duplicam. O consumidor deve ser preparado para isso.
+
+```
+Mensagem original: order-123
+Duplicata:         order-123
+Resultado:         processa uma vez e ignora o resto
+```
+
+Padroes:
+- registrar mensagens processadas
+- dedup por janela de tempo
+- chave composta por `tenant_id + event_id`
+
+### 4. Ordering
+
+Ordem importa quando a sequencia altera o estado final.
+
+Exemplos:
+- `pedido_criado` antes de `pedido_pago`
+- `estoque_reservado` antes de `estoque_liberado`
+- `comentario_criado` antes de `comentario_editado`
+
+Ordem geralmente nao importa para:
+- analytics
+- contadores
+- notificacao por email
+
+Trade-off:
+- mais ordem = menos paralelismo
+- mais ordem = maior chance de hot partition
+
+### 5. Retries, Backoff e Jitter
+
+Retry sem estrategia transforma falha temporaria em tempestade.
+
+```
+falha -> retry imediato -> mais carga -> mais falha -> colapso
+```
+
+Padrao correto:
+- timeout curto
+- exponential backoff
+- jitter
+- limite de tentativas
+
+Exemplo:
+
+```
+1s -> 2s -> 4s -> 8s -> 16s
+```
+
+O jitter evita que milhares de clientes re-tentem no mesmo instante.
+
+### 6. Dead Letter Queue
+
+DLQ e a quarentena de mensagens que falham repetidamente.
+
+Use quando:
+- o payload e valido, mas o processamento quebra
+- o erro e persistente
+- voce quer investigar depois
+
+DLQ nao e lixao de producao. Se encher, ha uma falha estrutural.
+
+### 7. Poison Messages
+
+Poison message e a mensagem que quebra qualquer consumidor.
+
+Sintomas:
+- falha sempre no mesmo payload
+- retry infinito
+- fila presa
+
+Tratamento:
+- validar payload cedo
+- mover para DLQ apos N tentativas
+- registrar causa raiz
+- criar ferramenta de reprocessamento
+
+### 8. Backpressure
+
+Se o produtor gera mais do que o consumidor suporta, o sistema precisa desacelerar.
+
+```
+Produtor -> Fila -> Consumidor
+    |                  |
+    +-- produz rapido --+-- processa lento
+```
+
+Sem backpressure:
+- fila cresce
+- latencia explode
+- memoria some
+
+Com backpressure:
+- produtor reduz ritmo
+- consumidor limita concorrencia
+- escalonamento fica previsivel
+
+### 9. Consumer Groups, Partitions e Rebalancing
+
+Em um sistema tipo Kafka, a unidade importante e a particao.
+
+```
+Topic pedidos
+  partition 0 -> consumer A
+  partition 1 -> consumer B
+  partition 2 -> consumer C
+```
+
+Regras:
+- uma particao por consumer ativo dentro do grupo
+- mais particoes = mais paralelismo
+- menos particoes = mais simplicidade de ordering
+
+Rebalancing acontece quando:
+- um consumer entra
+- um consumer sai
+- a distribuicao precisa mudar
+
+Trade-off:
+- rebalance melhora uso de capacidade
+- rebalance pode criar pausa e duplicacao temporaria
+
+### 10. Fila vs Pub/Sub vs Stream
+
+| Padrao | Melhor para | Vantagem | Limite |
+|---|---|---|---|
+| Fila | Trabalho unico por mensagem | Desacopla produtor e consumidor | Nao e ideal para fan-out amplo |
+| Pub/Sub | Broadcast para varios consumidores | Simples para notificacao | Menos controle de replay |
+| Stream | Eventos duraveis com replay | Ordem, retencao e reprocessamento | Mais complexo de operar |
+
+Regra pratica:
+- um trabalho por evento -> fila
+- varios consumidores para o mesmo evento -> pub/sub
+- replay, auditoria e consumer groups -> stream
+
+---
+
+## Tabela de Trade-offs Reais
+
+| Decisao | Ganho | Perda |
+|---|---|---|
+| At-least-once | Nao perde mensagem com facilidade | Duplicacao precisa ser tratada |
+| Idempotencia | Retry seguro | Mais estado e mais logica |
+| DLQ | Isola falhas persistentes | Exige operacao e reprocessamento |
+| Ordering por particao | Sequencia previsivel | Menos paralelismo |
+| Backoff com jitter | Menos tempestade de retries | Recuperacao pode ficar mais lenta |
+| Stream | Replay e auditoria | Mais complexidade operacional |
+
 ## Lab 1: Sincrono vs Assincrono na Pratica
 
 **Objetivo:** Construir o MESMO sistema de duas formas e medir a diferenca.
@@ -402,7 +594,36 @@ import boto3
 # TODO: Crie o worker que consome da fila
 
 # TODO: BONUS - Configure Dead Letter Queue
+# TODO: BONUS - Adicione idempotency key no pedido
+# TODO: BONUS - Registre `message_id` processado para deduplicacao
+# TODO: BONUS - Use retry com exponential backoff + jitter
 ```
+
+---
+
+## Desafio 1B: Torne o consumo robusto
+
+Nivel Staff exige que voce responda e implemente:
+
+1. O que acontece se o worker cair no meio do processamento?
+2. Como voce evita processar a mesma mensagem duas vezes?
+3. Quando a mensagem deve ir para a DLQ?
+4. Como voce protege o sistema de um pico de mensagens?
+5. Quando fila e melhor que pub/sub ou stream?
+
+---
+
+## Checklist de Entrevista
+
+Antes de seguir, responda em uma frase cada:
+
+1. Quando eu aceito duplicacao?
+2. Quando eu preciso de idempotencia?
+3. Quando ordering importa de verdade?
+4. Quando eu prefiro DLQ em vez de retry infinito?
+5. Quando eu escolho fila, pub/sub ou stream?
+
+Se suas respostas forem vagas, a arquitetura tambem vai ser.
 
 ---
 

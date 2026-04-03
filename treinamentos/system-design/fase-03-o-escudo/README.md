@@ -297,6 +297,162 @@ Desvantagens:
   (last-write-wins? merge? manual?)
 ```
 
+### Resiliencia Operacional: Como Falhar Sem Destruir o Sistema
+
+Alta disponibilidade e apenas o comeco. Em producao, o desafio real e:
+
+- o sistema nao cair em cascata
+- proteger o caminho critico
+- degradar com controle
+- recuperar sem causar uma segunda falha
+
+#### Graceful Degradation
+
+Quando o sistema entra em estresse, voce NAO deve tratar todas as features como iguais.
+
+Exemplo de ordem de degradacao num e-commerce:
+
+1. desligar recomendacoes
+2. desligar ordenacoes caras e filtros secundarios
+3. servir catalogo com cache stale
+4. atrasar emails e webhooks
+5. colocar dashboards admin em modo eventual
+6. proteger checkout e pagamento
+7. se a consistencia estiver em risco, recusar checkout antes de corromper pedido
+
+**Principio:** degrade experiencia opcional antes de degradar corretude de negocio.
+
+#### Load Shedding e Admission Control
+
+Aceitar todo trafego durante sobrecarga parece "alta disponibilidade", mas na pratica derruba tudo.
+
+Ferramentas:
+- limite de concorrencia por endpoint
+- fila com tamanho maximo
+- rate limiting por usuario, tenant ou API key
+- classes de prioridade (`checkout > login > browse > analytics`)
+- fast fail (`429`/`503`) quando o sistema esta saturado
+
+```
+ERRADO:
+aceita tudo -> threads lotam -> timeouts sobem -> retries explodem -> sistema inteiro sofre
+
+CERTO:
+rejeita cedo trafego de baixa prioridade -> preserva o caminho critico
+```
+
+#### Retry Storms
+
+Retry ajuda em falha transiente. Retry cego cria tempestade.
+
+Exemplo de amplificacao:
+- cliente tenta 3x
+- API tenta 3x
+- worker tenta 3x
+- uma unica falha vira ate 27 chamadas
+
+Boas praticas:
+- retries so para operacoes idempotentes ou protegidas por chave de idempotencia
+- timeout curto e coerente com o SLO
+- exponential backoff + jitter
+- limite de tentativas
+- um "dono" do retry por camada
+- retry budget para nao transformar incidente pequeno em outage grande
+
+#### Cascading Failure
+
+Cascata geralmente comeca com lentidao, nao com crash.
+
+Exemplo:
+1. pagamento externo fica lento
+2. threads de checkout ficam bloqueadas
+3. pool de conexoes satura
+4. fila interna cresce
+5. clientes fazem retry
+6. banco sofre lock contention
+7. endpoints sem relacao direta tambem degradam
+
+Mitigacoes:
+- circuit breaker
+- bulkhead entre componentes
+- timeout agressivo
+- fallback claro
+- shed de trafego nao essencial
+- isolamento de pools e filas por fluxo
+
+#### Queue Overload e Recuperacao
+
+Fila nao e buraco negro infinito. Se o consumidor cai por 20 minutos, a recuperacao pode ser pior que a falha original.
+
+Voce precisa monitorar:
+- tamanho da fila
+- idade da mensagem mais antiga
+- taxa de entrada vs saida
+- DLQ growth
+- tempo estimado para zerar backlog
+
+Na volta do consumidor:
+- nao reprocese tudo com concorrencia maxima
+- use replay controlado
+- proteja DB e APIs externas
+- trate poison messages cedo
+- priorize eventos criticos se o negocio permitir
+
+#### Partial Failures
+
+A maioria dos incidentes reais e parcial:
+- uma AZ lenta
+- uma replica atrasada
+- uma dependencia com 20% de erro
+- um shard quente
+- um tenant abusando do sistema
+
+Perguntas obrigatorias:
+1. O que continua funcionando?
+2. O que fica stale?
+3. O que entra em modo read-only?
+4. O que deve falhar rapido?
+5. O que pode ser enfileirado para depois?
+
+#### Dois Cenarios Reais
+
+##### Cenario 1: Retry storm no gateway de pagamento
+
+O gateway externo sobe de 300ms para 8s.
+O checkout espera demais, o cliente faz retry, o worker de confirmacao tambem.
+
+Resultado ruim:
+- threads bloqueadas
+- conexoes abertas por muito tempo
+- duplicacao de tentativas
+- latencia explode em servicos que nem chamam pagamento diretamente
+
+Resposta correta:
+- timeout menor que o timeout do cliente
+- circuit breaker apos limiar de falha
+- idempotency key obrigatoria
+- "pagamento pendente" para fluxos que suportam reconciliacao
+- retry em uma camada so
+
+##### Cenario 2: Worker volta e derruba o sistema
+
+O worker de estoque ficou fora do ar 25 minutos. Quando volta, tenta consumir backlog inteiro no maximo.
+
+Resultado ruim:
+- replica lag dispara
+- lock contention no banco
+- cache invalida em massa
+- checkout, que estava bem, comeca a falhar
+
+Resposta correta:
+- throttling de replay
+- limites por consumidor
+- prioridade para eventos mais sensiveis
+- medicao de backlog age e tempo de drenagem
+- liberar concorrencia gradualmente conforme saturacao real
+
+---
+
 ### 5. Confiabilidade (Reliability)
 
 Confiabilidade e a probabilidade de um sistema **funcionar CORRETAMENTE** por um

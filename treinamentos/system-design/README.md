@@ -33,9 +33,13 @@ do mundo real**, e termina com voce **construindo infraestrutura real na AWS**.
   System Design?       entre sistemas      dos dados
      |                    |                    |
      v                    v                    v
- [Conceitos]       [Sync vs Async]    [Strong vs Eventual]
+ [Conceitos]      [Async correto]    [Strong vs Eventual]
      |                    |                    |
      +--------------------+--------------------+
+                          |
+                    FASE 2.5
+               "O Mapa dos Dados"
+              Modelagem e acesso
                           |
                     VOCE ESTA AQUI:
                   Entende os fundamentos
@@ -56,10 +60,21 @@ do mundo real**, e termina com voce **construindo infraestrutura real na AWS**.
      +--------------------+--------------------+
      |                    |                    |
      v                    v                    v
-    FASE 6              FASE 7           DESAFIO FINAL
- "O Acelerador"      "A Rede Global"    "O Arquiteto"
-  Caching e          CDNs, Redis        Projete um sistema
-  Estrategias        e Memcached        completo na AWS
+    FASE 6              FASE 7              FASE 8
+ "O Acelerador"      "A Rede Global"    "A Fronteira"
+  Caching e          CDNs, Redis        Seguranca,
+  Estrategias        e Memcached        identidade e isolacao
+     |                    |                    |
+     +--------------------+--------------------+
+                          |
+                       FASE 9
+              "O Painel de Controle"
+                Observabilidade
+                          |
+                    DESAFIO FINAL
+                    "O Arquiteto"
+                  Projete um sistema
+                  completo na AWS
 ```
 
 ---
@@ -140,12 +155,13 @@ tem equivalentes em Go em [`./labs-golang/`](./labs-golang/README.md).
 
 ## Fases do Curso
 
-### Ato 1: Os Fundamentos (Fases 0-2)
-*De "o que e System Design?" ate "eu entendo consistencia de dados"*
+### Ato 1: Os Fundamentos (Fases 0-2.5)
+*De "o que e System Design?" ate "eu entendo como modelar dados e consistencia"*
 
 - [Fase 0 - O Alicerce](./fase-00-o-alicerce/README.md) - O que diabos e System Design e por que eu deveria me importar?
-- [Fase 1 - A Conversa](./fase-01-a-conversa/README.md) - Como sistemas falam entre si sem se perder
+- [Fase 1 - A Conversa](./fase-01-a-conversa/README.md) - Como sistemas falam entre si sem se perder, duplicar ou afogar consumidores
 - [Fase 2 - A Promessa](./fase-02-a-promessa/README.md) - Quando os dados mentem: consistencia em sistemas distribuidos
+- [Fase 2.5 - O Mapa dos Dados](./fase-02-5-o-mapa-dos-dados/README.md) - Modelagem, indices, particionamento e access patterns first
 
 ### Ato 2: A Arquitetura (Fases 3-5)
 *De "entendo os conceitos" ate "sei projetar sistemas resilientes"*
@@ -160,6 +176,20 @@ tem equivalentes em Go em [`./labs-golang/`](./labs-golang/README.md).
 - [Fase 6 - O Acelerador](./fase-06-o-acelerador/README.md) - Caching: a arte de lembrar para nao perguntar de novo
 - [Fase 7 - A Rede Global](./fase-07-a-rede-global/README.md) - CDNs, Redis, Memcached e o mundo real
 
+### Ato 4: A Fronteira (Fase 8)
+*De "sistema rapido" ate "sistema confiavel e defensavel em producao"*
+
+- [Fase 8 - A Fronteira](./fase-08-a-fronteira/README.md) - Seguranca arquitetural: auth, authz, rate limiting e multi-tenancy
+
+### Ato 5: A Operacao (Fase 9)
+*De "sistema no ar" ate "sistema observavel e operavel"*
+
+- [Fase 9 - O Painel de Controle](./fase-09-o-painel-de-controle/README.md) - Logs, metrics, traces, SLOs e resposta a incidentes
+
+### Guia de Entrevista
+
+- [Guia de Entrevista Staff](./guia-entrevista-staff/README.md) - Estrutura de resposta, estimativas, defesa de trade-offs e postura de Staff
+
 ### O Grande Desafio
 - [Desafio Final - O Arquiteto](./desafio-final/README.md) - Projete e implemente um sistema completo na AWS
 
@@ -170,12 +200,16 @@ tem equivalentes em Go em [`./labs-golang/`](./labs-golang/README.md).
 Ao final do curso, voce tera projetado e implementado um **sistema de e-commerce** na AWS que inclui:
 
 - Arquitetura de microsservicos com comunicacao sync e async
+- Semantica assincrona robusta com idempotencia, DLQ e backpressure
 - Banco de dados com replicacao e consistencia eventual
+- Modelagem de dados guiada por access patterns, indices e particionamento
 - Load balancer com health checks e failover automatico
 - Auto-scaling baseado em metricas reais
 - Camada de cache com Redis (ElastiCache)
 - CDN com CloudFront para assets estaticos
 - Observabilidade completa com CloudWatch
+- Autenticacao, autorizacao e rate limiting na borda
+- Isolamento arquitetural entre tenants e servicos
 - Documentacao de trade-offs e decisoes arquiteturais
 
 **Isso nao e um exercicio academico.** E o mesmo tipo de arquitetura que empresas como

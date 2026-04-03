@@ -594,6 +594,115 @@ Nunca confie em quem te da uma resposta definitiva sem
 perguntar sobre o contexto.
 ```
 
+#### 6. Good Enough vs Ideal
+
+Staff engineer nao ganha pontos por propor a arquitetura mais bonita.
+Ganha pontos por propor a arquitetura certa para **este momento do negocio**.
+
+Exemplo:
+
+| Contexto | Solucao correta | Por que |
+|---|---|---|
+| Startup com 8 engenheiros, SLA 99.9%, prazo de 3 meses | Single region + Multi-AZ + servicos gerenciados | Entrega mais rapida, menor risco operacional |
+| Empresa global com receita forte em multiplos continentes, RTO contratual baixo | Multi-region seletivo nos fluxos criticos | O custo maior se justifica pelo risco de negocio |
+
+**Regra pratica:** nao pague o imposto de `active-active`, service mesh e 12 bancos diferentes antes de provar que o negocio precisa disso.
+
+#### 7. Custo e Variavel de Arquitetura
+
+Em entrevista de Staff, "custo importa" e insuficiente. Voce precisa explicar **onde** o dinheiro vai embora.
+
+Perguntas obrigatorias:
+- o maior custo esta em compute, storage, cache ou data transfer?
+- multi-region aumenta custo em quanto, aproximadamente?
+- este custo reduz risco real ou so deixa o diagrama sofisticado?
+- quem opera essa complexidade depois?
+
+Custos que candidatos ignoram com frequencia:
+- trafego cross-region
+- cache quente em varias regioes
+- redundancia em standby
+- observabilidade em alto volume
+- on-call e tempo de investigacao
+
+#### 8. Impacto Organizacional e Operacional
+
+Arquitetura tambem e funcao do time:
+
+| Realidade do time | Escolha mais sensata |
+|---|---|
+| Equipe pequena, on-call imaturo | Menos componentes, mais gerenciado |
+| Time grande de plataforma | Pode justificar componentes especializados |
+| Prazo curto | Solucao simples com caminho claro para evolucao |
+| Dominio altamente regulado | Mais rigor em isolamento, auditoria e failover |
+
+Se a equipe nao consegue operar o sistema as 3 da manha, a arquitetura esta acima da capacidade da organizacao.
+
+#### 9. Evolucao por Fases: v1 -> v2 -> v3
+
+Bom design nao e so "onde chegar", mas "como chegar sem reescrever tudo".
+
+Exemplo de evolucao:
+
+| Versao | Arquitetura | Gatilho para evoluir |
+|---|---|---|
+| v1 | Single region, DB principal, Redis, fila, CDN | PMF, carga moderada, time pequeno |
+| v2 | Read replicas, isolamento de filas, melhores SLOs, warm standby regional | Crescimento de trafego, RTO mais exigente |
+| v3 | Multi-region seletivo, ownership por dado, failover ensaiado | Receita global, compliance, custo de outage alto |
+
+**Erro comum:** pular para v3 quando o negocio ainda esta em v1.
+
+#### Dois Cenarios Onde a Melhor Solucao Tecnica Nao e a Correta
+
+##### Cenario 1: Active-active cedo demais
+
+Contexto:
+- startup B2B
+- 6 engenheiros
+- clientes quase todos nos EUA
+- SLA 99.9%
+- runway curta
+
+Solucao "tecnicamente impressionante":
+- microservicos
+- Kafka para tudo
+- active-active multi-region
+- bancos separados por servico
+
+Por que esta errada:
+- risco de entrega alto
+- on-call dificil
+- custo operacional e cognitivo excessivo
+- quase nenhum ganho de negocio imediato
+
+Solucao Staff-level:
+- modular monolith ou poucos servicos
+- single region + Multi-AZ
+- Postgres gerenciado, Redis, fila
+- observabilidade forte
+- criterio explicito para evoluir
+
+##### Cenario 2: Single region barato demais
+
+Contexto:
+- marketplace global com receita relevante na APAC
+- parceiros exigem recuperacao rapida
+- outage regional custa caro em reputacao e contrato
+
+Solucao "mais barata":
+- tudo numa regiao so
+
+Por que esta errada:
+- reduz custo de infra, mas aumenta risco comercial
+- nao atende RTO/RPO real
+- falha regional derruba receita e confianca
+
+Solucao Staff-level:
+- multi-region seletivo
+- leituras e catalogo replicados globalmente
+- caminho de pedido com estrategia de failover clara
+- gasto maior apenas onde a indisponibilidade e economicamente inaceitavel
+
 ---
 
 ## Lab 5: O Teorema CAP na Pratica
