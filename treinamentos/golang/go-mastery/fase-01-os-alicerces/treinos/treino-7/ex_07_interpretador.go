@@ -43,6 +43,7 @@ func avaliar(expr string) (float64, error) {
 	// Log de entrada/saída com defer
 	defer func() {
 		// TODO: usar defer para logar entrada/saída da avaliação
+		fmt.Printf("[eval] saindo do avaliar (%q)\n", expr)
 	}()
 
 	// TODO: 1. Tokenizar: separar em tokens com strings.Fields()
@@ -58,7 +59,7 @@ func avaliar(expr string) (float64, error) {
 	numeros := []float64{}
 	operadores := []string{}
 	//       Para cada token par (0, 2, 4...): parse como float64
-	//       Para cada token ímpar (1, 3, 5...): guardar como operador
+	//       Para cada token ímpar (* / + -...): guardar como operador
 
 	for i, token := range tokens {
 		if i%2 == 0 {
@@ -75,25 +76,61 @@ func avaliar(expr string) (float64, error) {
 
 	}
 
-	fmt.Println("Numero => ", numeros)
-	fmt.Println("Operadores => ", operadores)
-
 	// TODO: 4. Primeiro passe — resolver * e / (maior precedência)
 	//       Iterar operadores, quando encontrar * ou /:
 	//       - Calcular numeros[i] op numeros[i+1]
 	//       - Substituir pelo resultado
 	//       - Remover o operador e o número extra
 
+	var resultado float64
+	i := 0
+	for i < len(operadores) {
+		if operadores[i] == "*" || operadores[i] == "/" {
+
+			switch operadores[i] {
+			case "*":
+				resultado = numeros[i] * numeros[i+1]
+			case "/":
+				if numeros[i+1] == 0 {
+					return 0, fmt.Errorf("error div por zero")
+				}
+				resultado = numeros[i] / numeros[i+1]
+			}
+
+			numeros[i] = resultado
+			numeros = append(numeros[:i+1], numeros[i+2:]...)
+			operadores = append(operadores[:i], operadores[i+1:]...)
+		} else {
+			i++
+		}
+
+	}
+
 	// TODO: 5. Segundo passe — resolver + e -
 	//       Mesmo processo para + e -
 
+	i = 0
+	for i < len(operadores) {
+		if operadores[i] == "+" || operadores[i] == "-" {
+			switch operadores[i] {
+			case "+":
+				resultado = numeros[i] + numeros[i+1]
+			case "-":
+				resultado = numeros[i] - numeros[i+1]
+			}
+
+			numeros[i] = resultado
+			numeros = append(numeros[:i+1], numeros[i+2:]...)
+			operadores = append(operadores[:i], operadores[i+1:]...)
+		} else {
+			i++
+		}
+
+	}
+
 	// TODO: 6. Retornar o número final
 
-	_ = expr
-	_ = strings.Fields
-	_ = strconv.ParseFloat
-	// return 0, fmt.Errorf("não implementado")
-	return 0, nil
+	return numeros[0], nil
 }
 
 func main() {
