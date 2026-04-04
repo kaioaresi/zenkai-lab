@@ -419,6 +419,8 @@ cd labs-golang/lab_01_comparacao && go run main.go
 | How Slack decides to send a notification | BBG | p.32 | Caso real de fan-out e decisao de delivery em producao |
 | Gateway Pattern | MSP | Gateway Pattern | API Gateway como ponto unico de entrada: auth, routing, rate limiting |
 | Saga Pattern | MSP | Saga Pattern | Transacoes distribuidas via sequencia de eventos locais com compensacao |
+| Sync vs async communication | SDA | cap 1, p.2-4 | Modelo mental de comunicacao sincrona e assincrona com diagramas de sequencia |
+| Async communication em detalhe | SDA | cap 6 (livro completo) | Protocolos e mecanismos de comunicacao assincrona na AWS |
 
 ---
 

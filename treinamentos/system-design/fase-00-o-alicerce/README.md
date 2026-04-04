@@ -232,7 +232,10 @@ O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, 
 | Back-of-envelope estimation | BBG | p.157 | Como estimar QPS, storage, bandwidth com numeros reais |
 | How to scale a website to millions of users | BBG | p.55-57 | Progressao completa: single server -> LB -> DB replication -> cache -> CDN -> sharding |
 | Como Big Tech avalia system design | CTI | introducao | Framework de avaliacao e o que entrevistadores procuram |
-| System Design on AWS - visao geral | SDA | introducao | Como os conceitos se mapeiam para servicos AWS reais |
+| System Design Concepts: os 7 pilares | SDA | cap 1, p.2-18 | Comunicacao, consistencia, disponibilidade, reliability, scalability, maintainability, fault tolerance |
+| Fallacies of Distributed Computing | SDA | cap 1, p.20-22 | As 8 falacias com contexto AWS Well-Architected Framework |
+| System Design Trade-offs | SDA | cap 1, p.22-26 | Time vs space, latency vs throughput, CAP e PACELC theorem |
+| System Design Guidelines | SDA | cap 1, p.27-30 | 5 guidelines: modularity, KISS, metrics, TINSTAAFL, use cases |
 
 ---
 

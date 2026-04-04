@@ -295,6 +295,10 @@ O mapa do mundo e pre-renderizado em **tiles** (imagens quadradas de 256x256 pix
 | How modern browsers work | BBG | p.63 | Rendering pipeline |
 | Map rendering | BBG | p.113 | Tile-based rendering, zoom levels -- CDN em acao |
 | Design Google Maps | BBG | p.115 | Case study: CDN + tiling + caching para escala global |
+| Content Delivery Networks: push vs pull | SDA | cap 4, p.44-46 | Push CDN vs pull CDN, otimizacoes (fragmentation, ESI, multiplexing), content consistency |
+| Open Source Caching: Memcached | SDA | cap 4, p.47-48 | Arquitetura multithreaded, slab allocation, cache-aside com LRU |
+| Open Source Caching: Redis | SDA | cap 4, p.49-54 | Data structures, persistence, deployments (HA, Sentinel, Cluster), Redis Cluster sharding |
+| AWS CloudFront e load balancers | SDA | cap 9 (livro completo) | CDN na AWS, tipos de load balancer, integracao com CloudFront |
 
 ---
 

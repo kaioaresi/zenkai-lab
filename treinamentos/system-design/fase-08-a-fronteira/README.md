@@ -375,6 +375,9 @@ Quando disponibilizados, os labs cobrirao:
 | Sidecar Pattern | MSP | Sidecar Pattern | Logging, auth, config como sidecar |
 | SWIFT payment network | BBG | p.77-79 | Seguranca em rede de pagamentos internacionais |
 | Payment security | BBG | p.138 | Tokenizacao, PCI compliance, encryption |
+| Fallacy: secure network | SDA | cap 1, p.21 | Por que assumir rede segura e perigoso, security-first mindset e threat modeling |
+| Guideline of Isolation: Build It Modularly | SDA | cap 1, p.27 | Modularity como base de seguranca: isolamento de blast radius por design |
+| Microservice architecture e isolamento | SDA | cap 7 (livro completo) | Arquitetura modular, service boundaries, isolamento entre servicos |
 
 ---
 

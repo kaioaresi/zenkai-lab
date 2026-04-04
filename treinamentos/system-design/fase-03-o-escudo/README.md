@@ -427,6 +427,10 @@ Compare os numeros finais de disponibilidade entre os cenarios. A diferenca entr
 | Reliable delivery: ISR e min.insync.replicas | KDG | cap 6, p.118-121 | Como ISR garante durabilidade, configuracao de replication factor e acks |
 | Circuit Breaker Pattern | MSP | Circuit Breaker | Implementacao do pattern, estados, thresholds, fallback strategies |
 | Bulkhead Pattern | MSP | Bulkhead | Isolamento de recursos por pool, por processo, por infraestrutura |
+| Availability: medicao e nines | SDA | cap 1, p.9-11 | Medicao de disponibilidade, nines, availability em sequencia vs paralelo |
+| Failover patterns: active-active e active-passive | SDA | cap 1, p.12 | Diagramas de failover, trade-offs de cada modelo |
+| Reliability: MTBF e MTTR | SDA | cap 1, p.15-16 | Como medir confiabilidade, relacao entre reliability e availability, SLOs |
+| Fault Tolerance: replication e checkpointing | SDA | cap 1, p.18-20 | Replication-based e checkpointing-based fault tolerance, RTO e RPO |
 
 ---
 

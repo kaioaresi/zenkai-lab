@@ -340,6 +340,12 @@ O objetivo e ver como hit ratio, eviction rate e latencia se relacionam. Mude o 
 | CPU cache behavior | MEM | sec 3 | Cache lines, associativity, write policies -- como hardware faz cache |
 | Como escrever codigo cache-friendly | MEM | sec 6 | Practical advice: access patterns, prefetching, cache pollution |
 | Why is SSD fast | BBG | p.47 | Comparacao SSD vs HDD para decisoes de storage |
+| Benefits of Caching: Amdahl e Pareto | SDA | cap 4, p.32-33 | Por que caching funciona: locality, Amdahl's law, regra 80/20 |
+| Cache Eviction Policies | SDA | cap 4, p.33-35 | Belady's, FIFO, LIFO, LRU, MRU, LFU, LFRU, Allowlist -- trade-offs de cada |
+| Cache Invalidation | SDA | cap 4, p.36-37 | Active, on modification, on read, TTL -- quando usar cada estrategia |
+| Caching Strategies | SDA | cap 4, p.38-41 | Cache-aside, read-through, refresh-ahead, write-through, write-around, write-back |
+| Cache Deployment | SDA | cap 4, p.41-43 | In-process vs interprocess vs remote caching -- tabela comparativa de latencia |
+| Caching Mechanisms | SDA | cap 4, p.43-44 | Client-side, CDN, web server, application, database caching -- onde aplicar cada |
 
 ---
 

@@ -288,6 +288,9 @@ docker compose -f lab_04_go.docker-compose-scaled.yml down
 | Hardware selection para Kafka | KDG | cap 2, p.28-37 | Como dimensionar disco, memoria, CPU e rede para brokers Kafka |
 | Kafka Clusters: how many brokers? | KDG | cap 2, p.31-32 | Criterios para decidir o tamanho do cluster: throughput, retencao, replicacao |
 | Production concerns | KDG | cap 2, p.36-37 | Garbage collection, datacenter layout, colocacao com ZooKeeper |
+| Scalability: vertical vs horizontal | SDA | cap 1, p.16-17 | Definicao, diagramas de scale up vs scale out, quando usar cada um |
+| Maintainability: operability, lucidity, modifiability | SDA | cap 1, p.17-18 | Os 3 aspectos de manutenibilidade e impacto em sistemas grandes |
+| Load balancing e scaling | SDA | cap 5 (livro completo) | Abordagens detalhadas de scaling e mecanismos de load balancing na AWS |
 
 ---
 

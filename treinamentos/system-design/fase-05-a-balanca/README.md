@@ -348,6 +348,9 @@ O objetivo e **sentir** o trade-off CAP na pratica. Nao e teoria -- e o que acon
 | Design a flash sale system | BBG | p.155 | Estrategias para lidar com picos extremos sem overselling |
 | Pull vs push models | BBG | p.117 | Comparacao detalhada de modelos de distribuicao de dados |
 | Como Big Tech avalia system design | CTI | completo | Framework de avaliacao, o que entrevistadores procuram, como estruturar respostas |
+| Fallacies of Distributed Computing | SDA | cap 1, p.20-22 | As 8 falacias com mapeamento para AWS Well-Architected Framework |
+| System Design Trade-offs completos | SDA | cap 1, p.22-26 | Time vs space, latency vs throughput, performance vs scalability, CAP e PACELC |
+| System Design Guidelines | SDA | cap 1, p.27-30 | Modularity (KISS), metrics, TINSTAAFL -- principios para avaliar trade-offs |
 
 ---
 

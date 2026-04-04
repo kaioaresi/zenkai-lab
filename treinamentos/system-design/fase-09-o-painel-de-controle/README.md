@@ -435,6 +435,8 @@ Pod
 | Kafka Monitoring: end-to-end | KDG | cap 10, p.244 | Monitoramento completo de pipeline |
 | Client monitoring: producer e consumer | KDG | cap 10, p.236-242 | Batch size, record queue time, fetch latency |
 | Sidecar Pattern para observabilidade | MSP | Sidecar Pattern | Coleta de logs/metricas/traces via sidecar |
+| Guideline: Metrics Don't Lie | SDA | cap 1, p.28-29 | Metricas e observabilidade como guideline de design, por que medir antes de otimizar |
+| Reliability: MTBF e MTTR | SDA | cap 1, p.15-16 | Como medir confiabilidade do sistema, relacao com SLOs e alertas |
 
 ---
 

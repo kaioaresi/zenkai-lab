@@ -449,6 +449,8 @@ Ao rodar, pergunte-se: se eu tivesse escolhido a partition key errada, como isso
 | Block vs file vs object storage | BBG | p.94-95 | Quando usar S3 vs EBS vs EFS |
 | Which DB for metrics collection | BBG | p.126 | Time-series DBs, InfluxDB, Prometheus |
 | CQRS Pattern | MSP | CQRS Pattern | Separacao de read/write model, quando faz sentido, custos |
+| Relational databases e ACID | SDA | cap 2 (livro completo) | Modelagem relacional, transacoes, checkpointing, recovery |
+| Nonrelational data stores | SDA | cap 3 (livro completo) | Key-value, wide-column, document stores, consistent hashing, BASE properties |
 
 ---
 

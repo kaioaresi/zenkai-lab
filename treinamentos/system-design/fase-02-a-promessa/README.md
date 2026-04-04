@@ -391,6 +391,11 @@ cd labs-golang/lab_02_comparacao && go run main.go
 | Reconciliation | BBG | p.122, 131 | Como sistemas financeiros garantem consistencia eventual correta |
 | Kafka Internals: replication | KDG | cap 5, p.95-113 | Como replication funciona por dentro: controller, leader, follower, physical storage |
 | Reliable Data Delivery no Kafka | KDG | cap 6, p.115-133 | Replication factor, ISR, unclean leader election, acks config, producer retries |
+| Consistency spectrum model | SDA | cap 1, p.4-8 | Strong, monotonic read/write, causal e eventual consistency com diagramas |
+| CAP e PACELC theorem | SDA | cap 1, p.24-26 | CAP com Venn diagram, PACELC como extensao pratica do CAP |
+| Replication patterns | SDA | cap 1, p.12-14 | Multileader vs single-leader replication, trade-offs de cada modelo |
+| Consistency em bancos relacionais (ACID) | SDA | cap 2 (livro completo) | Write-ahead logging, locking, data versioning em RDBMS |
+| Consistency em bancos NoSQL (BASE) | SDA | cap 3 (livro completo) | Tunable consistency, Cassandra, leaderless replication |
 
 ---
 
