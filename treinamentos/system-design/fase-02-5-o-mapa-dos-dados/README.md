@@ -1,470 +1,474 @@
 # Fase 2.5: O Mapa dos Dados
 
-> **Pergunta Gatilho:** Se o time te pede para desenhar o banco de dados de um sistema de pedidos, voce comeca pelo diagrama das tabelas ou pelas perguntas que o sistema precisa responder em producao?
+> Banco de dados nao e um museu para dados. E uma maquina de responder perguntas.
+> Se voce modela tabelas antes de conhecer as queries, voce esta otimizando para o diagrama, nao para producao.
 
 ---
 
-## A Analogia Feynman: A Biblioteca e o Balcao
+## Por que isso importa para SRE/Platform
 
-Imagine uma biblioteca de bairro.
+Voce ja viu um servico degradar porque uma query fazia full table scan em uma tabela de 500 milhoes de linhas. Voce ja investigou um incidente onde uma hot partition no DynamoDB causava throttling em cascata. Voce ja ouviu "o banco esta lento" e descobriu que o problema era um indice faltando -- ou sobrando.
 
-Se voce organiza os livros por cor da capa, a estante fica bonita. Mas quando alguem
-pergunta "onde esta o livro de arquitetura sobre caching?", a organizacao visual nao ajuda.
-O que importa e como as pessoas procuram.
+A forma como dados sao modelados e armazenados determina diretamente:
 
-Agora imagine que a biblioteca tem tres tipos de pedidos:
+- **Latencia de leitura**: query sem indice adequado e O(n) scan em vez de O(log n) seek
+- **Throughput de escrita**: cada indice adicional e um custo na escrita, cada transacao distribuida e um round trip a mais
+- **Escalabilidade horizontal**: partition key mal escolhida cria hot spots que nenhum auto-scaling resolve
+- **Custo operacional**: modelo errado gera workarounds que viram debt permanente -- scans noturnos, cache layers desnecessarios, replicas de leitura que mascaram o problema
+- **Resiliencia**: transacao mal delimitada segura locks por tempo demais e cria contenção que escala para outage
 
-- "Me mostre os livros mais emprestados"
-- "Quero todos os livros do autor X"
-- "Quero saber se este livro ainda esta disponivel"
-
-Se voce nao desenhou o sistema pensando nessas perguntas, o balcao vira caos.
-
-```
-CATALOGO BONITO, MAS RUIM
-
-Livros por cor -> facil de olhar, dificil de consultar
-Livros por tamanho -> organizado para o armario, nao para o usuario
-
-CATALOGO BOM
-
-Pergunta do usuario -> indice certo -> resposta rapida
-```
-
-**Feynman diria:** *"Banco de dados nao e um museu para dados. E uma maquina de responder perguntas."*
+A maioria dos problemas de performance em producao nao e de infra. E de modelagem. Entender access patterns, partition key design e trade-offs de normalizacao e o que te permite debugar a causa raiz em vez de ficar adicionando cache na frente de um modelo quebrado.
 
 ---
 
-## Conceito Core: Access Patterns First
+## Access Patterns First
 
-O erro classico em data layer e desenhar tabelas antes de entender as consultas.
-Staff-level design comeca ao contrario:
+O erro mais comum em data layer e desenhar tabelas antes de entender as consultas. Design de staff-level comeca ao contrario:
 
-1. Quais sao as consultas principais?
-2. Qual e a frequencia de cada consulta?
-3. Qual e o SLA de latencia de cada uma?
-4. Qual dado e critico para consistencia?
-5. O que pode ser duplicado para ganhar velocidade?
+1. **Quais sao as consultas principais?** -- liste as queries que o sistema executa 80% do tempo
+2. **Qual e a frequencia de cada consulta?** -- 10 req/s e diferente de 10k req/s
+3. **Qual e o SLA de latencia de cada uma?** -- p99 < 50ms exige estrutura diferente de p99 < 500ms
+4. **Qual dado exige consistencia forte?** -- checkout sim, catalogo nao
+5. **O que pode ser duplicado para ganhar velocidade?** -- denormalizacao intencional, nao acidental
 
-### Perguntas que mandam na modelagem
+### Exemplo: e-commerce
 
-Em um e-commerce, por exemplo, as perguntas reais podem ser:
+As consultas reais de um e-commerce tipico:
 
-- Listar produtos por categoria
-- Buscar produto por nome
-- Ver detalhes do produto
-- Atualizar estoque ao concluir pedido
-- Consultar pedidos por usuario
-- Consultar pedidos por status para o painel admin
-- Saber se um item ainda esta disponivel no momento do checkout
+| Consulta | Frequencia | SLA p99 | Consistencia |
+|---|---|---|---|
+| Listar produtos por categoria | Altissima | < 100ms | Eventual |
+| Buscar produto por nome | Alta | < 200ms | Eventual |
+| Ver detalhes do produto | Altissima | < 50ms | Eventual |
+| Consultar estoque no checkout | Alta | < 100ms | Forte |
+| Criar pedido com debito de estoque | Media | < 500ms | Forte (transacional) |
+| Consultar pedidos por usuario | Media | < 200ms | Eventual |
+| Consultar pedidos por status (admin) | Baixa | < 1s | Eventual |
 
-Essas perguntas determinam a modelagem. Nao o inverso.
+Essas consultas determinam a modelagem. Nao o inverso. Se voce desenha o schema antes de ter essa tabela, voce esta otimizando para o diagrama ER, nao para producao.
 
-### Regra pratica
+**Regra pratica**:
 
-| Se a consulta e frequente | Otimize para ela |
+| Situacao | Acao |
 |---|---|
-| Se a consulta e rara | Nao complique o modelo para isso |
-| Se a consulta precisa ser rapida | Crie estrutura especifica para leitura |
-| Se a escrita e mais importante | Simplifique o caminho de gravação |
+| Consulta frequente e critica | Otimize o modelo especificamente para ela |
+| Consulta rara | Nao complique o modelo para atende-la |
+| Leitura precisa ser rapida | Crie estrutura dedicada para leitura (read model, materialized view) |
+| Escrita e o gargalo | Simplifique o caminho de gravacao, minimize indices |
 
 ---
 
-## SQL vs NoSQL
+## SQL vs NoSQL: Decisao por Contexto
 
-Nao existe banco "melhor". Existe banco que combina com o problema.
+Nao existe banco "melhor". Existe banco que combina com o problema. A escolha errada nao aparece no dia 1 -- aparece quando o sistema precisa escalar e o modelo nao permite.
 
-### Como pensar na escolha
+### Criterios de decisao
 
-| Critério | SQL | NoSQL |
+| Criterio | SQL (PostgreSQL, MySQL) | NoSQL (DynamoDB, Cassandra, MongoDB) |
 |---|---|---|
-| Relacionamentos complexos | Melhor | Mais limitado |
-| Transacoes fortes | Melhor | Depende do produto |
-| Flexibilidade de esquema | Menor | Maior |
-| Escala horizontal simples | Mais dificil | Geralmente melhor |
-| Consultas ad hoc | Melhor | Piora se o modelo nao foi desenhado |
-| Dados com acesso previsivel | Bom | Muito bom |
+| Relacionamentos complexos | Excelente -- joins nativos | Limitado -- joins sao responsabilidade da aplicacao |
+| Transacoes ACID | Nativo e maduro | Varia por produto (DynamoDB tem transacoes limitadas) |
+| Flexibilidade de schema | Schema rigido, migrations obrigatorias | Schema flexivel, evolucao mais simples |
+| Escala horizontal | Possivel mas complexo (sharding manual, Citus) | Nativo na maioria dos produtos |
+| Consultas ad hoc | Excelente -- SQL e expressivo | Limitado ao modelo de acesso pre-definido |
+| Acesso previsivel por chave | Bom | Excelente -- otimizado para key-value access |
 
-### Quando SQL costuma ganhar
+### Quando SQL costuma ser a escolha certa
 
-- Pedidos
-- Pagamentos
-- Estoque
-- Dominio com transacoes fortes
-- Relacoes com integridade clara
+- Dominio com transacoes fortes: pedidos, pagamentos, estoque, reservas
+- Dados com relacoes de integridade referencial: usuario -> pedido -> item -> produto
+- Necessidade de consultas ad hoc e reporting
+- Time com experiencia em SQL e operacao de RDBMS
 
-### Quando NoSQL costuma ganhar
+### Quando NoSQL costuma ser a escolha certa
 
-- Feeds
-- Sessao
-- Catalogo com leitura massiva
-- Dados com chave de acesso previsivel
-- Sistemas que precisam escalar por particao
+- Escala horizontal e prioridade desde o inicio (milhoes de escritas/segundo)
+- Access patterns bem definidos e previsiveis (key-value, wide-column)
+- Dados semi-estruturados ou com schema que muda frequentemente
+- Sistemas que precisam de latencia consistente em qualquer escala (DynamoDB single-digit ms)
 
 ### O ponto que a maioria erra
 
-NoSQL nao e desculpa para modelagem ruim. Se a consulta nao foi pensada antes, o sistema
-fica cheio de "scan", joins manuais e gambiarras.
+NoSQL nao e desculpa para modelagem ruim. Se a consulta nao foi pensada antes, o sistema acaba cheio de scans, joins manuais na aplicacao e gambiarras de sincronizacao. NoSQL exige **mais** disciplina de modelagem, nao menos -- porque voce nao tem o SQL para salvar queries mal planejadas.
 
 ---
 
-## Modelagem Orientada a Consulta
+## Partition Key Design
 
-Pense em termos de "screen" ou "endpoint", nao em termos de "tabela bonita".
+Quando os dados crescem alem do que uma maquina suporta, a pergunta muda de "onde esta a linha" para "em qual particao isso vive". A partition key (ou shard key) e a decisao mais importante em qualquer sistema distribuido de dados.
 
-### Exemplo: catalogo de produtos
+### O que uma boa partition key precisa ter
 
-Consultas:
+- **Alta cardinalidade**: muitos valores distintos para distribuir entre partitions
+- **Distribuicao uniforme**: sem concentracao desproporcional em poucos valores
+- **Alinhamento com access patterns**: as queries mais frequentes devem conseguir acessar dados em uma unica partition
+- **Estabilidade**: o valor nao muda apos a escrita (reparticionamento e caro)
 
-| Consulta | Prioridade | Observacao |
-|---|---|---|
-| Listar produtos por categoria | Alta | Precisa ser rapida |
-| Buscar por nome | Alta | Pode precisar de indice secundario ou busca dedicada |
-| Ver detalhe do produto | Alta | Leitura intensa |
-| Ver preco atual | Alta | Pode exigir consistencia maior |
-| Ver estoque | Alta | Relevante no checkout |
+### Exemplos de decisao
 
-Com isso, o modelo pode ser diferente do modelo relacional "idealizado".
+| Partition Key | Cardinalidade | Risco | Veredicto |
+|---|---|---|---|
+| `country_code` | Baixa (~200) | Hot partition: Brasil ou EUA concentram 80% do trafego | Ruim |
+| `created_date` | Media | Hot partition: todos escrevem na data de hoje | Ruim para escrita |
+| `user_id` | Alta | Funciona se nao ha power users extremos | Bom para maioria dos casos |
+| `tenant_id + entity_id` | Muito alta | Distribui bem, alinha com multi-tenant | Bom |
+| `order_id` (UUID) | Muito alta | Distribui perfeitamente, mas dificulta range queries | Bom para point lookups |
 
-### Exemplo de modelagem
+### Composite keys
 
-#### Entidades logicas
-
-| Entidade | Atributos principais | Observacao |
-|---|---|---|
-| Product | id, tenant_id, name, category, price, stock, status | Pode ser desnormalizada para leitura |
-| ProductIndexByCategory | category, product_id, name, price | Otimizada para listar |
-| Order | id, tenant_id, user_id, status, total, created_at | Forte e transacional |
-| OrderItem | order_id, product_id, qty, unit_price | Pode ser embutido em Order para leitura |
-
-### Quando desnormalizar
-
-Desnormalizar e duplicar dados de forma intencional para acelerar leituras.
-
-| Vantagem | Custo |
-|---|---|
-| Menos joins | Mais trabalho na escrita |
-| Menor latencia | Mais chance de inconsistencia |
-| Modelo mais perto da consulta | Mais cuidado na invalidacao |
-
-**Regra:** desnormalize quando a leitura domina e o dado duplicado muda pouco ou pode ser sincronizado de forma previsivel.
-
----
-
-## Indices
-
-Indice e a diferenca entre "achar em segundos" e "procurar linha por linha".
-
-### O que um indice resolve
-
-- Busca por campos de filtro
-- Ordenacao frequente
-- Aceleracao de consultas por chave secundaria
-
-### O que um indice custa
-
-- Mais armazenamento
-- Escritas mais lentas
-- Mais complexidade de manutencao
-
-### Tipos mais comuns
-
-| Tipo | Para que serve | Risco |
-|---|---|---|
-| Primary index | Acesso por chave principal | Fraco para consultas alternativas |
-| Secondary index | Busca por outro atributo | Pode aumentar custo de escrita |
-| Composite index | Combina varios campos | Precisa casar com o padrao de consulta |
-
-### Regra de Staff
-
-Indice nao e "deixar tudo rapido". Ele e uma aposta em um padrao de consulta.
-Se o padrao nao e real, voce paga custo sem ganho.
-
----
-
-## Partition Key e Shard Key
-
-Quando os dados crescem, a pergunta deixa de ser "onde esta a linha" e passa a ser
-"em qual particao isso vive?"
-
-### Partition key
-
-Chave usada para distribuir dados entre particicoes.
-
-### Shard key
-
-Chave usada para dividir dados entre shards.
-
-Na pratica, os dois conceitos costumam apontar para a mesma ideia:
-**escolher uma chave que distribua carga sem concentrar tudo no mesmo lugar.**
-
-### O que uma boa chave precisa ter
-
-- Alta cardinalidade
-- Distribuicao uniforme
-- Baixa chance de hot spot
-- Compatibilidade com as consultas principais
-
-### Exemplo ruim
+Em DynamoDB, a combinacao de partition key + sort key permite queries dentro de uma partition:
 
 ```
-partition_key = "BRASIL"
+PK: tenant_id#user_123
+SK: order#2024-01-15#order_456
+
+Query: PK = "tenant_id#user_123" AND SK begins_with("order#2024-01")
 ```
 
-Resultado:
-- tudo cai na mesma particao
-- um no vira gargalo
-- o sistema escala mal
-
-### Exemplo melhor
-
-```
-partition_key = tenant_id
-partition_key = user_id
-partition_key = order_id
-```
-
-Essas chaves espalham os dados melhor, mas precisam combinar com o acesso real.
+Isso retorna todos os pedidos de janeiro para aquele usuario, sem scan. O modelo e desenhado para a query, nao para o diagrama ER.
 
 ---
 
 ## Hot Partitions
 
-Hot partition e quando uma particao recebe carga desproporcional.
+Hot partition e quando uma partition recebe carga desproporcional em relacao as demais. E a causa raiz de throttling, latencia alta e degradacao em sistemas particionados.
 
-### Sinais classicos
+### Sinais em producao
 
-- um tenant gigantesco domina tudo
-- um usuario faz leituras demais
-- todos escrevem na mesma chave de contador
-- ordenacao temporal joga trafego para o mesmo intervalo
+- **Throttling intermitente**: DynamoDB retorna `ProvisionedThroughputExceededException` para uma partition enquanto outras estao ociosas
+- **Latencia assimetrica**: p99 alto em queries para certos tenants, baixo para outros
+- **CPU/IO concentrado**: em Cassandra ou Kafka, um no processa muito mais que os outros
+- **Metricas de particionamento desiguais**: partition size ou request count muito diferente entre shards
 
-### Como reduzir
+### Tecnicas de mitigacao
 
-| Tecnica | Como ajuda |
-|---|---|
-| Adicionar sufixo aleatorio | Espalha escrita |
-| Bucket por tempo | Divide carga em janelas |
-| Prefixo por tenant | Isola dominios |
-| Cache na frente | Reduz acesso ao dado quente |
-| Pre-aggregacao | Evita contagem em tempo real toda hora |
+| Tecnica | Como funciona | Quando usar |
+|---|---|---|
+| Sufixo aleatorio na key | `user_123#shard_7` -- espalha escritas em N sub-partitions | Contador de alta escrita, metricas agregadas |
+| Bucket temporal | `user_123#2024-01` -- divide carga por janela | Dados com write-heavy em periodo recente |
+| Write sharding com agregacao | Escreve em N shards, agrega na leitura | Contadores distribuidos (likes, views) |
+| Cache na frente da partition quente | Redis/Memcached absorve leituras repetidas | Dado quente que e lido muito mais que escrito |
+| Pre-agregacao | Calcula resultado periodicamente em vez de em tempo real | Dashboards, rankings, leaderboards |
 
-### Erro comum
+### O erro classico
 
-Escolher uma partition key que funciona para poucos dados e colapsa em escala.
-Staff-level design considera o crescimento e os piores tenants, nao a media.
+Escolher uma partition key que funciona para 1000 registros e colapsa com 100 milhoes. Staff-level design considera o crescimento e os piores tenants, nao a media. O tenant que tem 50% dos dados vai definir o comportamento do seu sistema, nao o tenant medio.
 
 ---
 
-## Transacoes
+## Indices: Aposta em um Padrao de Consulta
 
-Transacao existe para agrupar operacoes e preservar consistencia.
+Indice e a diferenca entre O(n) scan e O(log n) seek. Mas cada indice e uma aposta: voce paga custo de escrita e storage em troca de leitura mais rapida para um padrao especifico de consulta.
 
-### Quando precisa de transacao forte
+### O que um indice resolve
 
-- debitar dinheiro e registrar pagamento
-- reservar estoque e criar pedido
-- atualizar status e registrar evento critico
+- Busca rapida por campos de filtro (`WHERE status = 'active'`)
+- Ordenacao sem sort em memoria (`ORDER BY created_at DESC`)
+- Cobertura de queries frequentes sem acessar a tabela base (covering index)
 
-### Quando nao precisa
+### O que um indice custa
 
-- contador de views
-- logs de auditoria nao criticos
-- eventos derivados que podem ser refeitos
+- **Escrita mais lenta**: cada INSERT/UPDATE precisa atualizar todos os indices
+- **Mais storage**: indice ocupa disco e memoria
+- **Manutencao**: indices fragmentam, precisam de VACUUM/REINDEX, bloat pode degradar performance
 
-### Trade-off
+### Tipos relevantes
 
-| Forca da transacao | Beneficio | Custo |
+| Tipo | Para que serve | Exemplo |
 |---|---|---|
-| Forte | Consistencia garantida | Mais latencia e acoplamento |
-| Fraca | Mais escala e simplicidade operacional | Mais risco de inconsistencias temporarias |
+| Primary index (B-tree) | Acesso por PK | `SELECT * FROM orders WHERE id = ?` |
+| Secondary index | Busca por campo alternativo | `SELECT * FROM orders WHERE user_id = ?` |
+| Composite index | Query com multiplos filtros | `WHERE tenant_id = ? AND status = ? AND created_at > ?` |
+| Partial index | Indexa subconjunto dos dados | `WHERE status = 'pending'` -- ignora os 99% que sao 'completed' |
+| GSI (DynamoDB) | Access pattern alternativo em NoSQL | Query por `status + created_at` quando PK e `order_id` |
 
-### Pensamento de Staff
+### Trade-off central
 
-Nem tudo precisa de transacao distribuida. Muitas vezes o sistema fica melhor se voce
-reduzir o escopo da transacao e mover parte do fluxo para async.
+| Mais indices | Menos indices |
+|---|---|
+| Leitura rapida para mais padroes | Leitura rapida apenas para PK |
+| Escrita mais lenta | Escrita mais rapida |
+| Mais storage e manutencao | Menos overhead |
+| Risco de indice inutilizado que so custa | Risco de query lenta que faz scan |
+
+**Regra de producao**: monitore quais indices sao realmente usados. Indice que nao aparece em nenhum query plan e custo puro. Em PostgreSQL, `pg_stat_user_indexes` mostra uso de cada indice. Em DynamoDB, CloudWatch mostra consumed capacity por GSI.
+
+---
+
+## Transacoes: Escopo Minimo, Impacto Maximo
+
+Transacao existe para agrupar operacoes e preservar consistencia. Mas transacao distribuida e cara -- cada participante adicional e mais latencia, mais pontos de falha, mais contenção.
+
+### Quando transacao forte e necessaria
+
+- Debitar saldo e registrar transferencia (atomicidade financeira)
+- Reservar estoque e criar pedido (estado consistente)
+- Atualizar multiplas tabelas que precisam estar sincronizadas (integridade referencial)
+
+### Quando transacao forte e excessiva
+
+- Incrementar contador de views (eventual consistency suficiente)
+- Registrar log de auditoria (append-only, sem conflito)
+- Atualizar cache derivado (pode ser recalculado)
+
+### Trade-offs
+
+| Escopo da transacao | Beneficio | Custo |
+|---|---|---|
+| Transacao local (single DB) | Rapida, simples, ACID garantido | Limitada a um banco |
+| Transacao distribuida (2PC) | Consistencia entre multiplos bancos | Latencia alta, bloqueio de recursos, ponto de falha |
+| Saga (compensacao) | Escala, sem lock distribuido | Complexidade de implementacao, consistencia eventual |
+
+### Principio de design
+
+Reduza o escopo da transacao ao minimo necessario. Se voce tem um fluxo de 5 etapas e apenas 2 precisam ser atomicas, coloque transacao apenas nessas 2. As outras 3 podem ser async com compensacao em caso de falha.
 
 ---
 
 ## Optimistic Locking
 
-Optimistic locking e a tecnica de dizer:
-
-> "Vou ler agora e escrever depois, mas so se ninguem mexeu antes."
+Optimistic locking assume que conflitos sao raros. Em vez de travar o recurso antes de ler, voce le com uma versao e tenta gravar exigindo que a versao nao tenha mudado.
 
 ### Fluxo
 
-1. Le o registro com uma versao
-2. Calcula a atualizacao localmente
-3. Tenta gravar exigindo a mesma versao
-4. Se a versao mudou, aborta e tenta de novo
-
 ```
-registro = { stock: 10, version: 7 }
-
-Cliente A le version 7
-Cliente B le version 7
-
-Cliente A grava version 8
-Cliente B tenta gravar version 8, mas falha
+1. Le registro: { stock: 10, version: 7 }
+2. Calcula atualizacao: stock = 10 - 1 = 9
+3. UPDATE ... SET stock = 9, version = 8 WHERE id = X AND version = 7
+4. Se version mudou -> 0 rows affected -> retry ou aborta
 ```
+
+### Compare-and-Swap (CAS)
+
+Optimistic locking e implementado via CAS: a escrita so acontece se o valor atual e o esperado. Em DynamoDB, isso e `ConditionExpression`. Em SQL, e `WHERE version = ?`. Em etcd/ZooKeeper, e nativo.
 
 ### Quando usar
 
-- concorrencia moderada
-- conflitos nao sao frequentes
-- reprocessar e aceitavel
+- Concorrencia moderada onde conflitos sao infrequentes
+- O custo de retry e aceitavel
+- Voce nao quer segurar locks (que bloqueiam outros leitores/escritores)
 
-### Quando nao usar
+### Quando evitar
 
-- conflito altissimo
-- reprocessamento e caro
-- a escrita precisa travar o recurso de forma previsivel
+- Conflito altissimo (muitas escritas no mesmo registro simultaneamente) -- retry vira loop
+- Reprocessamento e caro ou tem side effects
+- Voce precisa de exclusao mutua garantida (use pessimistic locking ou distributed lock)
 
 ---
 
 ## Normalizacao vs Desnormalizacao
 
-Essa e uma decisao de arquitetura, nao apenas de banco.
+Essa nao e uma decisao de banco -- e uma decisao de arquitetura que impacta performance, consistencia e complexidade operacional.
 
 ### Normalizacao
 
-Divide dados em estruturas menores para evitar duplicacao.
+Divide dados em estruturas menores para eliminar redundancia. Atualizacao em um unico lugar. Integridade garantida por foreign keys.
 
-| Vantagem | Desvantagem |
+| Vantagem | Custo |
 |---|---|
-| Menos redundancia | Mais joins |
-| Integridade melhor | Leitura mais cara |
-| Atualizacao centralizada | Pode degradar consulta |
+| Dado existe em um unico lugar | Mais joins em leitura |
+| Atualizacao centralizada | Queries mais complexas |
+| Integridade referencial nativa | Pode degradar latencia em queries multi-tabela |
+| Menos storage | Mais carga no banco para resolver joins |
 
 ### Desnormalizacao
 
-Duplica dados para otimizar leitura.
+Duplica dados intencionalmente para otimizar leitura. O dado existe em multiplos lugares, e a aplicacao e responsavel por manter consistencia.
 
-| Vantagem | Desvantagem |
+| Vantagem | Custo |
 |---|---|
-| Leitura mais rapida | Escrita mais complexa |
-| Menos joins | Inconsistencia possivel |
-| Melhor para views e dashboards | Mais custo de manutencao |
+| Leitura rapida sem joins | Escrita mais complexa (atualizar N lugares) |
+| Modelo alinhado com a query | Inconsistencia possivel entre copias |
+| Melhor para read-heavy workloads | Mais storage |
+| Necessario em NoSQL (sem joins nativos) | Exige processo de sincronizacao confiavel |
 
-### Regra pratica
+### Quando desnormalizar
 
-- Normalize para dominar integridade
-- Desnormalize para dominar performance de leitura
-- Misture os dois quando o dominio pedir
+- Leitura domina sobre escrita (ratio > 10:1)
+- O dado duplicado muda raramente (nome de categoria, endereco de entrega no pedido)
+- A consistencia eventual entre copias e aceitavel para o dominio
+- Voce precisa de latencia baixa e o join e o gargalo
+
+### Quando manter normalizado
+
+- Dado muda frequentemente e precisa ser consistente em tempo real
+- O dominio exige integridade referencial (financeiro, regulatorio)
+- O volume de escrita e alto e atualizar N copias e inviavel
 
 ---
 
-## CQRS Quando Faz Sentido
+## CQRS: Command Query Responsibility Segregation
 
-CQRS separa caminho de escrita e caminho de leitura.
+CQRS separa o modelo de escrita (command) do modelo de leitura (query). Em vez de um unico schema que serve para ambos, voce tem dois modelos otimizados para seus respectivos usos.
 
-### O que ele resolve
+### O que resolve
 
-- leitura muito diferente da escrita
-- consultas complexas demais para o modelo transacional
-- necessidade de views prontas e rapidas
+- Leitura e escrita tem requisitos muito diferentes (schema, escala, latencia)
+- Queries de leitura sao complexas demais para o modelo transacional
+- Voce precisa de views pre-computadas para dashboards ou APIs de listagem
 
-### O que ele custa
+### Como funciona
 
-- mais servicos
-- mais sincronizacao
-- mais complexidade operacional
+```
+Escrita -> Command Model (normalizado, transacional) -> Evento -> Projecao -> Read Model (desnormalizado, otimizado)
+
+Leitura -> Read Model diretamente (sem joins, sem agregacao em runtime)
+```
+
+### Trade-offs
+
+| Ganho | Custo |
+|---|---|
+| Leitura otimizada independente da escrita | Mais componentes (event bus, projector, read store) |
+| Escala independente de read e write | Consistencia eventual entre modelos |
+| Modelo de leitura pode ser reconstruido | Complexidade operacional significativa |
+| Permite tecnologias diferentes para cada lado | Mais infra para monitorar e manter |
 
 ### Quando faz sentido
 
-- e-commerce com catalogo pesado e checkout transacional
-- sistemas com painel analitico separado
-- cenarios em que leitura precisa ser muito mais otimizada que escrita
+- E-commerce com catalogo pesado (milhoes de leituras) e checkout transacional (milhares de escritas)
+- Sistemas com painel analitico que nao pode degradar o transacional
+- Cenarios onde o read model precisa de formato completamente diferente do write model
 
 ### Quando nao faz sentido
 
-- CRUD simples
-- sistema pequeno
-- time sem maturidade para operar read model separado
+- CRUD simples onde leitura e escrita usam o mesmo schema
+- Sistema pequeno onde a complexidade adicional nao se justifica
+- Time sem maturidade para operar read model separado, event bus e projecoes
 
-CQRS e uma ferramenta, nao um padrao obrigatorio.
-
----
-
-## SQL vs NoSQL em Decisoes Reais
-
-### Catalogo de produtos
-
-| Opcao | Vantagem | Risco |
-|---|---|---|
-| SQL | Consistencia e consultas ricas | Pode limitar escala horizontal |
-| NoSQL | Escala e leitura distribuida | Modelagem precisa ser bem feita |
-
-### Pedidos
-
-| Opcao | Vantagem | Risco |
-|---|---|---|
-| SQL | ACID e transacao clara | Escala pode ser mais dificil |
-| NoSQL | Flexibilidade e distribuicao | Transacao pode ficar mais complexa |
-
-### Regra de oro
-
-Se o dominio pede consistencia forte e relacoes claras, comece com SQL.
-Se o dominio pede escala distribuida e consultas bem previsiveis, NoSQL pode ser melhor.
+CQRS e uma ferramenta poderosa com custo operacional alto. Use quando o problema justifica o custo.
 
 ---
 
-## Armadilhas Classicas
+## Storage Types: Block vs File vs Object
 
-| Armadilha | Porque e ruim | O que fazer |
-|---|---|---|
-| Modelar por tabela sem saber consulta | Gera joins e scans desnecessarios | Comecar pelos access patterns |
-| Escolher partition key pela conveniencia | Cria hot partition | Escolher chave com boa distribuicao |
-| Denormalizar tudo | A escrita vira pesadelo | Duplicar apenas o que o acesso justificar |
-| Usar transacao distribuida para tudo | Custo e latencia sobem | Reduzir escopo e usar async quando possivel |
-| Colocar indice em tudo | Escrita e storage pioram | Indexar o que e realmente consultado |
+A escolha do tipo de storage impacta performance, custo e modelo de acesso. Cada tipo existe para um padrao de uso diferente.
+
+| Tipo | Exemplo AWS | Latencia | Modelo de acesso | Quando usar |
+|---|---|---|---|---|
+| **Block** | EBS | Muito baixa (sub-ms) | Blocos de disco, mount em uma instancia | Banco de dados, filesystem de alta performance |
+| **File** | EFS | Baixa-media | Filesystem compartilhado (NFS/SMB) | Dados compartilhados entre instancias, CMS, legacy |
+| **Object** | S3 | Media (10-100ms) | Key-value via HTTP, imutavel | Backups, logs, media, data lake, artefatos |
+
+### Erro comum
+
+Usar S3 como se fosse filesystem (milhares de PUTs pequenos por segundo) ou usar EBS para dados que poderiam estar em S3 (custo 10x maior sem necessidade de latencia baixa).
 
 ---
 
-## Lab Mental: Desenhe o Modelo do ZenShop
+## Choosing the Right Database
 
-Antes de implementar, responda:
+Nao existe banco universal. A decisao depende do access pattern, do modelo de consistencia e da escala necessaria.
 
-1. Quais consultas o sistema faz 80% do tempo?
-2. Quais precisam de consistencia forte?
-3. Quais podem ser atendidas por read model?
-4. Qual chave de particionamento evita hot spot?
-5. O que e melhor duplicar para leitura?
-
-### Exemplo de resposta esperada
-
-| Entidade | Chave | Indice | Observacao |
+| Tipo de banco | Exemplo | Melhor para | Nao indicado para |
 |---|---|---|---|
-| Produto | tenant_id + product_id | category, name | Leitura alta, escrita moderada |
-| Pedido | tenant_id + order_id | user_id, status | Forte no checkout |
-| Carrinho | session_id | user_id | Efemero, foco em latencia |
-| Inventario | sku | warehouse_id | Precisa evitar conflito |
+| **Relacional** | PostgreSQL, MySQL, Aurora | Transacoes ACID, queries ad hoc, relacoes complexas | Escala horizontal massiva, schema altamente dinamico |
+| **Key-Value** | DynamoDB, Redis | Acesso por chave com latencia previsivel | Queries complexas, joins, agregacoes |
+| **Wide-Column** | Cassandra, ScyllaDB | Escrita massiva, time-series, dados distribuidos | Transacoes multi-row, queries ad hoc |
+| **Document** | MongoDB, DocumentDB | Schema flexivel, dados semi-estruturados | Transacoes distribuidas complexas |
+| **Graph** | Neo4j, Neptune | Relacionamentos complexos (social, fraude, recomendacao) | Dados tabulares simples, escala horizontal |
+| **Time-Series** | InfluxDB, TimescaleDB, Prometheus | Metricas, IoT, dados temporais com agregacao | Dados transacionais, queries por entidade |
+| **Search** | Elasticsearch, OpenSearch | Full-text search, logs, analytics | Source of truth, transacoes |
+
+### Regra pratica
+
+Comece com PostgreSQL ate ter evidencia concreta de que nao atende. A maioria dos sistemas nunca precisa de mais que um RDBMS bem operado. Quando precisar escalar, escale o ponto especifico: adicione Redis para cache, Elasticsearch para search, DynamoDB para access patterns de alta escala. Nao troque o banco inteiro porque um access pattern nao escala.
 
 ---
 
-## Checklist de Entrevista
+## Globally Unique IDs
 
-Antes de desenhar tabelas, responda em voz alta:
+Em sistemas distribuidos, gerar IDs unicos sem coordenacao central e um problema fundamental. Cada abordagem tem trade-offs claros.
 
-1. Quais sao os access patterns principais?
-2. Qual e a consulta mais frequente?
-3. Qual consulta precisa de menor latencia?
-4. O que precisa de consistencia forte?
-5. Qual e a partition key e por que?
-6. Ha risco de hot partition?
-7. O que vai ser normalizado e o que vai ser duplicado?
-8. Um indice novo ajuda mais do que custa?
-9. Transacao forte e realmente necessaria?
-10. CQRS resolve um problema real ou so adiciona complexidade?
+| Estrategia | Ordenavel | Tamanho | Coordenacao | Trade-off |
+|---|---|---|---|---|
+| UUID v4 | Nao | 128 bits | Nenhuma | Fragmenta indice B-tree (insercao aleatoria) |
+| UUID v7 | Sim (timestamp prefix) | 128 bits | Nenhuma | Melhor para B-tree, revela timestamp |
+| Snowflake ID | Sim | 64 bits | Precisa de machine ID unico | Compacto, ordenavel, mas exige coordenacao minima |
+| Auto-increment | Sim | 32-64 bits | Centralizada (single DB) | Simples, mas nao funciona multi-region sem conflito |
+| ULID | Sim | 128 bits | Nenhuma | Similar a UUID v7, lexicograficamente ordenavel |
 
-Se voce nao responde essas perguntas, o modelo ainda nao esta pronto.
+**Para SRE**: UUID v4 como PK em tabelas grandes causa fragmentacao de indice e write amplification. Se voce ve performance de INSERT degradando ao longo do tempo em PostgreSQL com UUID v4, considere migrar para UUID v7 ou ULID. A diferenca em tabelas com bilhoes de linhas e significativa.
 
 ---
 
-## Resumo Final
+## Anti-patterns e Armadilhas
 
-Banco de dados de Staff level nao e sobre "escolher SQL ou NoSQL".
-E sobre ler o sistema pelo lado das perguntas reais, escolher a chave certa, aceitar
-duplicacao quando ela compra velocidade, e parar de tratar modelo de dados como detalhe.
+| Anti-pattern | Porque e perigoso | O que fazer |
+|---|---|---|
+| Modelar tabelas antes de conhecer queries | Gera full scans, joins desnecessarios, indices inuteis | Comece pelos access patterns, modele para as queries reais |
+| Escolher partition key por conveniencia | Cria hot partition que nenhum auto-scaling resolve | Analise cardinalidade e distribuicao antes de escolher |
+| Desnormalizar tudo | Escrita vira pesadelo, inconsistencia vira regra | Desnormalize apenas o que o access pattern justifica |
+| Transacao distribuida para tudo | Latencia e contenção escalam linearmente | Reduza escopo, use saga ou async onde possivel |
+| Indice em cada coluna | Escrita degrada, storage explode, manutencao aumenta | Indexe apenas o que e realmente consultado em producao |
+| Usar RDBMS para time-series | Tabela cresce infinitamente, queries de janela ficam lentas | Use banco time-series ou particione por tempo |
+| NoSQL sem modelagem previa | Acaba com scans, filtros na aplicacao, gambiarras | NoSQL exige mais disciplina de modelagem, nao menos |
+| UUID v4 como PK em tabela grande | Fragmentacao de indice, write amplification | Use UUID v7, ULID ou Snowflake ID |
 
+---
+
+## Labs
+
+Esta fase nao possui labs praticos dedicados. Os conceitos de data modeling sao exercitados nos labs das fases adjacentes:
+
+| Lab | Arquivo | Relevancia para esta fase |
+|---|---|---|
+| Strong consistency | `labs-golang/lab_02_strong_consistency/main.go` | Transacoes e consistencia forte em pratica |
+| Eventual consistency | `labs-golang/lab_02_eventual_consistency/main.go` | Consistencia eventual e trade-offs de leitura |
+| Comparacao | `labs-golang/lab_02_comparacao/main.go` | Comparacao direta entre modelos de consistencia |
+
+### O que observar nos labs
+
+1. **Strong consistency**: observe o custo de latencia para garantir consistencia -- cada transacao espera confirmacao
+2. **Eventual consistency**: observe como leituras podem retornar dados stale e como o sistema converge
+3. **Comparacao**: rode ambos sob carga e compare throughput vs corretude
+
+Ao rodar, pergunte-se: se eu tivesse escolhido a partition key errada, como isso afetaria o comportamento sob carga? Se o indice nao existisse, qual seria o impacto no p99?
+
+---
+
+## Aprofundamento nos Livros
+
+### Onde encontrar os PDFs
+
+| Sigla | Livro | Caminho |
+|---|---|---|
+| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
+| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
+| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
+| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+
+### Leituras para esta fase
+
+| Topico | Livro | Paginas | O que voce vai aprender |
+|---|---|---|---|
+| Visual guide: choosing the right database | BBG | p.20-21 | Arvore de decisao visual para SQL vs NoSQL vs Graph vs Time-series |
+| Optimistic locking em detalhe | BBG | p.65 | Version fields, CAS operations, quando usar |
+| Vertical vs horizontal partitioning | BBG | p.82-83 | Sharding strategies, partition key design, hot partition |
+| Globally unique IDs | BBG | p.22-23 | UUID, Snowflake, auto-increment distribuido -- trade-offs |
+| Block vs file vs object storage | BBG | p.94-95 | Quando usar S3 vs EBS vs EFS |
+| Which DB for metrics collection | BBG | p.126 | Time-series DBs, InfluxDB, Prometheus |
+| CQRS Pattern | MSP | CQRS Pattern | Separacao de read/write model, quando faz sentido, custos |
+
+---
+
+## Checklist de Competencia
+
+Antes de avancar para a Fase 3, voce deve saber responder:
+
+- [ ] Por que design de data model comeca pelos access patterns e nao pelo diagrama ER? Cite um exemplo onde inverter a ordem causa problema em producao.
+- [ ] Quais criterios voce usa para decidir entre SQL e NoSQL? Em que cenario voce usaria ambos no mesmo sistema?
+- [ ] O que faz uma partition key ser boa? Explique por que `country_code` e uma escolha ruim para um sistema global.
+- [ ] O que e hot partition, quais sao os sinais em producao e como voce mitiga?
+- [ ] Quando voce adiciona um indice e quando voce remove um? Como voce monitora indices inutilizados?
+- [ ] Qual a diferenca entre optimistic locking e pessimistic locking? Quando cada um e apropriado?
+- [ ] Quando desnormalizacao compensa e quando ela cria mais problemas do que resolve?
+- [ ] O que e CQRS, qual problema ele resolve e por que voce nao usaria em um CRUD simples?
+- [ ] Explique os trade-offs entre UUID v4, UUID v7 e Snowflake ID como primary key em tabelas com bilhoes de linhas.
+- [ ] Qual a diferenca entre block, file e object storage? Quando voce escolhe cada um?
+
+Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
+
+---
+
+**Proximo**: [Fase 3 - O Escudo](../fase-03-o-escudo/README.md) - Disponibilidade, tolerancia a falhas e mecanismos de protecao

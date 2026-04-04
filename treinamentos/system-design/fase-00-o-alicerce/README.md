@@ -1,431 +1,255 @@
 # Fase 0: O Alicerce
 
-> **Pergunta Gatilho:** Por que o Instagram aguentou 1 milhao de usuarios em 2 meses com
-> apenas 3 engenheiros, enquanto outros apps com equipes de 50 pessoas caem com 10.000 usuarios?
+> Se voce opera sistemas em producao, voce ja faz system design -- so que sem vocabulario formal.
+> Esta fase te da o modelo mental e a linguagem tecnica para transformar decisoes intuitivas em decisoes deliberadas.
 
 ---
 
-## A Analogia Feynman: A Pizzaria
+## Por que isso importa para SRE/Platform
 
-Imagine que voce abriu uma pizzaria. No comeco, voce faz tudo: atende o telefone, prepara
-a massa, coloca no forno, embala e entrega.
+Voce ja recebeu um alerta de madrugada porque um servico nao escalou. Voce ja viu um deploy derrubar producao porque ninguem pensou no rollback. Voce ja discutiu se "bota mais maquina" resolve ou se o problema e arquitetural.
 
-```
-DIA 1: 5 pedidos/dia
-Voce sozinho da conta.
-
-DIA 30: 50 pedidos/dia
-Voce esta exausto. Pizzas atrasam. Clientes reclamam.
-
-DIA 90: 500 pedidos/dia
-IMPOSSIVEL. Voce precisa de:
-  - Um atendente (para receber pedidos)
-  - Um pizzaiolo (para preparar)
-  - Um entregador (para levar)
-  - Um forno maior (mais capacidade)
-  - Um sistema de pedidos (para nao perder nenhum)
-```
-
-**System Design e a arte de planejar sua pizzaria ANTES dos 500 pedidos chegarem.**
-
-Voce nao contrata 50 pessoas no dia 1. Mas voce PROJETA o espaco para que, quando
-a demanda crescer, voce consiga adicionar mais gente e equipamento sem derrubar a cozinha.
-
-Na AWS, os "funcionarios" sao servicos. O "forno" e a capacidade computacional.
-E o "sistema de pedidos" e sua arquitetura.
+System Design e exatamente isso: o conjunto de decisoes sobre **como componentes se conectam, onde dados ficam, o que acontece quando algo falha, e como o sistema cresce**. A diferenca entre um SRE que apaga incendio e um que previne incendio esta na capacidade de avaliar essas decisoes antes que elas virem alertas.
 
 ---
 
-## Conceito Core: Os Pilares do System Design
+## O que e System Design
 
-### O que e System Design?
+System Design e o processo de definir a **arquitetura, componentes, fluxos de dados e mecanismos de resiliencia** de um sistema para satisfazer requisitos funcionais e nao-funcionais.
 
-System Design e o processo de definir a **arquitetura, componentes, modulos e dados**
-de um sistema para satisfazer requisitos especificos. Nao e sobre codigo — e sobre
-**decisoes**.
+Nao e sobre codigo. E sobre **decisoes**:
 
-```
-SYSTEM DESIGN NAO E:                    SYSTEM DESIGN E:
-- Escolher a linguagem de programacao    - Decidir COMO os componentes se conectam
-- Escrever codigo bonito                 - Decidir ONDE os dados ficam
-- Usar o framework da moda               - Decidir O QUE acontece quando algo falha
-- Otimizar um algoritmo                  - Decidir QUANDO escalar e como
-```
+- **Como** os componentes se comunicam (sync, async, event-driven)
+- **Onde** os dados vivem e como sao replicados
+- **O que** acontece quando um componente falha
+- **Quando** escalar e qual estrategia usar (vertical, horizontal, auto)
+- **Quanto** custa cada decisao em latencia, consistencia, complexidade operacional
 
-### Os 7 Conceitos Fundamentais
+Para SRE/Platform, system design e o que determina se o sistema que voce opera vai ser previsivel e observavel, ou se vai ser uma caixa-preta que te acorda as 3h da manha.
 
-Pense neles como os 7 pilares que sustentam qualquer sistema grande:
+---
 
-```
-+-------------------------------------------------------------------+
-|                    SISTEMA DISTRIBUIDO                              |
-|                                                                    |
-|  +-------------+  +-------------+  +---------------+              |
-|  | COMUNICACAO |  | CONSISTENCIA|  | DISPONIBILIDADE|              |
-|  | Como falam  |  | Dados       |  | Sempre no ar   |              |
-|  | entre si?   |  | confiaveis? |  | 99.99%?        |              |
-|  +-------------+  +-------------+  +---------------+              |
-|                                                                    |
-|  +-------------+  +-------------+  +---------------+              |
-|  | CONFIABILID.|  | ESCALABILID.|  | MANUTENIBILID.|              |
-|  | Funciona    |  | Aguenta     |  | Facil de       |              |
-|  | sem falhar? |  | crescer?    |  | mudar?         |              |
-|  +-------------+  +-------------+  +---------------+              |
-|                                                                    |
-|  +--------------------+                                            |
-|  | TOLERANCIA A FALHAS|                                            |
-|  | O que acontece     |                                            |
-|  | quando quebra?     |                                            |
-|  +--------------------+                                            |
-+-------------------------------------------------------------------+
-```
+## Os 7 Pilares Fundamentais
 
-### Voltando a Pizzaria
+Qualquer sistema distribuido em producao precisa resolver estes 7 problemas. A arte esta em saber **onde colocar o peso** -- nenhum sistema resolve todos perfeitamente.
 
-| Conceito | Na Pizzaria | Na AWS |
+### 1. Comunicacao
+
+Como os componentes trocam informacao.
+
+- **Sincrona**: request-response (HTTP, gRPC). O chamador bloqueia ate receber resposta.
+- **Assincrona**: mensagens via fila ou stream (SQS, Kafka, SNS). O chamador envia e segue.
+- **Event-driven**: componentes reagem a eventos sem acoplamento direto (EventBridge).
+
+**Decisao de SRE**: comunicacao sincrona cria acoplamento temporal -- se o destino esta lento, o origem tambem fica. Isso e a raiz de cascading failures. Quanto mais async voce conseguir colocar no caminho critico, mais resiliente o sistema fica.
+
+### 2. Consistencia
+
+Todos os nos veem o mesmo dado ao mesmo tempo?
+
+- **Consistencia forte**: apos uma escrita, qualquer leitura retorna o valor atualizado. Custo: latencia e disponibilidade.
+- **Consistencia eventual**: apos uma escrita, leituras podem retornar valores antigos por um periodo. Custo: complexidade de reconciliacao.
+
+**Decisao de SRE**: consistencia forte e cara e fragil. A maioria dos sistemas precisa de consistencia forte apenas em poucos pontos criticos (checkout, saldo, reserva). O resto pode ser eventual. Saber onde exigir consistencia forte e onde relaxar e uma das decisoes mais importantes.
+
+### 3. Disponibilidade
+
+O sistema responde quando requisitado? Medido em nines:
+
+| SLA | Downtime/ano | Downtime/mes |
 |---|---|---|
-| Comunicacao | Telefone, balcao, app de delivery | APIs, filas, eventos |
-| Consistencia | Cardapio atualizado em todos os canais | Dados iguais em todas as replicas |
-| Disponibilidade | Aberta 24h, mesmo se um funcionario falta | Sistema no ar mesmo se um servidor cai |
-| Confiabilidade | Pedido nunca e perdido | Transacao nunca e perdida |
-| Escalabilidade | Contratar mais gente no fim de semana | Auto-scaling em picos de acesso |
-| Manutenibilidade | Trocar forno sem fechar a pizzaria | Deploy sem downtime |
-| Tolerancia a Falhas | Forno quebrou? Usa o de reserva | Servidor caiu? Redireciona para outro |
+| 99% | 3.65 dias | 7.3 horas |
+| 99.9% | 8.76 horas | 43.8 min |
+| 99.99% | 52.6 min | 4.38 min |
+| 99.999% | 5.26 min | 26.3 seg |
+
+Cada nine a mais custa exponencialmente mais em engenharia e infraestrutura. A maioria dos sistemas nao precisa de 99.999% -- e a maioria que promete 99.99% nao mede corretamente.
+
+**Decisao de SRE**: defina o SLA baseado no impacto de negocio, nao no ego tecnico. Um sistema de analytics com 99.9% e perfeitamente aceitavel. Um sistema de pagamentos precisa de 99.99%+. Medir SLI/SLO/SLA corretamente e mais importante do que atingir cinco nines.
+
+### 4. Confiabilidade
+
+O sistema faz o que promete, sem perder dados e sem corromper estado.
+
+- **Durabilidade**: dados gravados nao sao perdidos (replicacao, backups).
+- **Corretude**: operacoes produzem resultados corretos mesmo sob concorrencia.
+- **Idempotencia**: repetir uma operacao nao muda o resultado final.
+
+**Decisao de SRE**: confiabilidade nao e opcional -- e o baseline. Se o sistema perde dados ou produz resultados errados, nenhuma otimizacao de performance importa. Priorize durabilidade (replicacao, WAL, snapshots) antes de qualquer otimizacao.
+
+### 5. Escalabilidade
+
+A capacidade de lidar com aumento de carga sem degradacao proporcional.
+
+- **Vertical (scale up)**: mais CPU, RAM, disco na mesma maquina. Simples, mas tem teto fisico e e ponto unico de falha.
+- **Horizontal (scale out)**: mais instancias. Complexo (requer stateless, load balancing, data partitioning), mas sem teto teorico.
+- **Auto-scaling**: ajuste automatico baseado em metricas (CPU, queue depth, latencia). Funciona bem para workloads previsiveis; para picos subitos, pre-warming e necessario.
+
+**Decisao de SRE**: comece vertical ate doer. Scale out adiciona complexidade operacional significativa (state management, consistency, network partitions). So faca quando vertical nao atende mais. E quando fizer, tenha metricas claras para o trigger de scaling -- "escalar por CPU" funciona para compute-bound, mas para I/O-bound voce precisa de outras metricas.
+
+### 6. Manutenibilidade
+
+A facilidade de operar, modificar e debugar o sistema.
+
+- **Operabilidade**: deploy sem downtime, rollback rapido, runbooks claros.
+- **Simplicidade**: menos componentes, menos integracao, menos modos de falha.
+- **Evolvabilidade**: mudar uma parte sem quebrar o resto (baixo acoplamento).
+
+**Decisao de SRE**: manutenibilidade e o pilar que mais impacta o dia-a-dia. Um sistema com 99.99% de disponibilidade mas que leva 4 horas para deployar e impossivel de debugar e um pesadelo operacional. Prefira arquiteturas simples que voce consegue operar com confianca.
+
+### 7. Tolerancia a Falhas
+
+O que acontece quando -- nao se -- algo quebra.
+
+- **Redundancia**: componentes duplicados que assumem quando o primario falha.
+- **Failover**: mecanismo automatico de troca para o componente redundante.
+- **Graceful degradation**: o sistema continua operando com capacidade reduzida em vez de falhar completamente.
+- **Blast radius**: o quanto uma falha se propaga. Circuit breakers, bulkheads, e timeouts limitam a propagacao.
+
+**Decisao de SRE**: assuma que tudo vai falhar. Projete para que a falha de qualquer componente individual nao derrube o sistema inteiro. Isso significa: sem single points of failure, health checks agressivos, failover automatico, e circuit breakers em todas as chamadas externas.
 
 ---
 
-## Lab 0: Medindo os Limites de Uma Aplicacao Monolitica
+## O Teorema CAP na Pratica
 
-**Objetivo:** Criar uma aplicacao simples, fazer load test e observar onde ela quebra.
-Voce vai SENTIR os problemas que System Design resolve.
+Em um sistema distribuido com network partition, voce so pode garantir **dois de tres**:
 
-### Opcao Go
+- **Consistency**: todos os nos veem o mesmo dado
+- **Availability**: toda requisicao recebe resposta
+- **Partition Tolerance**: o sistema funciona mesmo com falha de rede entre nos
 
-Arquivos equivalentes:
-- `../labs-golang/lab_00_monolito.go`
-- `../labs-golang/lab_00_load_test.go`
+Na pratica, partitions acontecem. Entao a escolha real e entre **CP** (consistente mas pode ficar indisponivel) e **AP** (disponivel mas pode retornar dados antigos).
 
-```bash
-cd treinamentos/system-design/labs-golang
-go run lab_00_monolito.go
-go run lab_00_load_test.go 10 5
-```
-
-### Passo 1: Crie uma API simples
-
-```python
-# arquivo: labs/lab_00_monolito.py
-"""
-LAB 0: O Monolito que Quebra
-============================
-Vamos criar uma API simples e bombardear ela com requests
-para ver onde e como ela falha.
-
-Feynman diria: "Para entender algo, primeiro quebre."
-"""
-
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse
-import time
-import random
-import sqlite3
-import os
-
-app = FastAPI(title="Pizzaria Monolito v1")
-
-# Simula um banco de dados
-DB_PATH = "pizzaria.db"
-
-def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS pedidos (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            pizza TEXT NOT NULL,
-            status TEXT DEFAULT 'recebido',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    # Insere pizzas no cardapio
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS cardapio (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL,
-            preco REAL NOT NULL,
-            tempo_preparo INTEGER NOT NULL
-        )
-    """)
-    cursor.execute("SELECT COUNT(*) FROM cardapio")
-    if cursor.fetchone()[0] == 0:
-        pizzas = [
-            ("Margherita", 35.90, 15),
-            ("Calabresa", 39.90, 18),
-            ("Quatro Queijos", 42.90, 20),
-            ("Portuguesa", 44.90, 22),
-            ("Frango com Catupiry", 41.90, 19),
-        ]
-        cursor.executemany(
-            "INSERT INTO cardapio (nome, preco, tempo_preparo) VALUES (?, ?, ?)",
-            pizzas
-        )
-    conn.commit()
-    conn.close()
-
-init_db()
-
-
-@app.get("/cardapio")
-def listar_cardapio():
-    """Lista todas as pizzas disponiveis."""
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute("SELECT nome, preco, tempo_preparo FROM cardapio")
-    pizzas = [
-        {"nome": row[0], "preco": row[1], "tempo_preparo_min": row[2]}
-        for row in cursor.fetchall()
-    ]
-    conn.close()
-    return {"cardapio": pizzas}
-
-
-@app.post("/pedido/{pizza}")
-def fazer_pedido(pizza: str):
-    """
-    Faz um pedido de pizza.
-    PROBLEMA INTENCIONAL: Esta funcao simula processamento pesado
-    (preparar a pizza leva tempo!)
-    """
-    # Simula o tempo de preparacao (BLOQUEANTE!)
-    tempo_preparo = random.uniform(0.5, 2.0)
-    time.sleep(tempo_preparo)
-
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute(
-        "INSERT INTO pedidos (pizza, status) VALUES (?, ?)",
-        (pizza, "preparando")
-    )
-    pedido_id = cursor.lastrowid
-    conn.commit()
-    conn.close()
-
-    return {
-        "pedido_id": pedido_id,
-        "pizza": pizza,
-        "status": "preparando",
-        "tempo_estimado": f"{tempo_preparo:.1f}s"
-    }
-
-
-@app.get("/pedidos")
-def listar_pedidos():
-    """Lista todos os pedidos."""
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, pizza, status, created_at FROM pedidos")
-    pedidos = [
-        {"id": row[0], "pizza": row[1], "status": row[2], "criado_em": row[3]}
-        for row in cursor.fetchall()
-    ]
-    conn.close()
-    return {"total": len(pedidos), "pedidos": pedidos}
-
-
-@app.get("/health")
-def health_check():
-    """Verifica se o sistema esta saudavel."""
-    return {"status": "ok", "versao": "monolito-v1"}
-```
-
-### Passo 2: Rode a aplicacao
-
-```bash
-# Instale as dependencias (ou use: pip install -r requirements.txt)
-pip install fastapi uvicorn aiohttp
-
-# Rode o servidor (1 worker = 1 pizzaiolo)
-uvicorn labs.lab_00_monolito:app --host 0.0.0.0 --port 8000 --workers 1
-```
-
-### Passo 3: Teste de carga — quebre o monolito!
-
-```python
-# arquivo: labs/lab_00_load_test.py
-"""
-LOAD TEST: Bombardeando o Monolito
-===================================
-Vamos simular 100 clientes pedindo pizza ao mesmo tempo.
-Observe: latencia sobe, requests falham, sistema engasga.
-"""
-
-import asyncio
-import aiohttp
-import time
-import random
-
-
-async def fazer_pedido(session, url, pedido_num):
-    """Faz um pedido e retorna o resultado individual."""
-    pizzas = ["Margherita", "Calabresa", "Quatro Queijos", "Portuguesa"]
-    pizza = pizzas[pedido_num % len(pizzas)]
-
-    inicio = time.time()
-    try:
-        async with session.post(
-            f"{url}/pedido/{pizza}",
-            timeout=aiohttp.ClientTimeout(total=10)
-        ) as response:
-            duracao = time.time() - inicio
-            return {"sucesso": response.status == 200, "latencia": duracao}
-
-    except Exception:
-        duracao = time.time() - inicio
-        return {"sucesso": False, "latencia": duracao}
-
-
-async def load_test(url, num_clientes, pedidos_por_cliente):
-    """Executa o teste de carga."""
-    total_pedidos = num_clientes * pedidos_por_cliente
-
-    print(f"\n{'='*60}")
-    print(f"  LOAD TEST: Pizzaria Monolito")
-    print(f"  {num_clientes} clientes x {pedidos_por_cliente} pedidos cada")
-    print(f"  Total: {total_pedidos} pedidos simultaneos")
-    print(f"{'='*60}\n")
-
-    inicio = time.time()
-
-    async with aiohttp.ClientSession() as session:
-        tasks = [
-            fazer_pedido(session, url, i)
-            for i in range(total_pedidos)
-        ]
-        resultados = await asyncio.gather(*tasks)
-
-    duracao_total = time.time() - inicio
-
-    # Agrega resultados (sem race condition!)
-    latencias = [r["latencia"] for r in resultados]
-    sucesso = sum(1 for r in resultados if r["sucesso"])
-    falha = len(resultados) - sucesso
-
-    # Relatorio
-    print(f"\n{'='*60}")
-    print(f"  RESULTADO DO LOAD TEST")
-    print(f"{'='*60}")
-    print(f"  Total de requests:     {len(resultados)}")
-    print(f"  Sucesso:               {sucesso}")
-    print(f"  Falha:                 {falha}")
-    print(f"  Taxa de erro:          {falha/len(resultados)*100:.1f}%")
-    print(f"  Duracao total:         {duracao_total:.2f}s")
-    print(f"  Throughput:            {len(resultados)/duracao_total:.1f} req/s")
-    print(f"  Latencia media:        {sum(latencias)/len(latencias)*1000:.0f}ms")
-    print(f"  Latencia minima:       {min(latencias)*1000:.0f}ms")
-    print(f"  Latencia maxima:       {max(latencias)*1000:.0f}ms")
-    latencias_sorted = sorted(latencias)
-    print(f"  Latencia p50:          {latencias_sorted[len(latencias)//2]*1000:.0f}ms")
-    print(f"  Latencia p99:          {latencias_sorted[int(len(latencias)*0.99)]*1000:.0f}ms")
-    print(f"{'='*60}")
-
-    if falha > 0:
-        print(f"\n  PROBLEMAS DETECTADOS!")
-        print(f"  O monolito nao aguentou a carga.")
-        print(f"  Isso e EXATAMENTE o que System Design resolve.")
-    else:
-        print(f"\n  Monolito aguentou! Tente com mais clientes.")
-
-
-if __name__ == "__main__":
-    import sys
-    url = "http://localhost:8000"
-    clientes = int(sys.argv[1]) if len(sys.argv) > 1 else 10
-    pedidos = int(sys.argv[2]) if len(sys.argv) > 2 else 5
-
-    asyncio.run(load_test(url, clientes, pedidos))
-```
-
-### Passo 4: Execute e observe
-
-```bash
-# Teste 1: 10 clientes (tranquilo)
-python labs/lab_00_load_test.py 10 5
-
-# Teste 2: 50 clientes (comeca a sofrer)
-python labs/lab_00_load_test.py 50 5
-
-# Teste 3: 200 clientes (vai quebrar!)
-python labs/lab_00_load_test.py 200 5
-```
-
-### O que observar:
-
-1. **Com 10 clientes:** Tudo funciona, latencia baixa
-2. **Com 50 clientes:** Latencia sobe, alguns timeouts
-3. **Com 200 clientes:** Falhas em cascata, throughput despenca
-
-**Esse e o EXATO momento em que System Design se torna critico.**
-
----
-
-## Desafio 0: Diagnostique e Proponha
-
-Agora que voce SENTIU o monolito quebrar, responda:
-
-> **Missao:** Sem escrever codigo, crie um documento (`exercicios/desafio_00_diagnostico.md`)
-> que responda:
->
-> 1. **Qual foi o gargalo?** (CPU? I/O? Banco de dados? Rede?)
-> 2. **O que aconteceria se o servidor caisse?** (Disponibilidade)
-> 3. **Como voce distribuiria a carga?** (Desenhe com ASCII art)
-> 4. **Que servico AWS resolveria cada problema?**
->
-> Use este template:
-
-```markdown
-# Diagnostico: Pizzaria Monolito
-
-## 1. Gargalo Identificado
-<!-- Descreva o gargalo e como voce o identificou -->
-
-## 2. Analise de Disponibilidade
-<!-- O que acontece se o unico servidor cai? -->
-<!-- Qual o impacto financeiro de 1h de downtime? -->
-
-## 3. Proposta de Arquitetura
-<!-- Desenhe em ASCII art como voce distribuiria -->
-
-## 4. Mapeamento AWS
-| Problema | Servico AWS | Por que? |
+| Tipo | Exemplo | Quando usar |
 |---|---|---|
-| <!-- ex: servidor unico --> | <!-- ex: ELB + EC2 --> | <!-- porque... --> |
+| CP | ZooKeeper, etcd, bancos SQL com sync replication | Dados criticos: config distribuida, locks, saldo financeiro |
+| AP | Cassandra, DynamoDB (default), DNS | Dados onde eventual consistency e aceitavel: cache, sessao, feed |
 
-## 5. Reflexao Feynman
-<!-- Explique System Design em 1 frase para uma crianca de 12 anos -->
-```
-
----
-
-## Reflexao da Fase 0
-
-Antes de seguir para a Fase 1, responda em **uma frase**:
-
-> "Por que nao basta simplesmente comprar um servidor mais potente?"
-
-Se voce respondeu algo como *"Porque existe um limite fisico para o quanto um unico
-servidor pode crescer, e ele ainda e um ponto unico de falha"*, voce entendeu o
-principio fundamental de System Design.
+**Para SRE**: a maioria dos sistemas nao e puramente CP ou AP. Eles sao AP por default e CP em pontos criticos. Saber identificar onde exigir CP e onde aceitar AP e o que separa um design maduro de um design ingenuo.
 
 ---
 
-## Conexao com o Livro
+## Numeros que Todo SRE Deve Saber
 
-| Topico desta fase | Referencia no livro |
+Esses numeros fundamentam qualquer estimativa de capacidade (back-of-envelope):
+
+| Operacao | Latencia |
 |---|---|
-| O que e System Design | Cap. 1 - System Design Trade-offs and Guidelines, p. 1 |
-| Os 7 conceitos fundamentais | Cap. 1 - System Design Concepts, p. 2 |
-| Por que System Design importa | Foreword, p. vii-viii |
+| L1 cache reference | ~1 ns |
+| L2 cache reference | ~4 ns |
+| Branch mispredict | ~5 ns |
+| Mutex lock/unlock | ~25 ns |
+| Main memory reference | ~100 ns |
+| SSD random read | ~16 us |
+| Read 1 MB sequentially from memory | ~250 us |
+| Round trip within same datacenter | ~500 us |
+| Read 1 MB sequentially from SSD | ~1 ms |
+| HDD seek | ~10 ms |
+| Read 1 MB sequentially from HDD | ~20 ms |
+| Send packet CA -> Netherlands -> CA | ~150 ms |
+
+**Por que isso importa**: se voce sabe que um round trip no datacenter custa ~500us e um HDD seek custa ~10ms, voce entende por que cache reduz latencia em 20x e por que SSD muda o jogo para workloads random-read-heavy. Essas ordens de grandeza guiam decisoes de arquitetura.
 
 ---
 
-**Proximo:** [Fase 1 - A Conversa](../fase-01-a-conversa/README.md) - Como sistemas falam entre si sem se perder
+## Back-of-Envelope Estimation
+
+Antes de desenhar qualquer sistema, estime:
+
+1. **QPS (queries per second)**: quantas requisicoes por segundo o sistema precisa aguentar?
+2. **Storage**: quanto dado o sistema acumula em 1 ano? 5 anos?
+3. **Bandwidth**: quantos MB/s de entrada e saida?
+4. **Memory**: quanto cache e necessario para atingir o SLA de latencia?
+
+### Exemplo: sistema de URL shortener
+
+- 100M URLs criadas/mes = ~40 URLs/segundo de escrita
+- Ratio read/write 100:1 = ~4000 reads/segundo
+- Cada URL: ~500 bytes = 100M * 500B = 50GB/mes de storage
+- Em 5 anos: 50GB * 60 = 3TB
+- Cache 20% dos hot URLs: 4000 * 86400 * 500B * 0.2 = ~35GB em cache
+
+Esses numeros te dizem: um unico servidor com SSD e Redis provavelmente aguenta. Nao precisa de sharding no dia 1. Isso e system design -- **evitar complexidade prematura**.
+
+---
+
+## Mapa Mental: Componentes de um Sistema em Producao
+
+```
+Request -> DNS -> CDN -> Load Balancer -> API Gateway -> Backend -> Database
+                                              |              |          |
+                                          Rate Limit    Cache Layer   Replicas
+                                          Auth/AuthZ    Queue/Stream  Shards
+                                          TLS Term.     Workers       Backups
+                                              |
+                                         Observability
+                                         (Metrics, Logs, Traces, Alerts)
+```
+
+Cada componente desse mapa sera aprofundado em uma fase do treinamento. O objetivo da Fase 0 e que voce consiga olhar esse mapa e saber **por que** cada peca existe e **qual problema** ela resolve.
+
+---
+
+## Labs
+
+| Lab | Arquivo | O que exercita |
+|---|---|---|
+| Monolito que quebra | `labs-golang/lab_00_monolito/main.go` | API simples em Go com SQLite, single worker -- sinta os limites |
+| Load test | `labs-golang/lab_00_load_test/main.go` | Bombardeie o monolito com 10, 50, 200 clientes e observe onde quebra |
+
+### O que observar nos labs:
+
+1. **Com 10 clientes**: tudo funciona, latencia baixa
+2. **Com 50 clientes**: latencia sobe, alguns timeouts comecam
+3. **Com 200 clientes**: falhas em cascata, throughput despenca
+
+O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, responda: o gargalo foi CPU, I/O, banco de dados, ou rede? Como voce sabe?
+
+---
+
+## Aprofundamento nos Livros
+
+### Onde encontrar os PDFs
+
+| Sigla | Livro | Caminho |
+|---|---|---|
+| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
+| SDF | System Design (Fundamentos) | `~/Documentos/livros/livros/system-design-e-arquitetura/fundamentos-basicos/system-design.pdf` |
+| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/sd-blueprint.pdf` |
+| CTI | Cracking GAAM Technical Interviews | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/cracking-gamam-technical-interviews.pdf` |
+| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
+| MEM | What Every Programmer Should Know About Memory | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/what-every-programmer-should-know-about-memory.pdf` |
+| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
+
+### Leituras para esta fase
+
+| Topico | Livro | Paginas | O que voce vai aprender |
+|---|---|---|---|
+| Golden rules de system design | SDF | completo | Regras de decisao rapida: read-heavy -> cache, write-heavy -> queue, ACID -> RDBMS |
+| Mapa mental de arquitetura completa | SDB | poster completo | Visao end-to-end de todos os componentes e como se conectam |
+| IaaS vs PaaS vs SaaS | BBG | p.6 | Modelo de responsabilidade em cada camada de cloud |
+| Back-of-envelope estimation | BBG | p.157 | Como estimar QPS, storage, bandwidth com numeros reais |
+| How to scale a website to millions of users | BBG | p.55-57 | Progressao completa: single server -> LB -> DB replication -> cache -> CDN -> sharding |
+| Como Big Tech avalia system design | CTI | introducao | Framework de avaliacao e o que entrevistadores procuram |
+| System Design on AWS - visao geral | SDA | introducao | Como os conceitos se mapeiam para servicos AWS reais |
+
+---
+
+## Checklist de Competencia
+
+Antes de avancar para a Fase 1, voce deve saber responder:
+
+- [ ] Qual a diferenca pratica entre consistencia forte e eventual? Quando cada uma e aceitavel?
+- [ ] Por que "comprar servidor maior" (scale up) tem limite e quando voce deve migrar para scale out?
+- [ ] O que sao os SLI, SLO e SLA do sistema que voce opera hoje? Estao definidos corretamente?
+- [ ] Dado um sistema com 10M usuarios e ratio read/write de 50:1, como voce estima QPS e storage?
+- [ ] Cite 3 decisoes de system design que impactam diretamente a operabilidade do sistema para SRE
+- [ ] O que e blast radius e como voce limita a propagacao de falhas na arquitetura?
+- [ ] No teorema CAP, por que a escolha real em producao e entre CP e AP, nao entre os tres?
+
+Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
+
+---
+
+**Proximo**: [Fase 1 - A Conversa](../fase-01-a-conversa/README.md) - Comunicacao entre servicos: sync, async, filas, streams e delivery semantics

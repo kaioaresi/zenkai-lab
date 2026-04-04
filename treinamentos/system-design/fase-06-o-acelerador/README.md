@@ -1,1078 +1,364 @@
 # Fase 6: O Acelerador
 
-> **Pergunta Gatilho:** Por que o YouTube consegue servir 500 horas de video por minuto
-> para bilhoes de usuarios, mas seu banco de dados ficaria de joelhos com 1% dessa carga?
+> A diferenca entre L1 cache e main memory e de 100x. A diferenca entre main memory e disco e de 100.000x.
+> Cache e a decisao de onde pagar o custo de latencia -- e toda decisao errada aparece no p99.
 
 ---
 
-## A Analogia Feynman: A Biblioteca
+## Por que isso importa para SRE/Platform
 
-Imagine que voce esta escrevendo um trabalho de faculdade:
+Cache e o componente que mais impacta latencia percebida e carga no backend. Quando funciona, voce reduz load no banco em 10-100x e entrega p99 abaixo de 10ms. Quando falha, voce tem:
 
-- **Sua mesa (L1 Cache):** Os 3-4 livros que voce esta usando AGORA. Acesso instantaneo, basta esticar a mao. Mas cabe pouca coisa.
-- **Estante do quarto (L2 Cache):** Mais livros, a 5 passos de distancia. Rapido, mas nao tanto quanto a mesa.
-- **Predio da biblioteca (L3 Cache):** Milhares de livros, a 10 minutos de caminhada. Bem mais lento.
-- **Emprestimo interbibliotecas (Banco de Dados):** O livro que voce precisa esta em OUTRA cidade. Dias de espera.
+- **Cache avalanche**: milhares de keys expiram ao mesmo tempo, backend recebe flood de requests e cai
+- **Cache penetration**: requests para keys que nunca existem bypassam o cache e martelam o banco
+- **Cache breakdown**: uma unica hot key expira e centenas de requests concorrentes vao ao banco simultaneamente
+- **Stale data em producao**: usuario ve preco antigo, saldo errado, config desatualizada
+- **Memory pressure**: cache mal dimensionado causa eviction excessiva, hit ratio despenca, latencia explode
 
-```
-VELOCIDADE DE ACESSO
-
-  Sua mesa (L1)          |████|                    ~1ns     (instantaneo)
-  Estante do quarto (L2) |████████|                ~10ns    (rapido)
-  Predio biblioteca (L3) |████████████████|         ~100ns   (ok)
-  Interbibliotecas (DB)  |████████████████████████████████████████| ~10ms (lento!)
-
-  A diferenca entre L1 e DB e de ~10.000.000x
-```
-
-**Feynman diria:** *"Voce nao vai ate a biblioteca buscar o dicionario toda vez que
-precisa de uma palavra. Voce deixa ele na mesa. Cache e isso: manter perto o que
-voce usa com frequencia."*
+Entender a hierarquia de memoria do hardware, as estrategias de cache, os modos de falha e as diferencas entre Redis e Memcached e o que separa o SRE que configura um ElastiCache do SRE que sabe por que aquela configuracao funciona.
 
 ---
 
-## Conceito Core: Caching - Politicas e Estrategias (30%)
+## Hierarquia de Memoria: Do Hardware ao Software
 
-### O que e Cache?
+Antes de pensar em Redis ou Memcached, entenda que cache e um conceito que existe em todas as camadas -- do transistor ao CDN. A hierarquia de memoria e a base fisica de toda decisao de caching.
 
-Cache e um armazenamento temporario de dados frequentemente acessados, posicionado
-mais perto de quem consome. O principio fundamental e a **localidade de referencia**:
+### A Piramide de Latencia
 
-- **Localidade temporal:** Se voce acessou um dado agora, provavelmente vai acessar de novo em breve.
-- **Localidade espacial:** Se voce acessou um dado, provavelmente vai acessar dados proximos a ele.
-
-### Terminologia Essencial
-
-```
-  REQUEST                    CACHE
-    |                    +----------+
-    |--- busca dado ---->| Tem o    |--- SIM ---> CACHE HIT  (rapido!)
-    |                    | dado?    |
-    |                    +----------+
-    |                         |
-    |                        NAO
-    |                         |
-    |                         v
-    |                    CACHE MISS (vai buscar no DB, lento)
-    |                         |
-    |                         v
-    |                  Armazena no cache para a proxima vez
-```
-
-- **Cache Hit:** O dado estava no cache. Rapido!
-- **Cache Miss:** O dado NAO estava no cache. Precisa buscar na origem (lento).
-- **Hit Ratio:** Porcentagem de requests que resultam em hit.
-
-```
-                    Hits
-  Hit Ratio = ─────────────── x 100
-              Hits + Misses
-
-  Hit Ratio de 95% = a cada 100 requests, 95 sao servidas pelo cache
-                     e so 5 precisam ir ao banco de dados
-```
-
-### Por que Cache Funciona? Amdahl + Pareto
-
-**Lei de Amdahl aplicada a cache:**
-
-Se 90% das suas requests podem ser cacheadas e o cache e 100x mais rapido que o DB:
-
-```
-  Sem cache:   100 requests x 100ms (DB) = 10.000ms total
-  Com cache:   90 requests x 1ms (cache) + 10 requests x 100ms (DB)
-             = 90ms + 1.000ms = 1.090ms total
-
-  Speedup = 10.000 / 1.090 = ~9.2x mais rapido!
-```
-
-**Distribuicao de Pareto (Regra 80/20):**
-
-Na maioria dos sistemas, 20% dos dados geram 80% dos acessos. Isso significa que
-voce precisa cachear apenas 20% dos dados para atender 80% das requests!
-
-```
-  DISTRIBUICAO DE ACESSOS (tipica)
-
-  Acessos
-  |
-  |█
-  |██
-  |████
-  |███████
-  |█████████████
-  |████████████████████████
-  |████████████████████████████████████████████████
-  +────────────────────────────────────────────────> Dados
-   20% dos dados              80% dos dados
-   (80% dos acessos)          (20% dos acessos)
-   CACHEAR ESTES!             Deixa no DB
-```
-
----
-
-### Politicas de Evicao (Eviction Policies)
-
-O cache tem espaco limitado. Quando esta cheio e precisa guardar algo novo,
-quem sai? A politica de evicao decide isso.
-
-#### Tabela Comparativa
-
-| Politica | Logica | Pros | Contras | Quando usar |
+| Camada | Latencia | Tamanho tipico | Custo/GB | Volatilidade |
 |---|---|---|---|---|
-| **Belady's** | Remove o item que sera usado mais tarde no futuro | Otimo teorico | Impossivel (requer previsao do futuro) | Benchmark teorico |
-| **FIFO** | Remove o mais antigo (fila) | Simples, O(1) | Ignora frequencia de uso | Dados com validade temporal |
-| **LIFO** | Remove o mais recente (pilha) | Simples, O(1) | Contra-intuitivo | Raramente usado |
-| **LRU** | Remove o menos recentemente usado | Bom para localidade temporal | Overhead de ordenacao | Uso geral (mais popular) |
-| **MRU** | Remove o mais recentemente usado | Bom para scans sequenciais | Contra-intuitivo | Acesso ciclico |
-| **LFU** | Remove o menos frequentemente usado | Mantém itens populares | Poluicao por itens antigos | Padroes de acesso estaveis |
-| **LFRU** | Combina LRU + LFU | Equilibra recencia e frequencia | Mais complexo | Padroes mistos |
-| **Allowlist** | So cacheia itens de uma lista pre-definida | Controle total | Rigido, nao adaptativo | Dados criticos conhecidos |
+| L1 Cache (CPU) | ~1 ns | 32-64 KB por core | $$$$$ | Volatil |
+| L2 Cache (CPU) | ~4 ns | 256 KB - 1 MB por core | $$$$ | Volatil |
+| L3 Cache (CPU) | ~10-40 ns | 8-64 MB compartilhado | $$$ | Volatil |
+| DRAM (Main Memory) | ~100 ns | 16-512 GB | $$ | Volatil |
+| SSD (NVMe) | ~16 us | 1-30 TB | $ | Persistente |
+| HDD | ~10 ms | 1-20 TB | ¢ | Persistente |
 
-#### Como cada politica funciona:
+A diferenca entre L1 e HDD e de ~10.000.000x. Cada nivel da piramide troca capacidade por velocidade. Essa e a lei fundamental: **quanto mais perto do processador, mais rapido e mais caro**.
 
-```
-FIFO (First In, First Out) - Fila de supermercado
-+---+---+---+---+
-| A | B | C | D |  <-- Cache cheio (capacidade 4)
-+---+---+---+---+
-  ^                    Entra E, sai A (o mais antigo)
-  sai
-+---+---+---+---+
-| B | C | D | E |
-+---+---+---+---+
+**Para SRE**: quando voce dimensiona cache, esta decidindo em qual nivel da piramide colocar seus dados quentes. Redis (DRAM, ~100ns local + network overhead) vs disco (SSD ~16us, HDD ~10ms). Saber essas ordens de grandeza evita decisoes como "vamos cachear em disco para ter mais espaco" quando o problema e latencia.
 
+### SRAM vs DRAM
 
-LRU (Least Recently Used) - "Quem nao e visto, nao e lembrado"
-+---+---+---+---+
-| D | A | C | B |  <-- Ordenado por ultimo uso (D = mais antigo)
-+---+---+---+---+
-  ^
-  sai                  Acessa A -> A vai pro final
-+---+---+---+---+
-| D | C | B | A |
-+---+---+---+---+
-  ^
-  sai                  Entra E, sai D (menos recentemente usado)
-+---+---+---+---+
-| C | B | A | E |
-+---+---+---+---+
+CPU caches (L1/L2/L3) usam **SRAM** (Static RAM): 6 transistores por bit, sem refresh, extremamente rapida. Main memory usa **DRAM** (Dynamic RAM): 1 transistor + 1 capacitor por bit, precisa de refresh periodico, mais lenta mas muito mais densa.
 
+Essa diferenca arquitetural explica por que L1 tem 64KB e DRAM tem 512GB. Nao e decisao de design -- e limitacao fisica.
 
-LFU (Least Frequently Used) - "Quem aparece menos, sai"
-+-------+-------+-------+-------+
-| A (5) | B (3) | C (1) | D (7) |  <-- Numero = vezes acessado
-+-------+-------+-------+-------+
-           ^
-           C sai (menor frequencia)
+**Para SRE**: o paper "What Every Programmer Should Know About Memory" (Drepper, 2007) detalha a arquitetura Northbridge/Southbridge, como DRAM refresh impacta latencia, e por que memoria e o gargalo de sistemas modernos. Leitura obrigatoria para quem dimensiona infraestrutura.
 
-Entra E, sai C (1 acesso, o menos frequente)
-+-------+-------+-------+-------+
-| A (5) | B (3) | E (1) | D (7) |
-+-------+-------+-------+-------+
-```
+### Cache Lines e Localidade
+
+CPUs nao leem bytes individuais da memoria. Leem **cache lines** de 64 bytes. Quando voce acessa o byte 0 de uma struct, os bytes 1-63 ja estao no cache.
+
+Dois principios regem a eficiencia:
+
+- **Localidade temporal**: dado acessado agora sera acessado novamente em breve
+- **Localidade espacial**: dados proximos na memoria serao acessados em sequencia
+
+**Para SRE**: esses mesmos principios se aplicam a cache de aplicacao. Hot keys (localidade temporal) e range queries (localidade espacial) sao os patterns que mais se beneficiam de cache. Se seu workload e random access uniforme sem hot keys, cache ajuda pouco -- hit ratio sera baixo independente do tamanho.
 
 ---
 
-### Invalidacao de Cache
+## SSD vs HDD: Decisao de Storage
 
-O cache tem dados "velhos" (stale). Como garantir que ele esteja atualizado?
+| Caracteristica | HDD | SSD (NVMe) |
+|---|---|---|
+| Random read | ~10 ms (seek mecanico) | ~16 us (sem partes moveis) |
+| Sequential read | ~100-200 MB/s | ~3-7 GB/s |
+| Random write | ~10 ms | ~16 us |
+| IOPS (random 4K) | ~100-200 | ~500.000-1.000.000 |
+| Durabilidade | Partes moveis, sensivel a vibracao | Limitado por write cycles (TBW) |
+| Custo/TB | ~$20 | ~$80-150 |
 
-```
-O DILEMA DA INVALIDACAO
+**Para SRE**: HDD ainda faz sentido para storage sequencial de alto volume (logs, backups, cold data). Para qualquer workload com random I/O (banco de dados, cache overflow, swap), SSD e obrigatorio. A diferenca de 625x em IOPS random nao e otimizavel -- e fisica.
 
-  "There are only two hard things in Computer Science:
-   cache invalidation and naming things."
-                                        -- Phil Karlton
-```
+### Quando SSD muda o jogo
 
-#### Estrategias de Invalidacao
+- **Database storage**: query random access em HDD e death by a thousand seeks
+- **WAL/journal**: write-ahead log precisa de fsync rapido
+- **Swap**: se o sistema precisar swappar, SSD reduz o impacto de OOM-adjacent de minutos para milliseconds
+- **Temp storage**: sort/merge operations em disco beneficiam enormemente de SSD
 
-| Estrategia | Como funciona | Consistencia | Complexidade |
+---
+
+## Estrategias de Cache
+
+### Cache-Aside (Lazy Loading)
+
+A aplicacao gerencia o cache diretamente. No read, verifica o cache primeiro. No miss, busca no banco e popula o cache.
+
+- **Fluxo read**: app -> cache -> hit? retorna. miss? -> banco -> popula cache -> retorna
+- **Fluxo write**: app -> banco. Cache nao e atualizado (depende de TTL ou invalidacao explicita)
+- **Vantagem**: so cacheia dados realmente acessados, falha do cache nao derruba o sistema (fallback para banco)
+- **Risco**: dados stale entre escrita no banco e expiracao do TTL. Primeiro acesso sempre lento (cold start)
+
+**Para SRE**: cache-aside e o default seguro. Se Redis cair, a aplicacao continua funcionando (mais lento, mas funciona). Monitore hit ratio -- abaixo de 80% indica que o working set nao cabe no cache ou o TTL esta muito curto.
+
+### Read-Through
+
+O cache e responsavel por buscar no banco quando ha miss. A aplicacao so fala com o cache, nunca diretamente com o banco.
+
+- **Vantagem**: logica de cache centralizada, aplicacao simplificada
+- **Risco**: acoplamento forte com o cache provider. Se o cache cair, nao ha fallback
+
+### Write-Through
+
+Escrita vai para o cache E para o banco simultaneamente. So confirma quando ambos confirmam.
+
+- **Vantagem**: cache sempre consistente com o banco
+- **Risco**: latencia de escrita dobra (2x write). Cache pode acumular dados que nunca serao lidos (poluicao)
+
+**Para SRE**: write-through combinado com cache-aside e um pattern comum. Write-through garante consistencia, cache-aside garante que reads sejam rapidos. O custo e latencia de escrita.
+
+### Write-Behind (Write-Back)
+
+Escrita vai so para o cache. O cache descarrega para o banco periodicamente em batch.
+
+- **Vantagem**: escrita ultra-rapida, batch reduz carga no banco
+- **Risco critico**: se o cache cair antes do flush, dados sao **perdidos**. Isso nao e aceitavel para dados financeiros ou transacionais
+
+**Para SRE**: write-behind e adequado para metricas, contadores, analytics -- dados onde perda pontual e toleravel. Para dados criticos, nunca use write-behind sem replicacao do cache e WAL.
+
+### Tabela de Trade-offs das Estrategias
+
+| Estrategia | Latencia Read | Latencia Write | Consistencia | Tolerancia a falha do cache |
+|---|---|---|---|---|
+| Cache-Aside | Miss inicial lento | N/A (escreve direto no DB) | Eventual (TTL) | Alta (fallback para DB) |
+| Read-Through | Miss inicial lento | N/A | Eventual | Baixa (sem fallback) |
+| Write-Through | Rapida (hit) | Lenta (2x write) | Forte | Media |
+| Write-Behind | Rapida (hit) | Ultra-rapida | Fraca | Critica (perda de dados) |
+
+---
+
+## Invalidacao de Cache
+
+> "There are only two hard things in Computer Science: cache invalidation and naming things." -- Phil Karlton
+
+Invalidacao e o processo de garantir que dados no cache reflitam o estado real do banco.
+
+### Estrategias de Invalidacao
+
+| Estrategia | Mecanismo | Consistencia | Complexidade |
 |---|---|---|---|
-| **Active (Push)** | A origem notifica o cache quando o dado muda | Alta | Alta |
-| **On Modification** | Ao escrever, invalida/atualiza o cache | Alta | Media |
-| **On Read** | Ao ler, verifica se o dado ainda e valido | Media | Media |
-| **TTL (Time-To-Live)** | Dado expira apos X segundos | Eventual | Baixa |
+| **TTL (Time-To-Live)** | Dado expira apos N segundos | Eventual (janela de stale = TTL) | Baixa |
+| **On Modification** | Ao escrever no banco, deleta/atualiza cache | Alta | Media |
+| **Active Push** | Banco notifica cache via evento/CDC | Alta | Alta |
+| **Versioning** | Key inclui versao; nova versao = nova key | Alta | Media |
 
-```
-ACTIVE (Push)
-+--------+  1. Atualiza  +--------+  2. Notifica  +--------+
-| App    |-------------->|   DB   |--------------->| Cache  |
-+--------+               +--------+                +--------+
-                                                    Invalida!
+**Para SRE**: TTL e o mecanismo mais simples e mais usado. O risco e o window of staleness. Para dados criticos (preco, saldo, permissao), TTL curto (segundos) ou invalidacao ativa. Para dados tolerantes (perfil, avatar, config nao-critica), TTL longo (minutos/horas).
 
+### Delete vs Update no cache
 
-TTL (Time-To-Live)
-+--------+                +--------+
-| Cache  |  dado_x: 42   | Timer  |
-|        |  TTL: 60s      |  57... |
-|        |                |  58... |
-|        |                |  59... |
-|        |  EXPIROU!      |  60!   |  -> Remove dado_x
-+--------+                +--------+
-```
+Ao invalidar, prefira **delete** ao inves de **update**. Delete e idempotente -- se falhar, o proximo read faz miss e busca o dado fresco. Update pode falhar parcialmente e deixar dado corrompido.
 
 ---
 
-### Estrategias de Cache (Caching Strategies)
+## Ataques ao Cache (Cache Attacks)
 
-#### Estrategias para Leitura Intensiva
+### Cache Penetration
 
-**1. Cache-Aside (Lazy Loading)**
+Requests para keys que **nunca existem** no banco. O cache sempre da miss, e toda request vai ao banco.
 
-A aplicacao gerencia o cache diretamente. E a estrategia MAIS comum.
+- **Causa**: IDs invalidos, ataques maliciosos, bugs no cliente
+- **Impacto**: cache se torna inutil, banco recebe 100% da carga
+- **Mitigacao**: cache de resultado negativo (key -> null com TTL curto), Bloom filter na frente do cache para rejeitar keys que certamente nao existem
 
-```
-                    CACHE-ASIDE (Lazy Loading)
+**Para SRE**: se voce ve hit ratio caindo sem mudanca no workload, investigue se ha um padrao de keys inexistentes. Bloom filter com 1% de false positive rate e ~10 bits por elemento -- para 1M keys, ~1.2MB de memoria.
 
-  CACHE HIT:
-  +------+  1. GET key  +---------+
-  | App  |------------>|  Cache  |--- HIT! ---> Retorna dado
-  +------+             +---------+
+### Cache Avalanche
 
-  CACHE MISS:
-  +------+  1. GET key  +---------+
-  | App  |------------>|  Cache  |--- MISS!
-  +------+             +---------+
-     |                                |
-     | 2. GET from DB                 |
-     v                                |
-  +------+                            |
-  |  DB  |--- 3. Retorna dado ------->|
-  +------+                            |
-     |                                v
-     |              4. SET no cache +---------+
-     +----------------------------->|  Cache  |
-                                    +---------+
-     5. Retorna dado para o cliente
-```
+Grande numero de keys expiram **ao mesmo tempo**, causando flood simultaneo no banco.
 
-- **Pros:** So cacheia o que e realmente acessado, falha do cache nao derruba o sistema
-- **Contras:** Primeiro acesso sempre lento (cold start), dados podem ficar stale
+- **Causa**: todas as keys com mesmo TTL, populadas no mesmo momento (warmup, deploy)
+- **Impacto**: banco recebe spike de load, pode cair, causando cascading failure
+- **Mitigacao**: TTL com jitter randomico (TTL base + random(0, delta)), warming gradual apos deploy
 
-**2. Read-Through**
+**Para SRE**: se voce faz cache warmup no deploy, escalone as expiracoes. `TTL = base_ttl + random(0, base_ttl * 0.1)` distribui expiracoes ao longo de 10% do TTL, eliminando o spike.
 
-O cache e responsavel por buscar no DB quando ha miss. A aplicacao so fala com o cache.
+### Cache Breakdown
 
-```
-                    READ-THROUGH
+Uma **unica hot key** expira, e centenas de requests concorrentes vao ao banco simultaneamente para reconstruir o cache.
 
-  +------+  1. GET key  +---------+  2. Miss?  +------+
-  | App  |------------>|  Cache  |----------->|  DB  |
-  +------+             |         |<-----------|      |
-     ^                 |  3. Armazena         +------+
-     |                 |  e retorna  |
-     +---- 4. Dado ----|            |
-                       +---------+
-```
+- **Causa**: key com altissimo QPS expira (homepage, trending item, config global)
+- **Impacto**: thundering herd no banco para reconstruir uma unica key
+- **Mitigacao**: mutex/lock na reconstrucao (so um request reconstroi, outros esperam), "never expire" para hot keys com refresh em background
 
-- **Pros:** Logica centralizada no cache, app simplificada
-- **Contras:** Acoplamento com o cache provider, primeiro acesso lento
-
-**3. Refresh-Ahead**
-
-O cache recarrega dados ANTES de expirarem, baseado em previsao de uso.
-
-```
-                    REFRESH-AHEAD
-
-  +------+             +---------+              +------+
-  | App  |------------>|  Cache  |              |  DB  |
-  +------+             |         |              +------+
-                       | TTL: 60s|
-                       | Refresh |
-                       | factor: |
-                       |  0.8    |
-                       +---------+
-                            |
-                     Quando TTL chega em 80% (48s):
-                            |
-                            v
-                     Recarrega do DB em background
-                     (sem o cliente esperar!)
-```
-
-- **Pros:** Latencia consistentemente baixa, sem cold misses para dados populares
-- **Contras:** Complexo, pode recarregar dados que ninguem vai usar
-
-#### Estrategias para Escrita Intensiva
-
-**4. Write-Through**
-
-Escreve no cache E no DB ao mesmo tempo. Garante consistencia.
-
-```
-                    WRITE-THROUGH
-
-  +------+  1. WRITE   +---------+  2. WRITE   +------+
-  | App  |------------>|  Cache  |------------>|  DB  |
-  +------+             +---------+             +------+
-     ^                      |                      |
-     |                      |                      |
-     +--- 3. Confirmacao ---+--- so confirma ------+
-          (quando ambos confirmam)
-```
-
-- **Pros:** Cache sempre consistente com DB, sem dados stale
-- **Contras:** Latencia de escrita maior (escreve 2x), cache pode ter dados nunca lidos
-
-**5. Write-Around**
-
-Escreve DIRETO no DB, ignorando o cache. Evita poluir o cache com dados pouco lidos.
-
-```
-                    WRITE-AROUND
-
-  +------+  1. WRITE              +------+
-  | App  |---------------------->|  DB  |
-  +------+                       +------+
-     |
-     |  (Cache so e preenchido via leitura - Cache-Aside)
-     |
-     v
-  +---------+
-  |  Cache  |  <-- Nao sabe da escrita!
-  +---------+      Dado pode ficar stale ate expirar (TTL)
-```
-
-- **Pros:** Cache nao e poluido com dados write-only
-- **Contras:** Cache miss garantido na primeira leitura apos escrita
-
-**6. Write-Back (Write-Behind)**
-
-Escreve so no cache. O cache "descarrega" para o DB depois, em batch.
-
-```
-                    WRITE-BACK
-
-  +------+  1. WRITE   +---------+
-  | App  |------------>|  Cache  |  <-- Escrita confirmada instantaneamente!
-  +------+             +---------+
-                            |
-                      (acumula escritas)
-                            |
-                     2. Periodicamente (batch)
-                            |
-                            v
-                       +------+
-                       |  DB  |  <-- Escritas em lote, mais eficiente
-                       +------+
-```
-
-- **Pros:** Escrita ultra-rapida, batch reduz carga no DB
-- **Contras:** Risco de perda de dados se o cache cair antes do flush!
-
-#### Tabela Resumo das Estrategias
-
-| Estrategia | Tipo | Latencia Leitura | Latencia Escrita | Consistencia | Risco |
-|---|---|---|---|---|---|
-| Cache-Aside | Leitura | Miss inicial lento | N/A | Eventual (TTL) | Dados stale |
-| Read-Through | Leitura | Miss inicial lento | N/A | Eventual | Acoplamento |
-| Refresh-Ahead | Leitura | Consistente baixa | N/A | Boa | Recargas inuteis |
-| Write-Through | Escrita | Rapida (cache hit) | Lenta (2x write) | Forte | Poluicao de cache |
-| Write-Around | Escrita | Miss apos escrita | Normal (1x DB) | Eventual | Dados stale |
-| Write-Back | Escrita | Rapida (cache hit) | Ultra-rapida | Fraca | Perda de dados |
+**Para SRE**: monitore as top-N keys por QPS. Se uma key concentra >5% do trafego total, ela e candidata a breakdown. Refresh-ahead ou TTL infinito com invalidacao ativa sao as solucoes.
 
 ---
 
-### Cache Deployment: Onde Colocar o Cache?
+## Politicas de Evicao
 
-| Tipo | Onde vive | Latencia | Compartilhamento | Capacidade | Exemplo |
-|---|---|---|---|---|---|
-| **In-Process** | Dentro da aplicacao (memoria) | ~ns | Nenhum (so aquele processo) | Limitada (heap) | HashMap, Guava Cache |
-| **Interprocess** | Mesmo servidor, processo separado | ~us | Entre processos no mesmo host | Media | Memcached local |
-| **Remote** | Servidor(es) dedicado(s) | ~ms | Entre todas as instancias | Grande | ElastiCache (Redis) |
+Quando o cache esta cheio, quem sai?
 
-```
-IN-PROCESS                INTERPROCESS              REMOTE
-
-+------------------+     +------------------+      +--------+    +--------+
-| App Instance 1   |     | Server           |      | App 1  |    | App 2  |
-| +------+         |     | +------+ +-----+ |      +---+----+    +---+----+
-| | Cache |        |     | | App  | |Cache| |          |              |
-| +------+         |     | +------+ +-----+ |          v              v
-+------------------+     +------------------+      +------------------+
-                                                   | Redis Cluster    |
-+------------------+                               | (ElastiCache)    |
-| App Instance 2   |     Processos compartilham    +------------------+
-| +------+         |     o cache via IPC
-| | Cache |        |                               Todas as instancias
-| +------+         |                               compartilham o cache
-+------------------+
-
-Caches isolados!
-(dados duplicados)
-```
-
----
-
-### Mecanismos de Cache na Pratica
-
-Caching nao e uma coisa so. Existe cache em MULTIPLAS camadas:
-
-```
-+----------+    +---------+    +----------+    +---------+    +----------+
-| Cliente  |--->|   CDN   |--->|Web Server|--->|   App   |--->|    DB    |
-| (Browser)|    |(CloudFr)|    | (Nginx)  |    | (Redis) |    |(RDS/Dyn) |
-+----------+    +---------+    +----------+    +---------+    +----------+
-  Cache L1       Cache L2       Cache L3       Cache L4        Cache L5
-  (browser       (edge          (proxy         (app cache)     (query cache)
-   cache)         cache)         cache)
-```
-
-| Camada | O que cacheia | TTL tipico | Tecnologia AWS |
+| Politica | Logica | Complexidade | Quando usar |
 |---|---|---|---|
-| **Client-side** | HTML, CSS, JS, imagens | Horas/Dias | Cache-Control headers |
-| **CDN** | Assets estaticos, APIs | Minutos/Horas | CloudFront |
-| **Web Server** | Respostas HTTP | Segundos/Minutos | Nginx proxy_cache |
-| **Application** | Objetos, sessoes, resultados | Segundos/Minutos | ElastiCache (Redis/Memcached) |
-| **Database - Query** | Resultados de queries SQL | Segundos | MySQL Query Cache (deprecado) |
-| **Database - Object** | Objetos serializados (User, Product) | Minutos | ElastiCache + serializacao |
+| **LRU** | Remove o menos recentemente usado | O(1) com hashmap + doubly linked list | Uso geral -- default seguro |
+| **LFU** | Remove o menos frequentemente usado | O(log n) ou O(1) com bucket | Workloads com hot keys estaveis |
+| **FIFO** | Remove o mais antigo | O(1) | Dados com validade temporal |
+| **Random** | Remove item aleatorio | O(1) | Quando nenhuma heuristica e claramente melhor |
+| **TTL-based** | Remove expirados primeiro | O(1) amortizado | Dados com validade natural |
 
-**Cache de Query vs Cache de Objeto:**
-
-```
-QUERY-LEVEL CACHE:
-  Chave: hash("SELECT * FROM users WHERE id = 42")
-  Valor: {id: 42, name: "Ana", ...}
-  Problema: Qualquer INSERT/UPDATE invalida o cache!
-
-OBJECT-LEVEL CACHE (melhor!):
-  Chave: "user:42"
-  Valor: User(id=42, name="Ana", ...)
-  Vantagem: Invalida apenas o objeto alterado!
-```
+**Para SRE**: Redis usa approximated LRU por default (amostra N keys, remove a menos recente). Desde Redis 4.0, LFU tambem esta disponivel (`maxmemory-policy allkeys-lfu`). Para workloads com power-law distribution (poucos hot items), LFU performa melhor que LRU.
 
 ---
 
-## Lab 6: Construindo uma Camada de Cache do Zero (70%)
-
-**Objetivo:** Implementar cache na pratica com Python puro, sem frameworks.
-Voce vai sentir na pele a diferenca entre cache hit e cache miss.
-
-### Opcao Go
-
-Arquivo equivalente:
-- `../labs-golang/lab_06_cache.go`
-
-```bash
-cd treinamentos/system-design/labs-golang
-go run lab_06_cache.go
-```
-
-### Passo 1: O "Banco de Dados Lento" (simulado)
-
-```python
-# arquivo: labs/lab_06_cache.py
-"""
-LAB 6: Camada de Cache Completa
-=================================
-Implementa LRU Cache, Cache-Aside e Write-Through do zero.
-Mede performance com e sem cache.
-"""
-
-import time
-import random
-from collections import OrderedDict
-from functools import wraps
-
-
-# ============================================================
-# PARTE 1: O "Banco de Dados" Lento
-# ============================================================
-
-class SlowDatabase:
-    """
-    Simula um banco de dados lento.
-    Cada consulta demora entre 100ms e 300ms (como um DB real sob carga).
-    """
-
-    def __init__(self):
-        # "Tabela" de usuarios
-        self.data = {}
-        self.read_count = 0
-        self.write_count = 0
-
-        # Popula com dados iniciais
-        for i in range(1, 101):
-            self.data[f"user:{i}"] = {
-                "id": i,
-                "nome": f"Usuario_{i}",
-                "email": f"user{i}@example.com",
-                "score": random.randint(0, 1000)
-            }
-
-    def get(self, key: str) -> dict | None:
-        """Busca no 'banco' - LENTO!"""
-        time.sleep(random.uniform(0.1, 0.3))  # Simula latencia do DB
-        self.read_count += 1
-        return self.data.get(key)
-
-    def set(self, key: str, value: dict) -> None:
-        """Escreve no 'banco' - LENTO!"""
-        time.sleep(random.uniform(0.1, 0.3))  # Simula latencia do DB
-        self.write_count += 1
-        self.data[key] = value
-
-    def stats(self) -> dict:
-        return {
-            "total_reads": self.read_count,
-            "total_writes": self.write_count
-        }
-
-
-# ============================================================
-# PARTE 2: LRU Cache com OrderedDict
-# ============================================================
-
-class LRUCache:
-    """
-    Cache LRU (Least Recently Used) implementado com OrderedDict.
-
-    OrderedDict mantem a ordem de insercao E permite mover itens
-    para o final (move_to_end). Perfeito para LRU!
-
-    Estrutura interna:
-      OrderedDict: {key1: val1, key2: val2, ..., keyN: valN}
-                    ^                              ^
-                    Menos recente                  Mais recente
-                    (proximo a ser removido)
-    """
-
-    def __init__(self, capacity: int = 100, default_ttl: float = 60.0):
-        self.capacity = capacity
-        self.default_ttl = default_ttl
-        self.cache = OrderedDict()  # {key: (value, expire_time)}
-        self.hits = 0
-        self.misses = 0
-
-    def get(self, key: str):
-        """
-        Busca no cache.
-        - Se existe e nao expirou: CACHE HIT (move para o final)
-        - Se nao existe ou expirou: CACHE MISS
-        """
-        if key in self.cache:
-            value, expire_time = self.cache[key]
-
-            # Verifica TTL
-            if time.time() < expire_time:
-                self.hits += 1
-                # Move para o final (mais recentemente usado)
-                self.cache.move_to_end(key)
-                return value
-            else:
-                # TTL expirou - remove
-                del self.cache[key]
-
-        self.misses += 1
-        return None
-
-    def set(self, key: str, value, ttl: float = None):
-        """
-        Armazena no cache.
-        - Se cache cheio: remove o menos recentemente usado (primeiro item)
-        - Configura TTL para expiracao
-        """
-        if ttl is None:
-            ttl = self.default_ttl
-
-        expire_time = time.time() + ttl
-
-        if key in self.cache:
-            # Atualiza e move para o final
-            self.cache.move_to_end(key)
-        elif len(self.cache) >= self.capacity:
-            # Cache cheio! Remove o LRU (primeiro item)
-            evicted_key, _ = self.cache.popitem(last=False)
-            print(f"  [EVICT] Removido do cache: {evicted_key}")
-
-        self.cache[key] = (value, expire_time)
-
-    def delete(self, key: str) -> bool:
-        """Remove um item do cache (invalidacao)."""
-        if key in self.cache:
-            del self.cache[key]
-            return True
-        return False
-
-    def clear(self):
-        """Limpa todo o cache."""
-        self.cache.clear()
-        self.hits = 0
-        self.misses = 0
-
-    def stats(self) -> dict:
-        total = self.hits + self.misses
-        hit_ratio = (self.hits / total * 100) if total > 0 else 0
-        return {
-            "size": len(self.cache),
-            "capacity": self.capacity,
-            "hits": self.hits,
-            "misses": self.misses,
-            "hit_ratio": f"{hit_ratio:.1f}%"
-        }
-
-
-# ============================================================
-# PARTE 3: Cache-Aside Pattern (Lazy Loading)
-# ============================================================
-
-class CacheAsideService:
-    """
-    Implementa o padrao Cache-Aside:
-    1. App tenta ler do cache
-    2. Se HIT: retorna do cache
-    3. Se MISS: busca do DB, armazena no cache, retorna
-    """
-
-    def __init__(self, db: SlowDatabase, cache: LRUCache):
-        self.db = db
-        self.cache = cache
-
-    def get_user(self, user_id: int) -> dict | None:
-        key = f"user:{user_id}"
-
-        # Passo 1: Tenta o cache
-        cached = self.cache.get(key)
-        if cached is not None:
-            return cached  # CACHE HIT!
-
-        # Passo 2: Cache miss - busca no DB (LENTO)
-        data = self.db.get(key)
-        if data is not None:
-            # Passo 3: Armazena no cache para proxima vez
-            self.cache.set(key, data)
-
-        return data
-
-
-# ============================================================
-# PARTE 4: Write-Through Pattern
-# ============================================================
-
-class WriteThroughService:
-    """
-    Implementa o padrao Write-Through:
-    1. Escreve no cache
-    2. Escreve no DB
-    3. So confirma quando AMBOS confirmam
-    """
-
-    def __init__(self, db: SlowDatabase, cache: LRUCache):
-        self.db = db
-        self.cache = cache
-
-    def get_user(self, user_id: int) -> dict | None:
-        """Leitura: mesmo que cache-aside."""
-        key = f"user:{user_id}"
-
-        cached = self.cache.get(key)
-        if cached is not None:
-            return cached
-
-        data = self.db.get(key)
-        if data is not None:
-            self.cache.set(key, data)
-
-        return data
-
-    def update_user(self, user_id: int, updates: dict) -> dict:
-        """
-        Escrita Write-Through:
-        1. Atualiza no cache
-        2. Atualiza no DB
-        Garante consistencia (cache sempre atualizado)
-        """
-        key = f"user:{user_id}"
-
-        # Busca dado atual
-        current = self.db.data.get(key, {})
-        current.update(updates)
-
-        # Escreve em AMBOS
-        self.cache.set(key, current)   # Cache (rapido)
-        self.db.set(key, current)      # DB (lento, mas necessario)
-
-        return current
-
-
-# ============================================================
-# PARTE 5: Benchmark - A Hora da Verdade
-# ============================================================
-
-def benchmark_sem_cache(db: SlowDatabase, num_requests: int, user_ids: list):
-    """Testa acesso direto ao DB (sem cache)."""
-    print("\n" + "=" * 60)
-    print("  BENCHMARK: SEM CACHE (direto no DB)")
-    print("=" * 60)
-
-    latencias = []
-    inicio = time.time()
-
-    for i in range(num_requests):
-        user_id = random.choice(user_ids)
-        t0 = time.time()
-        db.get(f"user:{user_id}")
-        latencias.append(time.time() - t0)
-
-    duracao = time.time() - inicio
-    latencias.sort()
-
-    print(f"  Requests:     {num_requests}")
-    print(f"  Duracao:      {duracao:.2f}s")
-    print(f"  Throughput:   {num_requests / duracao:.1f} req/s")
-    print(f"  Latencia avg: {sum(latencias) / len(latencias) * 1000:.1f}ms")
-    print(f"  Latencia p50: {latencias[len(latencias) // 2] * 1000:.1f}ms")
-    print(f"  Latencia p99: {latencias[int(len(latencias) * 0.99)] * 1000:.1f}ms")
-    print(f"  DB reads:     {num_requests}")
-    print("=" * 60)
-
-    return duracao
-
-
-def benchmark_com_cache(service: CacheAsideService, num_requests: int, user_ids: list):
-    """Testa acesso com cache-aside."""
-    print("\n" + "=" * 60)
-    print("  BENCHMARK: COM CACHE (Cache-Aside + LRU)")
-    print("=" * 60)
-
-    latencias = []
-    hits_por_bloco = []
-    bloco_size = num_requests // 10
-    inicio = time.time()
-
-    for i in range(num_requests):
-        user_id = random.choice(user_ids)
-        t0 = time.time()
-        service.get_user(user_id)
-        latencias.append(time.time() - t0)
-
-        # Rastreia hit ratio por bloco de requests
-        if (i + 1) % bloco_size == 0:
-            stats = service.cache.stats()
-            hits_por_bloco.append(stats["hit_ratio"])
-
-    duracao = time.time() - inicio
-    latencias.sort()
-    stats = service.cache.stats()
-
-    print(f"  Requests:     {num_requests}")
-    print(f"  Duracao:      {duracao:.2f}s")
-    print(f"  Throughput:   {num_requests / duracao:.1f} req/s")
-    print(f"  Latencia avg: {sum(latencias) / len(latencias) * 1000:.1f}ms")
-    print(f"  Latencia p50: {latencias[len(latencias) // 2] * 1000:.1f}ms")
-    print(f"  Latencia p99: {latencias[int(len(latencias) * 0.99)] * 1000:.1f}ms")
-    print(f"  Cache hits:   {stats['hits']}")
-    print(f"  Cache misses: {stats['misses']}")
-    print(f"  Hit ratio:    {stats['hit_ratio']}")
-    print(f"  DB reads:     {service.db.read_count}")
-    print("=" * 60)
-
-    # Mostra evolucao do hit ratio
-    print("\n  Evolucao do Hit Ratio ao longo do tempo:")
-    print("  " + "-" * 45)
-    for idx, ratio in enumerate(hits_por_bloco, 1):
-        bloco_num = idx * bloco_size
-        bar_len = int(float(ratio.replace("%", "")) / 2)
-        bar = "█" * bar_len
-        print(f"  Req {bloco_num:>5}: {ratio:>6} |{bar}")
-    print("  " + "-" * 45)
-
-    return duracao
-
-
-def benchmark_write_through(service: WriteThroughService, num_reads: int,
-                             num_writes: int, user_ids: list):
-    """Testa write-through com mix de leituras e escritas."""
-    print("\n" + "=" * 60)
-    print("  BENCHMARK: WRITE-THROUGH")
-    print("=" * 60)
-
-    latencias_read = []
-    latencias_write = []
-    inicio = time.time()
-
-    # Mistura reads e writes
-    operacoes = (["read"] * num_reads) + (["write"] * num_writes)
-    random.shuffle(operacoes)
-
-    for op in operacoes:
-        user_id = random.choice(user_ids)
-        t0 = time.time()
-
-        if op == "read":
-            service.get_user(user_id)
-            latencias_read.append(time.time() - t0)
-        else:
-            service.update_user(user_id, {"score": random.randint(0, 1000)})
-            latencias_write.append(time.time() - t0)
-
-    duracao = time.time() - inicio
-    stats = service.cache.stats()
-
-    print(f"  Total ops:    {num_reads + num_writes}")
-    print(f"  Reads:        {num_reads}")
-    print(f"  Writes:       {num_writes}")
-    print(f"  Duracao:      {duracao:.2f}s")
-    print(f"  Cache stats:  {stats['hit_ratio']} hit ratio")
-    if latencias_read:
-        latencias_read.sort()
-        print(f"  Read avg:     {sum(latencias_read) / len(latencias_read) * 1000:.1f}ms")
-    if latencias_write:
-        latencias_write.sort()
-        print(f"  Write avg:    {sum(latencias_write) / len(latencias_write) * 1000:.1f}ms")
-    print("=" * 60)
-
-    return duracao
-
-
-# ============================================================
-# EXECUCAO PRINCIPAL
-# ============================================================
-
-if __name__ == "__main__":
-    print("\n" + "╔" + "═" * 58 + "╗")
-    print("║" + "  LAB 6: CACHING - Do Zero ao Hero".center(58) + "║")
-    print("╚" + "═" * 58 + "╝")
-
-    # Configuracao
-    NUM_REQUESTS = 200
-    CACHE_CAPACITY = 50
-    NUM_UNIQUE_USERS = 30  # 30 usuarios unicos (cabe no cache de 50)
-
-    # Distribuicao Pareto: alguns usuarios sao MUITO mais acessados
-    # Simula a regra 80/20
-    popular_users = list(range(1, 7))        # 6 usuarios "famosos" (20%)
-    normal_users = list(range(7, NUM_UNIQUE_USERS + 1))  # Resto (80%)
-
-    # 80% dos acessos vao para os 20% de usuarios populares
-    user_ids = (popular_users * 8 + normal_users * 2)
-
-    # ---- Teste 1: Sem cache ----
-    db1 = SlowDatabase()
-    tempo_sem = benchmark_sem_cache(db1, NUM_REQUESTS, user_ids)
-
-    # ---- Teste 2: Com cache (Cache-Aside) ----
-    db2 = SlowDatabase()
-    cache2 = LRUCache(capacity=CACHE_CAPACITY, default_ttl=300)
-    service2 = CacheAsideService(db2, cache2)
-    tempo_com = benchmark_com_cache(service2, NUM_REQUESTS, user_ids)
-
-    # ---- Teste 3: Write-Through ----
-    db3 = SlowDatabase()
-    cache3 = LRUCache(capacity=CACHE_CAPACITY, default_ttl=300)
-    service3 = WriteThroughService(db3, cache3)
-    benchmark_write_through(service3, num_reads=150, num_writes=50, user_ids=user_ids)
-
-    # ---- Resultado Final ----
-    speedup = tempo_sem / tempo_com if tempo_com > 0 else 0
-    print("\n" + "╔" + "═" * 58 + "╗")
-    print("║" + "  RESULTADO FINAL".center(58) + "║")
-    print("╠" + "═" * 58 + "╣")
-    print("║" + f"  Sem cache:  {tempo_sem:.2f}s".ljust(58) + "║")
-    print("║" + f"  Com cache:  {tempo_com:.2f}s".ljust(58) + "║")
-    print("║" + f"  Speedup:    {speedup:.1f}x mais rapido!".ljust(58) + "║")
-    print("╚" + "═" * 58 + "╝")
-
-    print("\n  Moral da historia:")
-    print("  Cache-aside com LRU transformou um sistema de ~5 req/s")
-    print("  em um sistema de ~100+ req/s com a mesma infra.")
-    print("  Isso e o poder do cache!\n")
-```
-
-### Como rodar:
-
-```bash
-# Nenhuma dependencia externa! Python puro.
-python labs/lab_06_cache.py
-```
-
-### Resultado esperado:
-
-```
-╔══════════════════════════════════════════════════════════╗
-║              LAB 6: CACHING - Do Zero ao Hero           ║
-╚══════════════════════════════════════════════════════════╝
-
-==========================================================
-  BENCHMARK: SEM CACHE (direto no DB)
-==========================================================
-  Requests:     200
-  Duracao:      40.12s
-  Throughput:   5.0 req/s
-  Latencia avg: 200.3ms
-  Latencia p50: 199.5ms
-  Latencia p99: 295.1ms
-  DB reads:     200
-==========================================================
-
-==========================================================
-  BENCHMARK: COM CACHE (Cache-Aside + LRU)
-==========================================================
-  Requests:     200
-  Duracao:      6.83s
-  Throughput:   29.3 req/s
-  Latencia avg: 33.2ms
-  Latencia p50: 0.1ms      <-- Cache hits sao INSTANTANEOS
-  Latencia p99: 280.4ms    <-- Misses ainda vao ao DB
-  Cache hits:   170
-  Cache misses: 30
-  Hit ratio:    85.0%
-  DB reads:     30          <-- Reduziu 85% da carga no DB!
-==========================================================
-
-  Evolucao do Hit Ratio ao longo do tempo:
-  ---------------------------------------------
-  Req    20:  25.0% |████████████
-  Req    40:  55.0% |███████████████████████████
-  Req    60:  68.3% |██████████████████████████████████
-  Req    80:  75.0% |█████████████████████████████████████
-  Req   100:  79.0% |███████████████████████████████████████
-  Req   120:  81.7% |████████████████████████████████████████
-  Req   140:  83.6% |█████████████████████████████████████████
-  Req   160:  84.4% |██████████████████████████████████████████
-  Req   180:  85.0% |██████████████████████████████████████████
-  Req   200:  85.0% |██████████████████████████████████████████
-  ---------------------------------------------
-
-╔══════════════════════════════════════════════════════════╗
-║                    RESULTADO FINAL                      ║
-╠══════════════════════════════════════════════════════════╣
-║  Sem cache:  40.12s                                     ║
-║  Com cache:  6.83s                                      ║
-║  Speedup:    5.9x mais rapido!                          ║
-╚══════════════════════════════════════════════════════════╝
-```
-
-**Observe:** O hit ratio comeca BAIXO (cache frio) e vai subindo conforme o cache
-"esquenta". Isso e o comportamento classico do Cache-Aside / Lazy Loading!
+## Redis vs Memcached
+
+| Caracteristica | Redis | Memcached |
+|---|---|---|
+| Data structures | Strings, Lists, Sets, Sorted Sets, Hashes, Streams, HyperLogLog | Strings apenas |
+| Persistencia | RDB snapshots + AOF (append-only file) | Nenhuma |
+| Replicacao | Master-replica nativa | Nenhuma nativa |
+| Clustering | Redis Cluster (hash slots) | Client-side consistent hashing |
+| Threading | Single-threaded event loop (I/O threads desde 6.0) | Multi-threaded |
+| Pub/Sub | Nativo | Nao |
+| Lua scripting | Nativo | Nao |
+| Memoria | Overhead por estrutura de dados (~80 bytes por key) | Slab allocator, overhead menor por key |
+
+### Quando usar Redis
+
+- Precisa de estruturas alem de string (sorted sets para leaderboard, lists para filas, sets para dedup)
+- Precisa de persistencia (mesmo que best-effort)
+- Precisa de replicacao e failover automatico
+- Precisa de Pub/Sub ou Streams
+- E o default para a maioria dos casos
+
+### Quando usar Memcached
+
+- Cache puro de key-value string, sem persistencia
+- Workload com keys grandes e uniformes (sessoes, fragments HTML)
+- Precisa de multi-threading nativo para saturar hardware multi-core
+- Simplicidade e tudo que importa
+
+**Para SRE**: na pratica, Redis domina. Memcached ainda tem nicho em workloads especificos onde multi-threading e slab allocation fazem diferenca mensuravel. Se voce nao tem um motivo especifico para Memcached, use Redis.
 
 ---
 
-## Desafio 6: Cache Multi-Nivel com Redis
+## Por que Redis e Rapido
 
-> **Missao:** Implemente um cache de dois niveis:
-> - **L1:** In-process (dicionario Python, ultra-rapido)
-> - **L2:** Redis (compartilhado entre instancias)
-> - **Invalidacao:** TTL-based (L1 com TTL curto, L2 com TTL longo)
-> - **Infra:** docker-compose com Redis
-> - **Metricas:** Meca a diferenca entre L1 hit, L2 hit e cache miss
+Quatro fatores explicam a performance do Redis:
 
-### docker-compose.yml
+1. **In-memory**: todos os dados vivem em DRAM (~100ns de acesso). Zero disk I/O no caminho critico de read/write.
 
-```yaml
-# arquivo: exercicios/desafio_06/docker-compose.yml
-services:
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    command: redis-server --maxmemory 100mb --maxmemory-policy allkeys-lru
-```
+2. **Single-threaded event loop**: um unico thread processa todos os comandos sequencialmente. Sem locks, sem context switches, sem race conditions. O custo de coordenacao entre threads e zero.
 
-### Esqueleto do desafio
+3. **I/O multiplexing (epoll/kqueue)**: um unico thread monitora milhares de conexoes simultaneamente via syscalls nao-bloqueantes. Quando um socket tem dados, processa. Quando nao tem, segue para o proximo. Nao cria um thread por conexao.
 
-```python
-# arquivo: exercicios/desafio_06/multi_level_cache.py
-"""
-DESAFIO 6: Cache Multi-Nivel (L1 + L2 Redis)
-==============================================
-Instrucoes:
-1. Suba o Redis: docker-compose up -d
-2. Implemente a classe MultiLevelCache
-3. Meca: L1 hit (~0.001ms) vs L2 hit (~1ms) vs DB miss (~200ms)
-4. BONUS: Adicione invalidacao por pub/sub do Redis
+4. **Protocolo eficiente (RESP)**: protocolo text-based simples, parsing rapido, sem overhead de serializacao complexa.
 
-Comandos uteis:
-  pip install redis
-  docker-compose up -d
-  docker-compose down
-"""
+**Para SRE**: single-threaded significa que um comando lento (KEYS *, SORT em set grande, Lua script longo) **bloqueia todos os outros clientes**. Monitore slow log (`SLOWLOG GET`). Em producao, nunca use KEYS -- use SCAN. Configure `rename-command KEYS ""` para prevenir uso acidental.
 
-import redis
-import json
-import time
-from collections import OrderedDict
+### Limites do single-threaded
 
-# TODO: Implemente a classe MultiLevelCache
-class MultiLevelCache:
-    def __init__(self, l1_capacity=100, l1_ttl=10, l2_ttl=300):
-        """
-        L1: In-process LRU (rapido, pequeno, TTL curto)
-        L2: Redis (mais lento, grande, TTL longo, compartilhado)
-        """
-        # TODO: Inicialize o L1 (use a classe LRUCache do lab)
-        # TODO: Inicialize o L2 (conexao Redis)
-        pass
-
-    def get(self, key: str):
-        """
-        Hierarquia de busca:
-        1. Tenta L1 (in-process) -> ~0.001ms
-        2. Se miss, tenta L2 (Redis) -> ~1ms
-        3. Se miss, retorna None (caller busca do DB) -> ~200ms
-
-        Se encontrar no L2, promove para L1!
-        """
-        # TODO: Implemente a hierarquia de busca
-        pass
-
-    def set(self, key: str, value, ttl_l1=None, ttl_l2=None):
-        """Escreve em AMBOS os niveis."""
-        # TODO: Escreve no L1 e no L2 (Redis com json.dumps)
-        pass
-
-    def invalidate(self, key: str):
-        """Remove de AMBOS os niveis."""
-        # TODO: Invalida L1 e L2
-        pass
-
-    def stats(self):
-        """Retorna metricas de ambos os niveis."""
-        # TODO: Retorne hits/misses de L1 e L2
-        pass
-
-
-# TODO: Benchmark comparativo
-# Meca o tempo de:
-#   - 1000 L1 hits
-#   - 1000 L2 hits (invalide L1 antes)
-#   - 1000 DB misses (invalide L1 e L2)
-# Resultado esperado:
-#   L1 hit:    ~0.001ms (1 microsegundo)
-#   L2 hit:    ~0.5-1ms
-#   DB miss:   ~100-300ms
-#   Diferenca: L1 e ~100.000x mais rapido que DB!
-```
+Redis 6.0+ introduziu I/O threads para leitura/escrita de sockets, mas o processamento de comandos continua single-threaded. Para workloads CPU-bound (scripts Lua pesados, operacoes em sorted sets grandes), a CPU de um unico core e o limite. A solucao e sharding via Redis Cluster.
 
 ---
 
-## Reflexao da Fase 6
+## Metricas de Cache para Monitoramento
 
-Antes de seguir, responda em **uma frase**:
+| Metrica | O que indica | Threshold de alerta |
+|---|---|---|
+| `hit_ratio` | Eficiencia do cache | < 80% (investigar working set vs tamanho) |
+| `evictions/sec` | Cache esta cheio, removendo dados | > 0 constante (aumentar memoria ou revisar TTL) |
+| `memory_used` / `maxmemory` | Utilizacao de memoria | > 90% (risco de eviction agressiva) |
+| `connected_clients` | Numero de conexoes | Proximo ao `maxclients` (connection leak?) |
+| `latency` (p99) | Tempo de resposta | > 1ms (investigar slow commands) |
+| `keyspace_misses` / `keyspace_hits` | Breakdown de hits e misses | Ratio degradando (mudanca de workload?) |
 
-> "Por que 'cache invalidation' e considerado um dos problemas mais dificeis da computacao?"
-
-Se voce respondeu algo como *"Porque e impossivel garantir que TODOS os caches
-em TODOS os niveis estejam perfeitamente sincronizados com a fonte de verdade
-em tempo real, e qualquer decisao de quando invalidar envolve um tradeoff entre
-consistencia e performance"*, voce entendeu o drama.
-
----
-
-## Conexao com o Livro
-
-| Topico desta fase | Referencia no livro |
-|---|---|
-| Beneficios do caching | Cap. 4 - Benefits of Caching, p. 32-33 |
-| Politicas de evicao | Cap. 4 - Eviction Policies, p. 33-35 |
-| Invalidacao de cache | Cap. 4 - Invalidation, p. 36-37 |
-| Estrategias de cache | Cap. 4 - Strategies, p. 38-41 |
-| Deployment de cache | Cap. 4 - Deployment, p. 41-43 |
-| Mecanismos de cache | Cap. 4 - Mechanisms, p. 43-44 |
+**Para SRE**: `INFO stats` no Redis retorna todas essas metricas. Exporte para Prometheus via redis-exporter. Alerte em hit_ratio, evictions e latencia. Se evictions estao altas mas hit_ratio esta ok, o cache esta dimensionado corretamente (evicting cold data). Se evictions estao altas E hit_ratio esta baixo, o cache esta subdimensionado.
 
 ---
 
-**Proximo:** [Fase 7 - A Rede Global](../fase-07-a-rede-global/README.md) - CDN, Edge Computing e como servir conteudo para o mundo inteiro
+## Anti-patterns e Armadilhas
+
+| Anti-pattern | Problema | Solucao |
+|---|---|---|
+| Cachear tudo com mesmo TTL | Cache avalanche quando tudo expira junto | TTL com jitter randomico |
+| Cache sem limite de memoria | OOM kill do processo, instabilidade do host | Sempre configurar `maxmemory` + politica de evicao |
+| KEYS * em producao | Bloqueia Redis por segundos/minutos em datasets grandes | Usar SCAN com cursor |
+| Cache como source of truth | Perda de dados quando cache reinicia | Cache e efemero. Banco e source of truth |
+| TTL infinito sem invalidacao | Dados stale para sempre | TTL finito ou invalidacao ativa obrigatoria |
+| Serializar objetos complexos no cache | Deserializacao lenta, incompatibilidade entre versoes | Cache dados simples, versionados, com schema estavel |
+| Ignorar thundering herd | Hot key expira, centenas de requests reconstroem simultaneamente | Mutex na reconstrucao ou refresh-ahead |
+| Cache na frente de cache | Complexidade de invalidacao multiplicada, debugging impossivel | Uma camada de cache por servico, com responsabilidade clara |
+
+---
+
+## Tabela de Trade-offs em Producao
+
+| Decisao | Ganho | Custo |
+|---|---|---|
+| Adicionar cache layer | Latencia 10-100x menor, carga no banco reduzida | Complexidade de invalidacao, dados potencialmente stale |
+| Redis em vez de Memcached | Estruturas ricas, persistencia, replicacao | Mais memoria por key, single-threaded |
+| Write-behind em vez de write-through | Escrita ultra-rapida, batch eficiente | Risco de perda de dados se cache cair |
+| TTL curto (segundos) | Dados mais frescos | Mais cache misses, mais carga no banco |
+| TTL longo (horas) | Hit ratio alto, banco aliviado | Window de stale data maior |
+| Cache-aside em vez de read-through | Fallback para banco se cache cair | App precisa gerenciar dois data sources |
+| LFU em vez de LRU | Melhor para hot keys estaveis | Nao se adapta rapido a mudancas de workload |
+
+---
+
+## Labs
+
+| Lab | Arquivo | O que exercita |
+|---|---|---|
+| Cache completo | `labs-golang/lab_06_cache/main.go` | LRU cache do zero, cache-aside, write-through, medicao de hit ratio e latencia |
+
+### O que observar no lab
+
+1. **Sem cache**: latencia de cada request e a latencia do banco (~100-300ms simulados)
+2. **Com cache (cold)**: primeiras requests sao lentas (miss), depois aceleram
+3. **Com cache (warm)**: hit ratio sobe, latencia media despenca
+4. **Apos invalidacao**: hit ratio cai temporariamente, recupera conforme dados sao re-cacheados
+5. **Sob pressao de memoria**: evictions comecam, hit ratio estabiliza no ponto de equilibrio
+
+O objetivo e ver como hit ratio, eviction rate e latencia se relacionam. Mude o tamanho do cache e o TTL e observe o impacto.
+
+---
+
+## Aprofundamento nos Livros
+
+### Onde encontrar os PDFs
+
+| Sigla | Livro | Caminho |
+|---|---|---|
+| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
+| MEM | What Every Programmer Should Know About Memory | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/what-every-programmer-should-know-about-memory.pdf` |
+| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+
+### Leituras para esta fase
+
+| Topico | Livro | Paginas | O que voce vai aprender |
+|---|---|---|---|
+| Redis vs Memcached | BBG | p.64 | Comparacao tecnica: data structures, persistence, clustering |
+| Cache miss attack | BBG | p.68 | Cache penetration, cache avalanche, cache breakdown -- como se proteger |
+| Top cache strategies | BBG | p.71-73 | Cache-aside, write-through, write-behind, read-through com trade-offs |
+| Why Redis is fast | BBG | p.76 | Single-threaded event loop, in-memory, I/O multiplexing |
+| Upload large files | BBG | p.74-75 | Multipart upload, resumable upload |
+| Commodity hardware e memoria | MEM | sec 2, p.3-15 | Northbridge/Southbridge, DRAM vs SRAM, por que memoria e gargalo |
+| CPU cache behavior | MEM | sec 3 | Cache lines, associativity, write policies -- como hardware faz cache |
+| Como escrever codigo cache-friendly | MEM | sec 6 | Practical advice: access patterns, prefetching, cache pollution |
+| Why is SSD fast | BBG | p.47 | Comparacao SSD vs HDD para decisoes de storage |
+
+---
+
+## Checklist de Competencia
+
+Antes de avancar para a Fase 7, voce deve saber responder:
+
+- [ ] Qual a diferenca de latencia entre L1 cache, DRAM e SSD? Como isso impacta decisoes de onde colocar cache?
+- [ ] Explique cache-aside, write-through e write-behind. Quando cada um e apropriado e qual o risco principal de cada?
+- [ ] O que e cache penetration e como Bloom filter mitiga? Qual o custo em memoria?
+- [ ] Qual a diferenca entre cache avalanche e cache breakdown? Como TTL com jitter resolve avalanche e mutex resolve breakdown?
+- [ ] Por que Redis e single-threaded e ainda assim rapido? Qual o risco operacional do modelo single-threaded?
+- [ ] Quando Memcached e preferivel a Redis? Cite o cenario concreto.
+- [ ] Como voce dimensiona o tamanho do cache? Que metricas indicam que esta subdimensionado?
+- [ ] Por que "delete" e preferivel a "update" na invalidacao de cache?
+- [ ] Dado um sistema com 50k QPS de leitura e hit ratio de 95%, quantas requests chegam ao banco? Se o banco aguenta 5k QPS, qual o hit ratio minimo para nao sobrecarrega-lo?
+
+Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
+
+---
+
+**Proximo**: [Fase 7 - A Rede Global](../fase-07-a-rede-global/README.md) - CDN, DNS, HTTP e distribuicao global de conteudo

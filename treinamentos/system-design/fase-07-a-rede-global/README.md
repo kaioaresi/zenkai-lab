@@ -1,1528 +1,318 @@
 # Fase 7: A Rede Global
 
-> **Pergunta Gatilho:** Como a Netflix consegue fazer um filme de 2h comecar a rodar
-> em 2 segundos para um usuario no Brasil, se os servidores estao nos EUA?
+> Cada milissegundo de latencia entre o usuario e o conteudo custa dinheiro, engajamento e confianca.
+> CDN, DNS e edge computing existem para eliminar distancia como variavel de performance.
 
 ---
 
-## A Analogia Feynman: A Banca de Revistas
+## Por que isso importa para SRE/Platform
 
-Imagine que voce publica uma revista em Sao Paulo (o **servidor de origem**).
+Voce ja investigou um alerta de latencia alta e descobriu que o problema nao era o backend -- era o usuario no outro lado do planeta fazendo round trip ate a origem para cada asset. Voce ja viu um deploy de invalidacao de cache derrubar a CDN e triplicar a carga no origin server. Voce ja debugou um problema de DNS onde o TTL estava errado e usuarios ficaram apontando para um IP morto por horas.
 
-Se todo leitor do Brasil inteiro tiver que ir ate Sao Paulo pra comprar a revista,
-vai ter fila, vai demorar, e o leitor de Manaus vai desistir antes de chegar.
+A camada de distribuicao global e onde decisoes de cache, DNS e protocolo HTTP impactam diretamente a experiencia do usuario e a carga na infraestrutura. Para SRE/Platform, dominar essa camada significa:
 
-Agora imagine que voce distribui copias da revista para **bancas de jornal** em cada
-cidade do Brasil. O leitor de Manaus vai na banca da esquina e pega a revista em
-2 minutos.
-
-```
-SEM CDN (Todo mundo vai no deposito central)
-
-          Manaus --------+
-          Recife --------+----> [ Deposito SP ] (sobrecarregado!)
-          Porto Alegre --+     (origem unica)
-          Belem ---------+
-
-          Latencia: 200-500ms | Servidor sobrecarregado
-
-
-COM CDN (Bancas locais em cada cidade)
-
-          Manaus ------> [ Banca Manaus ]
-          Recife ------> [ Banca Recife ]     <---- [ Deposito SP ]
-          Porto Alegre > [ Banca POA   ]              (origem)
-          Belem -------> [ Banca Belem ]
-
-          Latencia: 5-20ms | Servidor de origem tranquilo
-```
-
-**Feynman diria:** *"Se voce pode colocar uma copia perto do leitor, por que
-faria ele atravessar o pais inteiro?"*
-
-Agora, a banca pode funcionar de dois jeitos:
-- **Push CDN:** O deposito MANDA as revistas pra todas as bancas ANTES de alguem pedir
-  (bom pra conteudo popular, tipo revista semanal)
-- **Pull CDN:** A banca so encomenda a revista quando alguem pede pela primeira vez
-  (bom pra conteudo raro, tipo revista de nicho)
-
-E o **cache** e exatamente a prateleira da banca -- guarda as copias mais pedidas
-na frente, e joga fora as que ninguem compra.
+- **Reducao de carga na origem**: CDN bem configurada absorve 80-95% do trafego de leitura
+- **Resiliencia geografica**: edge nodes continuam servindo mesmo se a origem ficar indisponivel temporariamente
+- **Controle de propagacao**: DNS TTL e cache invalidation determinam a velocidade de failover e rollback
+- **Economia de bandwidth**: conteudo servido do edge custa menos e chega mais rapido
 
 ---
 
-## Conceito Core: CDNs, Redis e Cache no Mundo Real
+## DNS: Resolucao Completa
 
-### 1. Content Delivery Networks (CDNs)
-
-Uma CDN e uma rede de servidores distribuidos pelo mundo que armazena copias
-do conteudo perto dos usuarios finais.
-
-#### Push CDN vs Pull CDN
+DNS e o primeiro passo de qualquer requisicao. Antes de qualquer conexao TCP, o cliente precisa resolver o nome para um IP. O caminho completo:
 
 ```
-PUSH CDN                                    PULL CDN
-(Conteudo pre-distribuido)                  (Conteudo cacheado sob demanda)
-
-+--------+    push     +---------+          +--------+   1. request   +---------+
-| Origem |------------>| Edge SP |          | Origem |<--------------| Edge SP |
-|        |------------>| Edge RJ |          |        |               |         |
-|        |------------>| Edge BH |          |        |--2. resposta->|  salva  |
-+--------+             +---------+          +--------+               | no cache|
-                                                                     +---------+
-Quando usar:                                Quando usar:
-- Video streaming (Netflix, Disney+)        - Sites de noticias
-- Assets estaticos que SABEMOS              - E-commerce (milhoes de produtos,
-  que serao acessados                         nem todos populares)
-- Conteudo popular e previsivel             - APIs com respostas cacheaveeis
+Cliente -> Recursive Resolver (ISP/8.8.8.8) -> Root NS -> TLD NS (.com) -> Authoritative NS -> IP
 ```
 
-| Caracteristica      | Push CDN                        | Pull CDN                           |
-|----------------------|---------------------------------|------------------------------------|
-| Quando cacheia       | Antes do request                | No primeiro request                |
-| Custo de storage     | Alto (tudo replicado)           | Baixo (so o que foi pedido)        |
-| Primeiro acesso      | Rapido (ja esta la)             | Lento (precisa buscar na origem)   |
-| Ideal para           | Conteudo popular e previsivel   | Conteudo de cauda longa            |
-| Invalidacao          | Voce controla                   | TTL ou purge manual                |
+### Hierarquia de resolucao
 
-#### Tecnicas Avancadas de CDN
+| Nivel | Responsabilidade | Exemplo | Cache TTL tipico |
+|---|---|---|---|
+| **Root nameserver** | Aponta para o TLD correto | `.` (13 clusters anycast) | 48h |
+| **TLD nameserver** | Aponta para o authoritative do dominio | `.com`, `.io`, `.br` | 24-48h |
+| **Authoritative NS** | Retorna o IP final do dominio | `ns1.exemplo.com` | 60s - 24h |
+| **Recursive resolver** | Faz a cadeia toda e cacheia cada nivel | ISP resolver, 8.8.8.8 | Respeita TTL de cada nivel |
 
-**Content Fragmentation (Fragmentacao de Conteudo):**
-Em vez de cachear uma pagina inteira, quebra em pedacos. Assim, se so o preco muda,
-invalida so o fragmento do preco.
+### Caching em cada nivel
 
-**Edge Side Includes (ESI):**
-O edge server monta a pagina final combinando fragmentos cacheados com fragmentos
-dinamicos buscados na origem.
+Cada nivel da cadeia DNS cacheia respostas. O TTL configurado no registro autoritativo determina por quanto tempo resolvers intermediarios podem servir a resposta sem consultar novamente.
 
-```
-+------------------------------------------+
-|  Pagina montada no Edge (ESI)            |
-|                                          |
-|  [ Header - cacheado 24h ]              |
-|  [ Menu   - cacheado 1h  ]              |
-|  [ Preco  - buscado na origem em tempo  |
-|             real via ESI include ]       |
-|  [ Footer - cacheado 24h ]              |
-+------------------------------------------+
-```
+**Para SRE**: TTL baixo (30-60s) permite failover rapido mas aumenta a carga nos nameservers autoritativos. TTL alto (3600s+) reduz carga mas atrasa propagacao de mudancas. Em cenarios de disaster recovery, TTL pre-baixado antes de um failover planejado e uma pratica critica -- se voce espera o incidente para baixar o TTL, os resolvers ja cachearam o valor antigo pelo TTL anterior.
 
-**Personalizacao de Conteudo:**
-O edge identifica o usuario (cookie, geolocation) e serve conteudo personalizado
-sem ir ate a origem.
+### DNS como ponto de falha
 
-**Arquitetura Multitier:**
+DNS e invisivel quando funciona e catastrofico quando falha. O ataque DDoS contra a Dyn em outubro de 2016 derrubou Twitter, GitHub, Netflix e dezenas de servicos simultaneamente -- todos dependiam do mesmo provider DNS.
 
-```
-                         +----------------+
-                         |   Origem       |
-                         | (seu servidor) |
-                         +-------+--------+
-                                 |
-                    +------------+------------+
-                    |                         |
-              +-----+------+          +------+-----+
-              | Mid-tier   |          | Mid-tier   |
-              | Cache (SP) |          | Cache (US) |
-              +-----+------+          +------+-----+
-                    |                         |
-              +-----+-----+           +------+-----+
-              |           |           |            |
-         +----+---+  +----+---+  +---+----+  +----+---+
-         |Edge RJ |  |Edge BH |  |Edge NY |  |Edge LA |
-         +--------+  +--------+  +--------+  +--------+
-```
-
-**DNS Redirection:**
-O DNS resolve o dominio para o IP do edge server mais proximo do usuario
-baseado em geolocation.
-
-```
-1. Usuario em Manaus pede: cdn.meusite.com
-2. DNS resolve para: 177.x.x.x (edge Manaus)
-3. Usuario em Tokyo pede: cdn.meusite.com
-4. DNS resolve para: 103.x.x.x (edge Tokyo)
-```
-
-**Client Multiplexing:**
-Multiplas conexoes do cliente sao multiplexadas em uma unica conexao
-entre o edge e a origem, reduzindo overhead de TCP handshake.
-
-#### Consistencia de Conteudo em CDNs
-
-O maior desafio de CDN: **como garantir que o edge serve conteudo atualizado?**
-
-| Estrategia         | Como funciona                                           | Trade-off                          |
-|--------------------|---------------------------------------------------------|------------------------------------|
-| Periodic Polling   | Edge pergunta a origem "mudou?" de tempos em tempos     | Simples, mas desperica bandwidth   |
-| TTL (Time to Live) | Conteudo expira apos N segundos, edge busca de novo     | Simples, pode servir conteudo stale|
-| Leases             | Origem concede "aluguel" do conteudo por tempo limitado | Mais controle, mais complexidade   |
-
-```
-TTL (Time to Live):
-   Edge cacheia o conteudo com TTL=60s
-   |-------- 60 segundos ---------|
-   [conteudo valido]              [expira] --> busca na origem
-
-Lease (Aluguel):
-   Origem diz: "voce pode usar esse conteudo por 30s"
-   Se o conteudo muda ANTES dos 30s, a origem AVISA o edge
-   (mais preciso, mas exige comunicacao ativa)
-```
-
-#### AWS CloudFront
-
-O CloudFront e a CDN da AWS. Tem **600+ pontos de presenca** no mundo.
-
-```
-+------------------+     +------------------+     +-----------------+
-|  S3 Bucket       |     |  CloudFront      |     |  Usuario        |
-|  (Origem)        |<----|  (Edge Location)  |<----|  (Browser)      |
-|  - index.html    |     |  - Cache          |     |  GET /index.html|
-|  - style.css     |     |  - SSL/TLS        |     |                 |
-|  - video.mp4     |     |  - Compressao     |     |                 |
-+------------------+     +------------------+     +-----------------+
-```
-
-Principais features:
-- **Origins:** S3, EC2, ALB, qualquer HTTP server
-- **Behaviors:** regras por path (/api/* vai pra ALB, /* vai pra S3)
-- **Cache policies:** TTL customizavel por tipo de conteudo
-- **Lambda@Edge:** codigo rodando no edge (personalizacao, A/B testing)
-- **Origin Shield:** camada extra de cache entre edges e origem
+**Para SRE**: diversifique providers DNS. Use health checks com failover automatico (Route 53 health checks, por exemplo). Monitore tempo de resolucao DNS como metrica de SLI. Um aumento de 5ms para 500ms no DNS resolution afeta toda requisicao do sistema.
 
 ---
 
-### 1.5 Multi-Region de Verdade: Alem da CDN
+## HTTP: Evolucao de Protocolos (1.0 -> 3.0)
 
-CDN resolve **latencia de leitura** e reduz carga na origem.
-Ela NAO resolve, sozinha:
-- escrita em multiplas regioes
-- ownership de dados
-- failover de banco
-- conflitos entre regioes
-- read-after-write para operacoes criticas
+A evolucao do HTTP reflete a busca por menor latencia e melhor utilizacao da conexao.
 
-Staff-level design comeca com esta pergunta:
+### HTTP/1.0
 
-> "Estou distribuindo cache pelo mundo ou estou distribuindo o sistema de negocio?"
+Uma conexao TCP por requisicao. Cada request abre conexao, envia, recebe, fecha. Overhead de handshake TCP em toda requisicao.
 
-Se a resposta for "sistema de negocio", voce precisa decidir:
+### HTTP/1.1
 
-1. Onde as escritas acontecem?
-2. Quais dados podem ficar stale?
-3. O que acontece quando uma regiao inteira cai?
-4. Quem resolve conflito se duas regioes alterarem o mesmo dado?
+Conexoes persistentes (keep-alive) e pipelining. Multiplas requisicoes na mesma conexao TCP. Problema: **head-of-line blocking** -- a segunda resposta so e enviada apos a primeira completar.
 
-#### Active-Passive vs Active-Active
+### HTTP/2
 
-Esses nomes parecem simples, mas a decisao muda o sistema inteiro.
+Multiplexing binario sobre uma unica conexao TCP. Multiplas streams simultaneas, server push, header compression (HPACK). Resolve o head-of-line blocking da camada HTTP, mas o head-of-line blocking do TCP persiste -- se um pacote TCP e perdido, todas as streams esperam a retransmissao.
 
-| Modelo | Como funciona | Quando usar | Vantagem | Custo/Risco |
+### HTTP/3 (QUIC)
+
+Substitui TCP por QUIC (baseado em UDP). Cada stream e independente -- perda de pacote em uma stream nao bloqueia as outras. Handshake 0-RTT para conexoes ja conhecidas. TLS 1.3 integrado no protocolo.
+
+| Versao | Transporte | Multiplexing | HoL Blocking | Handshake |
 |---|---|---|---|---|
-| Active-Passive | Uma regiao principal escreve; outra fica pronta para assumir | Fluxos criticos com forte controle de consistencia | Mais simples de operar e raciocinar | Failover mais lento, capacidade ociosa |
-| Active-Active | Mais de uma regiao recebe trafego e escritas | Produto exige baixa latencia de escrita global e tolera reconciliacao | Melhor latencia local, maior continuidade regional | Conflitos, reconciliação, mais complexidade operacional |
+| HTTP/1.0 | TCP | Nao | N/A (1 req/conn) | 1-RTT TCP + 2-RTT TLS |
+| HTTP/1.1 | TCP | Pipelining limitado | Sim (HTTP layer) | 1-RTT TCP + 2-RTT TLS |
+| HTTP/2 | TCP | Binario completo | Sim (TCP layer) | 1-RTT TCP + 2-RTT TLS |
+| HTTP/3 | QUIC (UDP) | Binario completo | Nao | 0-RTT (reconexao) |
 
-**Regra pratica de Staff:**
-- comece em `active-passive` se a invariavel de negocio e critica
-- so aceite `active-active` quando o ganho de negocio pagar o imposto de reconciliacao
+**Para SRE**: HTTP/3 e particularmente relevante para usuarios em redes moveis com alta perda de pacotes. A migacao nao e trivial -- firewalls corporativos bloqueiam UDP, e nem todos os load balancers suportam QUIC. Monitore a porcentagem de clientes que conseguem negociar HTTP/3 vs fallback para HTTP/2. CDNs como CloudFlare e Fastly ja suportam QUIC no edge, o que permite adocao incremental sem mudar a origem.
 
-Exemplos:
-- **Pagamentos**: quase sempre active-passive ou single-writer por dominio
-- **Perfil de usuario**: pode aceitar active-active com controle de versao
-- **Catalogo**: leitura global, escrita concentrada, propagacao async
-- **Carrinho**: depende do negocio; muitas vezes local-write + merge simples basta
+---
 
-#### Write Ownership e Data Locality
+## CDN: Push vs Pull
 
-O erro classico e deixar "qualquer regiao escrever qualquer coisa".
-Isso parece flexivel, mas vira caos durante falha e reconciliacao.
+CDN e uma rede de servidores (edge nodes/PoPs) distribuidos geograficamente que armazenam copias de conteudo perto dos usuarios.
 
-Modelos comuns:
+### Push CDN
 
-| Modelo | Ideia | Melhor para | Risco |
-|---|---|---|---|
-| Single writer global | Uma regiao e dona da escrita | Pedidos, estoque, pagamentos | Latencia maior para usuarios distantes |
-| Home region por tenant | Cada tenant tem regiao principal | SaaS multi-tenant, residencia de dados | Migracao de tenant e mais dificil |
-| Home region por entidade | Usuario/pedido tem "regiao dona" | Sistemas globais com localidade clara | Roteamento e ownership mais complexos |
-| Local write em qualquer regiao | Escreve perto do usuario e reconcilia depois | Dados tolerantes a conflito | Muito facil quebrar consistencia |
+O origin server **envia proativamente** o conteudo para os edge nodes antes de qualquer requisicao. O operador controla exatamente o que esta no edge e quando e atualizado.
 
-**Principio importante:** quanto mais caro o erro de negocio, menor deve ser a superficie de escrita.
+- **Vantagem**: primeiro acesso ja e rapido (conteudo pre-posicionado)
+- **Desvantagem**: custo de storage alto, necessidade de pipeline de distribuicao
+- **Caso de uso**: video streaming (Netflix pre-posiciona catalogo nos Open Connect appliances), assets estaticos de alta demanda previsivel
 
-#### Replicacao e Replication Lag
+### Pull CDN
 
-Replicar nao e so "copiar dado". E decidir o que o usuario vai perceber enquanto a copia nao chegou.
+O edge node busca o conteudo na origem **apenas quando um usuario requisita pela primeira vez**. Requisicoes subsequentes sao servidas do cache local ate o TTL expirar.
 
-| Estrategia | Como funciona | Ganho | Perda |
-|---|---|---|---|
-| Sync cross-region | Espera confirmacao remota antes de responder | Consistencia forte | Latencia alta, disponibilidade menor |
-| Async cross-region | Responde local e replica depois | Latencia menor | Leitura stale, failover com lag |
-| Quorum | Exige maioria para confirmar | Bom equilibrio em alguns cenarios | Mais coordenacao, nao elimina latencia |
-| Event stream + materializacao | Replica via eventos | Flexivel e desacoplado | Mais moving parts, consistencia eventual |
+- **Vantagem**: storage eficiente (so cacheia o que e acessado), operacao simples
+- **Desvantagem**: primeiro acesso (cache miss) tem latencia total ate a origem
+- **Caso de uso**: e-commerce (milhoes de SKUs, long tail de acesso), APIs com respostas cacheeaveis
 
-Ao documentar uma arquitetura multi-region, voce precisa escrever explicitamente:
-- lag esperado p50/p95/p99
-- quais leituras aceitam stale
-- quais fluxos fazem read no primary apos write
-- qual RPO e aceitavel por dado
-
-#### Read-After-Write na Pratica
-
-Uma das perguntas mais importantes em entrevista:
-
-> "Depois que o usuario escreve, o que ele espera ver no proximo read?"
-
-Nem todo dado exige a mesma garantia:
-
-| Tipo de leitura | Exemplo | Garantia adequada |
+| Criterio | Push CDN | Pull CDN |
 |---|---|---|
-| Confirmacao critica | pedido criado, endereco salvo, senha alterada | Read-after-write forte ou roteamento para writer |
-| Monotonic read | feed ou lista que nao deve "andar para tras" | Afinidade de sessao / versao |
-| Eventual | likes, analytics, recomendacao | Pode propagar em segundos |
+| Primeiro acesso | Rapido (pre-posicionado) | Lento (cache miss, busca na origem) |
+| Storage no edge | Alto (tudo replicado) | Baixo (apenas conteudo acessado) |
+| Controle de invalidacao | Operador controla diretamente | TTL-based ou purge via API |
+| Complexidade operacional | Alta (pipeline de distribuicao) | Baixa (CDN gerencia automaticamente) |
+| Custo de bandwidth origin | Baixo (distribuicao batch) | Picos em cache miss storms |
 
-Tecnicas uteis:
-- sticky read para o writer por alguns segundos
-- session token com versao/tempo da ultima escrita
-- fallback de leitura para a regiao primaria
-- UI explicita: "atualizacao em processamento"
+**Para SRE**: cache miss storm acontece quando TTL expira simultaneamente para conteudo popular. Milhares de edge nodes buscam o mesmo conteudo na origem ao mesmo tempo. Mitigacoes: **stale-while-revalidate** (serve conteudo expirado enquanto busca novo em background), **request coalescing** (edge agrupa requests identicos e faz apenas um fetch na origem), **TTL com jitter** (adiciona variacao aleatoria ao TTL para evitar expiracao simultanea).
 
-#### O Que Acontece Num Failover Regional
+---
 
-"Regiao B assume" e uma resposta fraca. O que importa e a sequencia real.
+## Cache Invalidation at Edge
 
-Quando uma regiao inteira falha, normalmente acontece isto:
+> "There are only two hard things in Computer Science: cache invalidation and naming things." -- Phil Karlton
 
-1. o roteamento global move trafego
-2. compute sobe ou escala na regiao secundaria
-3. caches estao frios
-4. replicas podem estar atrasadas
-5. alguns servicos podem entrar em modo degradado
-6. certas escritas precisam ser bloqueadas ate o writer estar seguro
+### Estrategias de invalidacao
 
-Tabela que um Staff engineer deveria produzir:
-
-| Componente | Estado normal | Durante failover | Impacto no usuario |
+| Estrategia | Como funciona | Latencia de propagacao | Complexidade |
 |---|---|---|---|
-| Catalogo | replica local + cache | cache stale + replica | preco pode atrasar alguns segundos |
-| Checkout | writer principal | bloqueado ou enfileirado ate promocao | compra pode atrasar |
-| Carrinho | store regional | fallback de sessao ou merge posterior | itens recentes podem atrasar |
-| Analytics | pipeline async | pausado | dashboard atrasado |
+| **TTL-based** | Conteudo expira apos tempo definido | Ate TTL inteiro | Baixa |
+| **Purge via API** | Operador envia comando de purge para edge nodes | Segundos a minutos | Media |
+| **Versioned URLs** | Muda o path/query string (`style.v2.css`, `?hash=abc123`) | Imediata (novo URL = cache miss) | Baixa |
+| **Surrogate keys/tags** | Edge nodes tagueiam conteudo; purge por tag | Segundos | Alta |
+| **Stale-while-revalidate** | Serve stale enquanto revalida em background | Zero (para o usuario) | Media |
 
-Se a resposta for "tudo continua normal", quase sempre o design esta mentindo.
+### Cache-Control headers que importam
 
-#### Resolucao de Conflitos
+```
+Cache-Control: public, max-age=3600, stale-while-revalidate=60, stale-if-error=300
+```
 
-Se duas regioes podem escrever o mesmo registro, voce precisa definir a regra ANTES do incidente.
+- `public`: CDN pode cachear
+- `max-age=3600`: valido por 1 hora
+- `stale-while-revalidate=60`: nos 60s apos expirar, serve stale e revalida em background
+- `stale-if-error=300`: se a origem falhar, serve stale por ate 5 minutos
 
-Padroes comuns:
+**Para SRE**: `stale-if-error` e um mecanismo de resiliencia critico. Se a origem cair, o edge continua servindo conteudo (potencialmente desatualizado) em vez de retornar 502 para o usuario. Configure isso em todo conteudo que tolera eventual consistency. Em cenarios de deploy, versioned URLs sao superiores a purge -- nao dependem de propagacao e nao tem janela de inconsistencia.
 
-| Estrategia | Quando serve | Risco |
+---
+
+## Erasure Coding
+
+Erasure coding e uma tecnica de storage distribuido que divide dados em fragmentos com redundancia matematica, permitindo reconstrucao mesmo com perda de fragmentos.
+
+### Como funciona
+
+Um dado e dividido em `k` fragmentos de dados e `m` fragmentos de paridade. Qualquer `k` dos `k+m` fragmentos sao suficientes para reconstruir o dado original.
+
+Exemplo com k=4, m=2 (6 fragmentos totais):
+- Dado original dividido em 4 fragmentos
+- 2 fragmentos de paridade calculados
+- Distribuidos em 6 nodes diferentes
+- Qualquer 4 dos 6 nodes sao suficientes para reconstruir
+
+### Erasure coding vs Replicacao
+
+| Criterio | Replicacao (3x) | Erasure Coding (4+2) |
 |---|---|---|
-| Last write wins | Campos pouco criticos | Perde atualizacao silenciosamente |
-| Version check / optimistic locking | Perfil, configuracao, documentos | Gera retry/rejeicao para writer stale |
-| Merge por campo | Campos independentes | Complexidade de merge sobe rapido |
-| CRDT / merge comutativo | Contadores, presencia, colaboracao | Nem sempre combina com dominio |
-| Reconciliacao manual | Casos raros e de alto valor | Custo operacional e atraso |
+| Overhead de storage | 200% (3 copias) | 50% (6 fragmentos para 4 de dados) |
+| Tolerancia a falha | 2 nos | 2 nos |
+| Latencia de leitura | Baixa (le de qualquer copia) | Media (precisa ler k fragmentos) |
+| Custo de reconstrucao | Baixo (copia direta) | Alto (calculo matematico) |
+| Uso tipico | Hot data, baixa latencia | Cold/warm data, storage eficiente |
 
-**Regra:** se voce nao consegue explicar a reconciliacao em duas frases claras, ainda nao deveria escolher active-active write.
-
----
-
-### 2. Solucoes de Cache Open Source
-
-#### Memcached: O Cache Simples e Brutal
-
-Memcached e um cache **key-value em memoria**, puro e simples.
-Nao tem estrutura de dados fancy, nao tem persistencia, nao tem replicacao.
-Mas faz UMA coisa muito bem: cachear strings rapido pra caramba.
-
-**Caracteristicas:**
-- **Simples:** so GET, SET, DELETE
-- **Multithreaded:** aproveita todos os cores da maquina
-- **Escalabilidade horizontal:** consistent hashing distribui chaves entre nos
-- **Slab allocation:** memoria pre-alocada em slabs pra evitar fragmentacao
-- **LRU (Least Recently Used):** quando a memoria enche, remove o item menos acessado
-
-```
-Slab Allocation (como o Memcached organiza memoria):
-
-+------ Slab Class 1 (64 bytes) ------+
-| [item] [item] [item] [item] [item]  |
-+--------------------------------------+
-
-+------ Slab Class 2 (128 bytes) -----+
-| [item]   [item]   [item]   [item]   |
-+--------------------------------------+
-
-+------ Slab Class 3 (256 bytes) -----+
-| [item]      [item]      [item]      |
-+--------------------------------------+
-
-Cada item vai pro slab que melhor encaixa seu tamanho.
-Evita fragmentacao de memoria que malloc/free causaria.
-```
-
-**Padrao Cache-Aside com Memcached:**
-
-```
-1. App pede dado          2. Cache MISS             3. App busca no DB
-   ao Memcached              (nao tem)                 e grava no cache
-+-----+    GET     +-------+              +-----+    SET     +-------+
-| App |----------->| Memc. |              | App |----------->| Memc. |
-|     |<-----------| MISS! |              |     |            | salvo |
-+-----+            +-------+              +-----+            +-------+
-                                             |
-                                          +--+--+
-                                          | DB  |
-                                          +-----+
-
-4. Proximo request: Cache HIT (rapido!)
-+-----+    GET     +-------+
-| App |----------->| Memc. |
-|     |<-----------| HIT!  |  <-- resposta em <1ms
-+-----+  (valor)   +-------+
-```
-
-#### Redis: O Canivete Suico do Cache
-
-Redis e muito mais que um cache. E um **data structure server** em memoria.
-Suporta strings, listas, sets, hashes, sorted sets, streams, e mais.
-
-**Estruturas de Dados do Redis:**
-
-```
-STRINGS (o basico)
-  SET usuario:123:nome "Joao"
-  GET usuario:123:nome  --> "Joao"
-  INCR pagina:home:views --> 1, 2, 3, 4...
-
-LISTS (filas e pilhas)
-  LPUSH fila:emails "email1" "email2"
-  RPOP fila:emails --> "email1"
-  Uso: filas de tarefas, timelines
-
-SETS (conjuntos unicos)
-  SADD tags:post:1 "python" "redis" "cache"
-  SMEMBERS tags:post:1 --> {"python", "redis", "cache"}
-  SINTER tags:post:1 tags:post:2 --> tags em comum
-  Uso: tags, amigos em comum, deduplicacao
-
-HASHES (objetos)
-  HSET usuario:123 nome "Joao" idade 30 cidade "SP"
-  HGET usuario:123 nome --> "Joao"
-  HGETALL usuario:123 --> {nome: "Joao", idade: 30, cidade: "SP"}
-  Uso: sessoes, perfis, configuracoes
-
-SORTED SETS (ranking)
-  ZADD leaderboard 100 "jogador1" 200 "jogador2" 150 "jogador3"
-  ZREVRANGE leaderboard 0 2 --> ["jogador2", "jogador3", "jogador1"]
-  ZRANK leaderboard "jogador1" --> posicao no ranking
-  Uso: leaderboards, feeds ordenados por relevancia
-```
-
-**Persistencia: RDB vs AOF**
-
-```
-RDB (Snapshots periodicos)               AOF (Append-Only File / Write-Ahead Log)
-
-Salva o estado inteiro do Redis           Registra CADA operacao de escrita
-em intervalos regulares                   num arquivo sequencial
-
-+-------+    a cada 5min    +------+     +-------+   cada escrita   +------+
-| Redis |------------------>| .rdb |     | Redis |----------------->| .aof |
-| (RAM) |                   | file |     | (RAM) |                  | file |
-+-------+                   +------+     +-------+                  +------+
-
-Vantagens:                               Vantagens:
-- Arquivo compacto                        - Perda minima de dados
-- Otimo pra backups                       - Pode reconstruir o estado
-- Rapido pra restaurar                      completo do zero
-
-Desvantagens:                            Desvantagens:
-- Perde dados entre snapshots             - Arquivo maior
-  (ate 5 minutos de dados)                - Restauracao mais lenta
-- Fork pesado em datasets grandes         - I/O mais intenso
-```
-
-| Criterio           | RDB                    | AOF                          |
-|--------------------|------------------------|------------------------------|
-| Perda de dados     | Ate minutos            | Ate 1 segundo (fsync=always) |
-| Tamanho do arquivo | Compacto               | Grande (pode reescrever)     |
-| Velocidade restore | Rapido                 | Lento                        |
-| Impacto em prod    | Fork pesado            | I/O constante                |
-| Recomendacao       | Backup + disaster rec  | Durabilidade maxima          |
-
-**Na pratica:** use os dois juntos. RDB pra backups rapidos, AOF pra nao perder dados.
-
-#### Arquiteturas de Deploy do Redis
-
-**1. Single Instance (desenvolvimento)**
-
-```
-+--------+         +---------+
-| App    |-------->| Redis   |
-|        |         | (unico) |
-+--------+         +---------+
-
-Problema: SPOF (Single Point of Failure)
-Se o Redis cair, tudo para.
-```
-
-**2. Redis HA (Alta Disponibilidade com Replica)**
-
-```
-+--------+         +---------+     replicacao     +---------+
-| App    |-------->| Redis   |------------------->| Redis   |
-|        |         | PRIMARY |                    | REPLICA |
-+--------+         +---------+                    +---------+
-   |                                                  ^
-   |              (se o primary cair,                  |
-   +--------------  promove a replica) ---------------+
-
-Problema: failover MANUAL. Alguem tem que promover a replica.
-```
-
-**3. Redis Sentinel (failover automatico)**
-
-```
-              +-------------+
-              | Sentinel 1  |
-              +------+------+
-                     |
-+-------------+      |      +-------------+
-| Sentinel 2  |------+------| Sentinel 3  |
-+-------------+             +-------------+
-       |                          |
-       |    monitoram             |
-       v                          v
-+---------+     replicacao     +---------+
-| Redis   |------------------>| Redis   |
-| PRIMARY |                   | REPLICA |
-+---------+                   +---------+
-
-Os Sentinels monitoram o primary.
-Se ele cair, AUTOMATICAMENTE promovem a replica.
-Quorum: maioria dos sentinels precisa concordar que o primary morreu.
-Minimo: 3 sentinels (pra ter quorum de 2).
-```
-
-**4. Redis Cluster (escalabilidade horizontal)**
-
-```
-+------------------------------------------------------------------+
-|                       Redis Cluster                              |
-|                                                                  |
-|  +----------+         +----------+         +----------+          |
-|  | Node A   |         | Node B   |         | Node C   |          |
-|  | slots    |         | slots    |         | slots    |          |
-|  | 0-5460   |         | 5461-10922|        | 10923-16383|        |
-|  +----+-----+         +----+-----+         +----+-----+          |
-|       |                     |                    |               |
-|  +----+-----+         +----+-----+         +----+-----+          |
-|  | Replica  |         | Replica  |         | Replica  |          |
-|  | A1       |         | B1       |         | C1       |          |
-|  +----------+         +----------+         +----------+          |
-+------------------------------------------------------------------+
-
-Cada node e responsavel por um range de hash slots (total: 16384).
-Chave "usuario:123" -> CRC16("usuario:123") % 16384 -> slot 7832 -> Node B
-
-Vantagens:
-- Escala horizontalmente (mais nos = mais memoria + throughput)
-- Failover automatico (replicas promovidas se o primary cair)
-- Sem single point of failure
-
-Limitacoes:
-- Multi-key operations so funcionam se as chaves estao no mesmo slot
-- Mais complexo pra operar
-```
-
-#### Gerenciamento de Memoria do Redis
-
-**Forking e Copy-on-Write (COW):**
-
-Quando o Redis faz um snapshot RDB ou rewrite do AOF, ele usa `fork()`:
-
-```
-ANTES do fork:
-+------------------+
-| Processo Redis   |
-| [pagina1] [pag2] |  <-- dados em memoria
-| [pagina3] [pag4] |
-+------------------+
-
-DEPOIS do fork:
-+------------------+     +------------------+
-| Processo Redis   |     | Processo Filho   |
-| (continua ativo) |     | (salva snapshot) |
-+------------------+     +------------------+
-        |                        |
-        +--- ambos apontam ------+
-        |    pras MESMAS paginas |
-        v                        v
-   [pagina1] [pag2] [pag3] [pag4]
-
-Copy-on-Write:
-Se o Redis (pai) ESCREVE na pagina2:
-   [pagina1] [pag2-NOVA] [pag3] [pag4]   <-- pai usa a copia nova
-              [pag2-VELHA]                 <-- filho ainda ve a original
-
-Resultado: O filho salva um snapshot consistente
-           enquanto o pai continua atendendo requests!
-
-Risco: Se muitas paginas mudarem durante o fork,
-       o uso de memoria pode DOBRAR temporariamente.
-```
-
-#### Redis vs Memcached: Quando Usar Cada Um
-
-| Criterio                  | Redis                          | Memcached                      |
-|---------------------------|--------------------------------|--------------------------------|
-| Estruturas de dados       | Strings, lists, sets, hashes,  | Apenas strings (key-value)     |
-|                           | sorted sets, streams, etc.     |                                |
-| Persistencia              | RDB + AOF                      | Nenhuma (so memoria)           |
-| Replicacao                | Sim (primary-replica)          | Nao nativo                     |
-| Pub/Sub                   | Sim                            | Nao                            |
-| Threading                 | Single-threaded (I/O threads   | Multithreaded                  |
-|                           | a partir do Redis 6)           |                                |
-| Escalabilidade horizontal | Redis Cluster                  | Consistent hashing (cliente)   |
-| Memoria                   | Overhead por estrutura         | Mais eficiente (slab alloc)    |
-| Caso de uso ideal         | Sessoes, filas, leaderboards,  | Cache simples de queries,      |
-|                           | rate limiting, real-time        | cache de paginas, fragments    |
-| Complexidade operacional  | Media-alta                     | Baixa                          |
-
-**Regra pratica:**
-- Precisa so de cache key-value simples e alta performance? **Memcached**
-- Precisa de estruturas de dados, persistencia ou pub/sub? **Redis**
-- Na duvida? **Redis** (faz tudo que o Memcached faz e mais)
-
-#### AWS ElastiCache
-
-O ElastiCache e o servico gerenciado da AWS pra Redis e Memcached.
-
-```
-+------------------+         +---------------------------+
-|  Sua aplicacao   |         |  ElastiCache              |
-|  (EC2, Lambda,   |-------->|  +-------+  +-------+    |
-|   ECS, EKS)      |         |  | Node1 |  | Node2 |    |
-+------------------+         |  | (pri) |->| (rep) |    |
-                              |  +-------+  +-------+    |
-                              |  Redis ou Memcached       |
-                              +---------------------------+
-
-Vantagens do gerenciado:
-- Patches automaticos
-- Backup automatico (Redis)
-- Failover automatico (Multi-AZ)
-- Monitoramento integrado (CloudWatch)
-- Escala com poucos cliques
-```
+**Para SRE**: erasure coding e o que torna servicos como S3 e GCS economicamente viaveis para armazenar petabytes. O trade-off e claro -- menor custo de storage em troca de maior custo computacional de leitura e reconstrucao. Em CDNs, erasure coding e usado no storage backend (origin storage), nao no edge cache onde latencia de leitura e prioritaria.
 
 ---
 
-## Lab 7: Maos na Massa (70%)
+## O Fluxo Completo: URL ate Rendering
 
-### Opcao Go
+Quando um usuario digita uma URL no browser, a sequencia completa e:
 
-Arquivos equivalentes:
-- `../labs-golang/lab_07_session_store.go`
-- `../labs-golang/lab_07_pubsub.go`
-- `../labs-golang/lab_07_leaderboard.go`
-- `../labs-golang/lab_07_rate_limiter.go`
-- `../labs-golang/lab_07_mini_cdn.go`
+```
+1. DNS Resolution
+   Browser cache -> OS cache -> Recursive resolver -> Root -> TLD -> Authoritative -> IP
 
-```bash
-cd treinamentos/system-design/labs-golang
-go mod download
-go run lab_07_session_store.go
-go run lab_07_pubsub.go
-go run lab_07_leaderboard.go
-go run lab_07_rate_limiter.go
-go run lab_07_mini_cdn.go
+2. TCP Handshake (ou QUIC 0-RTT)
+   SYN -> SYN-ACK -> ACK (1 RTT)
+
+3. TLS Handshake
+   ClientHello -> ServerHello -> Certificate -> Finished (1-2 RTT)
+   (em QUIC, integrado no passo 2 com 0-RTT para reconexoes)
+
+4. HTTP Request/Response
+   GET /index.html -> 200 OK + HTML
+
+5. Rendering Pipeline
+   Parse HTML -> Build DOM -> Parse CSS -> Build CSSOM -> Render Tree -> Layout -> Paint -> Composite
+   (requests adicionais para JS, CSS, imagens disparam novos ciclos de fetch)
 ```
 
-### Part A: Redis na Pratica com Docker
+Cada etapa adiciona latencia. CDN no edge elimina passos 1-4 para conteudo cacheado (resolve para IP proximo, conexao ja estabelecida com keep-alive, conteudo servido localmente).
 
-#### Setup: Subindo o Redis
-
-```bash
-# Subir Redis com Docker
-docker run -d --name redis-lab -p 6379:6379 redis:7-alpine
-
-# Testar conexao
-docker exec -it redis-lab redis-cli ping
-# Resposta: PONG
-```
-
-#### Instalando dependencias Python
-
-```bash
-pip install redis
-```
-
-#### 1. Session Storage (Armazenamento de Sessoes)
-
-```python
-"""
-session_store.py - Gerenciamento de sessoes com Redis
-
-Em vez de guardar sessoes no servidor (que nao escala),
-guardamos no Redis. Qualquer instancia do app pode ler a sessao.
-"""
-
-import redis
-import json
-import uuid
-import time
-
-
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
-
-SESSION_TTL = 1800  # 30 minutos
-
-
-def criar_sessao(usuario_id: str, dados: dict) -> str:
-    """Cria uma nova sessao e retorna o session_id."""
-    session_id = str(uuid.uuid4())
-
-    sessao = {
-        "usuario_id": usuario_id,
-        "criado_em": time.time(),
-        "dados": json.dumps(dados),
-    }
-
-    # HSET salva como hash (estrutura ideal pra sessoes)
-    r.hset(f"sessao:{session_id}", mapping=sessao)
-    r.expire(f"sessao:{session_id}", SESSION_TTL)
-
-    # Indice reverso: saber qual sessao pertence a qual usuario
-    r.set(f"usuario_sessao:{usuario_id}", session_id, ex=SESSION_TTL)
-
-    print(f"[+] Sessao criada: {session_id[:8]}... para usuario {usuario_id}")
-    return session_id
-
-
-def obter_sessao(session_id: str) -> dict | None:
-    """Busca uma sessao pelo session_id."""
-    sessao = r.hgetall(f"sessao:{session_id}")
-
-    if not sessao:
-        print(f"[-] Sessao {session_id[:8]}... nao encontrada ou expirada")
-        return None
-
-    # Renovar TTL a cada acesso (sliding expiration)
-    r.expire(f"sessao:{session_id}", SESSION_TTL)
-
-    print(f"[+] Sessao encontrada para usuario {sessao['usuario_id']}")
-    return sessao
-
-
-def destruir_sessao(session_id: str) -> None:
-    """Remove uma sessao (logout)."""
-    sessao = r.hgetall(f"sessao:{session_id}")
-
-    if sessao:
-        r.delete(f"sessao:{session_id}")
-        r.delete(f"usuario_sessao:{sessao['usuario_id']}")
-        print(f"[+] Sessao {session_id[:8]}... destruida")
-
-
-# --- Teste ---
-if __name__ == "__main__":
-    # Simular login
-    sid = criar_sessao("joao_123", {"role": "admin", "tema": "dark"})
-
-    # Simular request autenticado
-    sessao = obter_sessao(sid)
-    print(f"    Dados: {sessao}")
-
-    # Simular logout
-    destruir_sessao(sid)
-
-    # Tentar acessar sessao destruida
-    obter_sessao(sid)
-```
-
-#### 2. Leaderboard com Sorted Sets
-
-```python
-"""
-leaderboard.py - Ranking de jogadores com Redis Sorted Sets
-
-Sorted Sets sao PERFEITOS pra leaderboards:
-- ZADD adiciona/atualiza score em O(log N)
-- ZREVRANGE retorna top N em O(log N + M)
-- ZRANK retorna posicao em O(log N)
-"""
-
-import redis
-import random
-
-
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
-
-LEADERBOARD_KEY = "game:leaderboard"
-
-
-def adicionar_pontuacao(jogador: str, pontos: int) -> None:
-    """Adiciona (ou incrementa) pontuacao de um jogador."""
-    novo_score = r.zincrby(LEADERBOARD_KEY, pontos, jogador)
-    posicao = r.zrevrank(LEADERBOARD_KEY, jogador)
-    print(f"[+] {jogador}: +{pontos} pts (total: {int(novo_score)}, posicao: #{posicao + 1})")
-
-
-def top_jogadores(n: int = 10) -> list:
-    """Retorna os top N jogadores com suas pontuacoes."""
-    resultado = r.zrevrange(LEADERBOARD_KEY, 0, n - 1, withscores=True)
-    print(f"\n{'='*40}")
-    print(f" TOP {n} JOGADORES")
-    print(f"{'='*40}")
-    for i, (jogador, score) in enumerate(resultado, 1):
-        barra = "#" * int(score / 10)
-        print(f" {i:>2}. {jogador:<15} {int(score):>6} pts  {barra}")
-    print(f"{'='*40}\n")
-    return resultado
-
-
-def posicao_jogador(jogador: str) -> int | None:
-    """Retorna a posicao de um jogador no ranking."""
-    pos = r.zrevrank(LEADERBOARD_KEY, jogador)
-    if pos is not None:
-        score = r.zscore(LEADERBOARD_KEY, jogador)
-        total = r.zcard(LEADERBOARD_KEY)
-        print(f"[i] {jogador} esta em #{pos + 1} de {total} ({int(score)} pts)")
-    return pos
-
-
-# --- Teste ---
-if __name__ == "__main__":
-    r.delete(LEADERBOARD_KEY)  # Limpar ranking anterior
-
-    jogadores = ["alice", "bob", "carlos", "diana", "eduardo",
-                 "fernanda", "gabriel", "helena", "igor", "julia"]
-
-    # Simular partidas
-    print("Simulando 50 partidas...\n")
-    for _ in range(50):
-        jogador = random.choice(jogadores)
-        pontos = random.randint(10, 100)
-        adicionar_pontuacao(jogador, pontos)
-
-    # Mostrar ranking final
-    top_jogadores(10)
-
-    # Consultar jogador especifico
-    posicao_jogador("alice")
-```
-
-#### 3. Rate Limiter com INCR + EXPIRE
-
-```python
-"""
-rate_limiter.py - Limitador de taxa com Redis
-
-Implementa o padrao "Fixed Window Counter":
-- Cada janela de tempo tem um contador
-- Se o contador excede o limite, bloqueia
-- O contador expira automaticamente (EXPIRE)
-"""
-
-import redis
-import time
-
-
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
-
-
-def verificar_rate_limit(
-    identificador: str,
-    limite: int = 10,
-    janela_segundos: int = 60,
-) -> dict:
-    """
-    Verifica se o identificador (IP, user_id, API key) excedeu o limite.
-
-    Retorna:
-        {"permitido": bool, "restante": int, "reset_em": int}
-    """
-    chave = f"rate_limit:{identificador}:{int(time.time()) // janela_segundos}"
-
-    # INCR atomico: incrementa e retorna o novo valor
-    contagem = r.incr(chave)
-
-    # Se e o primeiro request nessa janela, seta o TTL
-    if contagem == 1:
-        r.expire(chave, janela_segundos)
-
-    ttl = r.ttl(chave)
-    restante = max(0, limite - contagem)
-    permitido = contagem <= limite
-
-    status = "PERMITIDO" if permitido else "BLOQUEADO"
-    print(
-        f"[{status}] {identificador}: "
-        f"{contagem}/{limite} requests "
-        f"(restante: {restante}, reset em: {ttl}s)"
-    )
-
-    return {
-        "permitido": permitido,
-        "restante": restante,
-        "reset_em": ttl,
-    }
-
-
-def rate_limit_sliding_window(
-    identificador: str,
-    limite: int = 10,
-    janela_segundos: int = 60,
-) -> bool:
-    """
-    Rate limiter com Sliding Window Log (mais preciso).
-    Usa um Sorted Set onde o score e o timestamp.
-    """
-    agora = time.time()
-    chave = f"rate_limit_sw:{identificador}"
-
-    pipeline = r.pipeline()
-
-    # Remover entries mais velhas que a janela
-    pipeline.zremrangebyscore(chave, 0, agora - janela_segundos)
-
-    # Contar entries na janela atual
-    pipeline.zcard(chave)
-
-    # Adicionar o request atual
-    pipeline.zadd(chave, {f"{agora}": agora})
-
-    # Setar expiracao da chave
-    pipeline.expire(chave, janela_segundos)
-
-    resultados = pipeline.execute()
-    contagem = resultados[1]  # resultado do ZCARD
-
-    permitido = contagem < limite
-    status = "PERMITIDO" if permitido else "BLOQUEADO"
-    print(
-        f"[{status}] (sliding) {identificador}: "
-        f"{contagem}/{limite} requests na janela"
-    )
-
-    return permitido
-
-
-# --- Teste ---
-if __name__ == "__main__":
-    print("=== Fixed Window Rate Limiter ===\n")
-
-    # Simular 15 requests de um mesmo IP (limite: 10/minuto)
-    for i in range(15):
-        verificar_rate_limit("192.168.1.100", limite=10, janela_segundos=60)
-        time.sleep(0.1)
-
-    print("\n=== Sliding Window Rate Limiter ===\n")
-
-    for i in range(15):
-        rate_limit_sliding_window("192.168.1.200", limite=10, janela_segundos=60)
-        time.sleep(0.1)
-```
-
-#### 4. Pub/Sub Messaging
-
-```python
-"""
-pubsub.py - Sistema de mensagens Pub/Sub com Redis
-
-Redis Pub/Sub permite comunicacao em tempo real entre servicos.
-Publicadores enviam mensagens para canais.
-Assinantes recebem mensagens dos canais que assinaram.
-
-IMPORTANTE: Pub/Sub do Redis e fire-and-forget.
-Se o assinante nao estiver online, PERDE a mensagem.
-Para filas persistentes, use Redis Streams.
-"""
-
-import redis
-import threading
-import time
-import json
-
-
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
-
-
-def assinante(nome: str, canais: list[str]) -> None:
-    """Assinante que escuta mensagens de um ou mais canais."""
-    # Cada assinante precisa de sua propria conexao
-    conn = redis.Redis(host="localhost", port=6379, decode_responses=True)
-    pubsub = conn.pubsub()
-    pubsub.subscribe(*canais)
-
-    print(f"[{nome}] Inscrito nos canais: {canais}")
-
-    for mensagem in pubsub.listen():
-        if mensagem["type"] == "message":
-            dados = json.loads(mensagem["data"])
-            canal = mensagem["channel"]
-            print(f"[{nome}] Recebeu em '{canal}': {dados}")
-
-            # Condicao de parada pra nao rodar pra sempre
-            if dados.get("tipo") == "shutdown":
-                print(f"[{nome}] Desconectando...")
-                break
-
-    pubsub.unsubscribe()
-
-
-def publicador(canal: str, mensagens: list[dict], intervalo: float = 1.0) -> None:
-    """Publica mensagens em um canal com intervalo entre elas."""
-    time.sleep(0.5)  # Dar tempo pros assinantes se conectarem
-
-    for msg in mensagens:
-        r.publish(canal, json.dumps(msg))
-        print(f"[PUB] Enviou para '{canal}': {msg}")
-        time.sleep(intervalo)
-
-
-# --- Teste ---
-if __name__ == "__main__":
-    print("=== Redis Pub/Sub Demo ===\n")
-
-    # Criar assinantes em threads separadas
-    t1 = threading.Thread(
-        target=assinante,
-        args=("Servico-Notificacoes", ["pedidos", "pagamentos"]),
-        daemon=True,
-    )
-    t2 = threading.Thread(
-        target=assinante,
-        args=("Servico-Estoque", ["pedidos"]),
-        daemon=True,
-    )
-    t3 = threading.Thread(
-        target=assinante,
-        args=("Servico-Analytics", ["pedidos", "pagamentos"]),
-        daemon=True,
-    )
-
-    t1.start()
-    t2.start()
-    t3.start()
-
-    # Publicar mensagens
-    mensagens_pedidos = [
-        {"tipo": "novo_pedido", "pedido_id": 1001, "valor": 59.90},
-        {"tipo": "novo_pedido", "pedido_id": 1002, "valor": 149.00},
-        {"tipo": "pedido_cancelado", "pedido_id": 1001},
-        {"tipo": "shutdown"},
-    ]
-
-    mensagens_pagamentos = [
-        {"tipo": "pagamento_confirmado", "pedido_id": 1001, "metodo": "pix"},
-        {"tipo": "pagamento_recusado", "pedido_id": 1002, "motivo": "saldo"},
-        {"tipo": "shutdown"},
-    ]
-
-    pub1 = threading.Thread(
-        target=publicador,
-        args=("pedidos", mensagens_pedidos, 0.5),
-    )
-    pub2 = threading.Thread(
-        target=publicador,
-        args=("pagamentos", mensagens_pagamentos, 0.8),
-    )
-
-    pub1.start()
-    pub2.start()
-
-    pub1.join()
-    pub2.join()
-    time.sleep(2)
-
-    print("\n[FIM] Demo Pub/Sub encerrada")
-```
+**Para SRE**: o tempo ate o primeiro byte (TTFB) e diretamente afetado por DNS + TCP + TLS + server processing. Em um cenario sem CDN, um usuario em Tokyo acessando um origin em Virginia adiciona ~200ms so de RTT de rede. Com edge node em Tokyo, o RTT cai para <10ms. Isso e a justificativa economica e tecnica para CDN.
 
 ---
 
-### Part B: Simulador de Mini-CDN
+## Case Study: Tile-based Map Rendering
 
-```python
-"""
-mini_cdn.py - Simulador de CDN com Redis
+Google Maps e um exemplo real de CDN + caching em escala global.
 
-Simula uma CDN com:
-- 1 servidor de origem (conteudo "caro" de gerar)
-- 3 edge servers (cacheiam conteudo localmente)
-- Roteamento DNS-like (roteia pro edge mais proximo)
-- Metricas de cache hit/miss
+### Como funciona
 
-Cada edge server e um prefixo diferente no Redis,
-simulando servidores independentes.
-"""
+O mapa do mundo e pre-renderizado em **tiles** (imagens quadradas de 256x256 pixels) em multiplos zoom levels. Cada zoom level quadruplica o numero de tiles:
 
-import redis
-import time
-import random
-import hashlib
-from dataclasses import dataclass, field
+| Zoom level | Numero de tiles | Uso tipico |
+|---|---|---|
+| 0 | 1 | Mundo inteiro |
+| 5 | 1.024 | Pais |
+| 10 | ~1M | Cidade |
+| 15 | ~1B | Rua |
+| 20 | ~1T | Edificio |
 
+### CDN em acao
 
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
+- Tiles sao **estaticos** por zoom level e coordenada -- ideais para cache agressivo
+- Pull CDN com TTL longo (tiles nao mudam frequentemente)
+- URL deterministica: `/tile/{zoom}/{x}/{y}.png` -- cache key natural
+- Usuarios na mesma regiao acessam os mesmos tiles -- hit rate altissimo no edge
+- Pre-rendering (push) para tiles de alta demanda (cidades grandes, zoom levels populares)
 
-
-# ============================================================
-# SERVIDOR DE ORIGEM
-# ============================================================
-
-class OriginServer:
-    """Servidor de origem -- gerar conteudo e 'caro' (lento)."""
-
-    def __init__(self):
-        self.request_count = 0
-        # Conteudo disponivel na origem
-        self.conteudos = {
-            "/index.html": "Pagina inicial do site - versao 1.0",
-            "/produto/1": "Produto: Teclado Mecanico RGB - R$ 299,90",
-            "/produto/2": "Produto: Mouse Gamer 16000 DPI - R$ 189,90",
-            "/produto/3": "Produto: Monitor 27 4K IPS - R$ 2.499,00",
-            "/api/precos": "JSON com precos atualizados em tempo real",
-            "/video/intro.mp4": "DADOS_BINARIOS_VIDEO_" + "X" * 500,
-            "/css/style.css": "body { font-family: sans-serif; color: #333; }",
-            "/js/app.js": "console.log('App carregado'); // bundle 500KB",
-        }
-
-    def get_conteudo(self, path: str) -> dict | None:
-        """Simula busca 'cara' na origem."""
-        self.request_count += 1
-
-        # Simular latencia alta da origem (50-200ms)
-        latencia = random.uniform(0.05, 0.2)
-        time.sleep(latencia)
-
-        if path in self.conteudos:
-            conteudo = self.conteudos[path]
-            etag = hashlib.md5(conteudo.encode()).hexdigest()[:8]
-            print(
-                f"  [ORIGEM] Servindo {path} "
-                f"(latencia: {latencia*1000:.0f}ms, "
-                f"requests totais: {self.request_count})"
-            )
-            return {
-                "conteudo": conteudo,
-                "etag": etag,
-                "gerado_em": time.time(),
-            }
-        return None
-
-
-# ============================================================
-# EDGE SERVER
-# ============================================================
-
-@dataclass
-class EdgeStats:
-    hits: int = 0
-    misses: int = 0
-
-    @property
-    def total(self) -> int:
-        return self.hits + self.misses
-
-    @property
-    def hit_ratio(self) -> float:
-        return (self.hits / self.total * 100) if self.total > 0 else 0.0
-
-
-class EdgeServer:
-    """Servidor de borda (edge) -- cache local com TTL."""
-
-    def __init__(self, nome: str, regiao: str, origin: OriginServer, ttl: int = 30):
-        self.nome = nome
-        self.regiao = regiao
-        self.origin = origin
-        self.ttl = ttl
-        self.prefix = f"edge:{nome}"
-        self.stats = EdgeStats()
-
-    def get(self, path: str) -> dict:
-        """Busca conteudo: primeiro no cache local, depois na origem."""
-        chave = f"{self.prefix}:{path}"
-        inicio = time.time()
-
-        # Tentar cache local (Redis simula a memoria do edge)
-        cached = r.hgetall(chave)
-
-        if cached:
-            # CACHE HIT
-            self.stats.hits += 1
-            latencia = (time.time() - inicio) * 1000
-            print(
-                f"  [EDGE {self.nome}] HIT  {path} "
-                f"(latencia: {latencia:.1f}ms)"
-            )
-            return {
-                "conteudo": cached["conteudo"],
-                "fonte": f"edge-{self.nome}",
-                "cache": "HIT",
-                "latencia_ms": latencia,
-            }
-
-        # CACHE MISS -- buscar na origem
-        self.stats.misses += 1
-        print(f"  [EDGE {self.nome}] MISS {path} -- buscando na origem...")
-
-        resultado = self.origin.get_conteudo(path)
-
-        if resultado is None:
-            return {"conteudo": None, "fonte": "origin", "cache": "MISS", "erro": "404"}
-
-        # Salvar no cache do edge
-        r.hset(chave, mapping={
-            "conteudo": resultado["conteudo"],
-            "etag": resultado["etag"],
-            "cached_em": str(resultado["gerado_em"]),
-        })
-        r.expire(chave, self.ttl)
-
-        latencia = (time.time() - inicio) * 1000
-        print(
-            f"  [EDGE {self.nome}] Cacheado {path} "
-            f"(TTL: {self.ttl}s, latencia total: {latencia:.1f}ms)"
-        )
-
-        return {
-            "conteudo": resultado["conteudo"],
-            "fonte": f"origin-via-edge-{self.nome}",
-            "cache": "MISS",
-            "latencia_ms": latencia,
-        }
-
-    def invalidar(self, path: str) -> None:
-        """Invalida (purge) um conteudo do cache."""
-        chave = f"{self.prefix}:{path}"
-        removido = r.delete(chave)
-        status = "removido" if removido else "nao estava no cache"
-        print(f"  [EDGE {self.nome}] PURGE {path} ({status})")
-
-
-# ============================================================
-# DNS ROUTER (Roteamento para o edge mais proximo)
-# ============================================================
-
-class DnsRouter:
-    """Simula roteamento DNS baseado em localizacao."""
-
-    def __init__(self):
-        self.edges: dict[str, EdgeServer] = {}
-        self.regiao_map: dict[str, str] = {}
-
-    def registrar_edge(self, edge: EdgeServer, regioes: list[str]) -> None:
-        """Registra um edge server e as regioes que ele atende."""
-        self.edges[edge.nome] = edge
-        for regiao in regioes:
-            self.regiao_map[regiao] = edge.nome
-
-    def resolver(self, regiao_usuario: str) -> EdgeServer:
-        """Resolve qual edge server atende a regiao do usuario."""
-        edge_nome = self.regiao_map.get(regiao_usuario)
-        if edge_nome and edge_nome in self.edges:
-            return self.edges[edge_nome]
-        # Fallback: retorna qualquer edge
-        return list(self.edges.values())[0]
-
-
-# ============================================================
-# SIMULACAO
-# ============================================================
-
-def limpar_cache_edges():
-    """Remove todas as chaves de edge do Redis."""
-    for chave in r.scan_iter("edge:*"):
-        r.delete(chave)
-
-
-def main():
-    print("=" * 60)
-    print(" SIMULADOR DE MINI-CDN")
-    print("=" * 60)
-
-    limpar_cache_edges()
-
-    # Setup
-    origin = OriginServer()
-
-    edge_sp = EdgeServer("SP", "sudeste", origin, ttl=30)
-    edge_us = EdgeServer("US-East", "eua", origin, ttl=30)
-    edge_eu = EdgeServer("EU-West", "europa", origin, ttl=30)
-
-    dns = DnsRouter()
-    dns.registrar_edge(edge_sp, ["sao_paulo", "rio", "belo_horizonte", "brasilia"])
-    dns.registrar_edge(edge_us, ["new_york", "miami", "chicago"])
-    dns.registrar_edge(edge_eu, ["london", "paris", "berlin"])
-
-    # --- Simulacao 1: Requests de diferentes regioes ---
-    print("\n--- Simulacao 1: Primeiro acesso (MISS em todos os edges) ---\n")
-
-    for regiao in ["sao_paulo", "new_york", "london"]:
-        edge = dns.resolver(regiao)
-        print(f"Usuario em {regiao} -> Edge {edge.nome}:")
-        edge.get("/index.html")
-        print()
-
-    # --- Simulacao 2: Requests repetidos (HITs) ---
-    print("\n--- Simulacao 2: Acesso repetido (HITs!) ---\n")
-
-    for regiao in ["sao_paulo", "rio", "belo_horizonte"]:
-        edge = dns.resolver(regiao)
-        print(f"Usuario em {regiao} -> Edge {edge.nome}:")
-        edge.get("/index.html")
-        print()
-
-    # --- Simulacao 3: Conteudo variado ---
-    print("\n--- Simulacao 3: Acessos variados (mix de HITs e MISSes) ---\n")
-
-    cenarios = [
-        ("sao_paulo", "/produto/1"),
-        ("sao_paulo", "/produto/2"),
-        ("rio", "/produto/1"),       # HIT (mesmo edge que SP)
-        ("new_york", "/produto/1"),  # MISS (edge diferente)
-        ("new_york", "/produto/1"),  # HIT
-        ("london", "/css/style.css"),
-        ("paris", "/css/style.css"),  # HIT (mesmo edge que London)
-        ("sao_paulo", "/produto/1"),  # HIT
-    ]
-
-    for regiao, path in cenarios:
-        edge = dns.resolver(regiao)
-        print(f"Usuario em {regiao} -> {path}:")
-        edge.get(path)
-        print()
-
-    # --- Simulacao 4: Cache invalidation ---
-    print("\n--- Simulacao 4: Invalidacao de cache ---\n")
-
-    print("Produto 1 mudou de preco! Invalidando em todos os edges...\n")
-    for edge in [edge_sp, edge_us, edge_eu]:
-        edge.invalidar("/produto/1")
-
-    print("\nProximo acesso vai buscar na origem (MISS):\n")
-    edge = dns.resolver("sao_paulo")
-    edge.get("/produto/1")
-
-    # --- Estatisticas finais ---
-    print("\n" + "=" * 60)
-    print(" ESTATISTICAS FINAIS")
-    print("=" * 60)
-
-    print(f"\n{'Edge':<15} {'Hits':>6} {'Misses':>8} {'Total':>7} {'Hit Ratio':>10}")
-    print("-" * 50)
-
-    total_hits = 0
-    total_misses = 0
-
-    for edge in [edge_sp, edge_us, edge_eu]:
-        stats = edge.stats
-        total_hits += stats.hits
-        total_misses += stats.misses
-        print(
-            f"{edge.nome:<15} {stats.hits:>6} {stats.misses:>8} "
-            f"{stats.total:>7} {stats.hit_ratio:>9.1f}%"
-        )
-
-    total = total_hits + total_misses
-    global_ratio = (total_hits / total * 100) if total > 0 else 0
-    print("-" * 50)
-    print(
-        f"{'GLOBAL':<15} {total_hits:>6} {total_misses:>8} "
-        f"{total:>7} {global_ratio:>9.1f}%"
-    )
-
-    print(f"\nRequests que chegaram na origem: {origin.request_count}")
-    print(f"Requests que o edge resolveu sozinho: {total_hits}")
-    print(
-        f"\nSem CDN: {total} requests na origem"
-        f"\nCom CDN: {origin.request_count} requests na origem"
-        f"\nReducao de carga: {((total - origin.request_count) / total * 100):.1f}%"
-    )
-
-
-if __name__ == "__main__":
-    main()
-```
+**Para SRE**: este e o padrao de qualquer sistema que serve conteudo enderecavel por coordenadas -- dashboards com heatmaps, visualizacoes geoespaciais, imagens medicas com zoom. A chave e: conteudo enderecavel + imutavel por versao + acesso geograficamente correlacionado = candidato perfeito para CDN agressiva.
 
 ---
 
-## Desafio 7: Caching Real na AWS
+## Tabela de Trade-offs
 
-Agora que voce entendeu os conceitos, deploy de verdade:
-
-### Parte 1: ElastiCache Redis Cluster
-
-```
-Objetivo:
-- Criar um cluster ElastiCache Redis (Multi-AZ)
-- Conectar uma aplicacao (Lambda ou EC2) ao cluster
-- Implementar cache-aside para queries do DynamoDB
-
-Arquitetura:
-+----------+     +---------------+     +-----------+
-|  Lambda  |---->| ElastiCache   |     | DynamoDB  |
-|          |     | Redis (cache) |     | (origem)  |
-|          |     +-------+-------+     +-----+-----+
-|          |             |                   |
-|          |--- miss --->|--- busca -------->|
-|          |<-- set -----|<-- retorna -------|
-+----------+             |                   |
-```
-
-**Passos:**
-1. Criar VPC com subnets privadas
-2. Criar subnet group pro ElastiCache
-3. Criar cluster Redis (node type: cache.t3.micro pra lab)
-4. Criar Lambda na mesma VPC
-5. Implementar cache-aside no codigo da Lambda
-
-### Parte 2: CloudFront + S3
-
-```
-Objetivo:
-- Criar um bucket S3 com conteudo estatico
-- Configurar CloudFront distribution na frente do S3
-- Medir latencia com e sem CDN
-- Implementar invalidacao quando o conteudo muda
-
-Arquitetura:
-+---------+     +------------+     +--------+
-| Usuario |---->| CloudFront |---->| S3     |
-| (mundo) |     | (600+ PoPs)|     | Bucket |
-+---------+     +------------+     +--------+
-```
-
-**Passos:**
-1. Criar bucket S3 com website estatico
-2. Criar CloudFront distribution (Origin: S3)
-3. Configurar OAC (Origin Access Control)
-4. Testar acesso via CloudFront URL
-5. Medir latencia de diferentes regioes (usar https://www.webpagetest.org/)
-6. Atualizar conteudo no S3 e criar invalidacao no CloudFront
-
-### Parte 3: Invalidacao Automatica
-
-```bash
-# Script que atualiza conteudo e invalida cache automaticamente
-#!/bin/bash
-
-BUCKET="meu-bucket-lab7"
-DISTRIBUTION_ID="E1XXXXXXXXXX"
-
-# 1. Upload do novo conteudo
-aws s3 cp ./site/ s3://$BUCKET/ --recursive
-
-# 2. Invalidar cache no CloudFront
-aws cloudfront create-invalidation \
-    --distribution-id $DISTRIBUTION_ID \
-    --paths "/*"
-
-# 3. Verificar status da invalidacao
-aws cloudfront list-invalidations \
-    --distribution-id $DISTRIBUTION_ID \
-    --query 'InvalidationList.Items[0]'
-```
-
-### Parte 4: Medir Latencia
-
-```python
-"""
-medir_latencia.py - Compara latencia com e sem CDN
-"""
-
-import requests
-import time
-import statistics
-
-
-def medir(url: str, n: int = 20) -> dict:
-    """Faz N requests e retorna estatisticas de latencia."""
-    latencias = []
-
-    for i in range(n):
-        inicio = time.time()
-        resp = requests.get(url)
-        latencia = (time.time() - inicio) * 1000
-        latencias.append(latencia)
-
-    return {
-        "url": url,
-        "min": min(latencias),
-        "max": max(latencias),
-        "media": statistics.mean(latencias),
-        "mediana": statistics.median(latencias),
-        "p95": sorted(latencias)[int(n * 0.95)],
-    }
-
-
-if __name__ == "__main__":
-    urls = {
-        "S3 direto": "https://meu-bucket.s3.us-east-1.amazonaws.com/index.html",
-        "CloudFront": "https://d1xxxxxxxxxx.cloudfront.net/index.html",
-    }
-
-    print(f"{'Origem':<15} {'Min':>8} {'Media':>8} {'P95':>8} {'Max':>8}")
-    print("-" * 55)
-
-    for nome, url in urls.items():
-        stats = medir(url)
-        print(
-            f"{nome:<15} {stats['min']:>7.1f}ms "
-            f"{stats['media']:>7.1f}ms "
-            f"{stats['p95']:>7.1f}ms "
-            f"{stats['max']:>7.1f}ms"
-        )
-```
+| Decisao | Ganho | Perda |
+|---|---|---|
+| CDN push em vez de pull | Primeiro acesso rapido, controle total | Storage alto, pipeline de distribuicao complexo |
+| CDN pull em vez de push | Storage eficiente, operacao simples | Cache miss no primeiro acesso, risco de miss storm |
+| TTL baixo no DNS (30-60s) | Failover rapido, propagacao agil | Mais queries nos nameservers autoritativos |
+| TTL alto no DNS (3600s+) | Menos carga nos nameservers | Failover lento, propagacao demorada |
+| Versioned URLs em vez de purge | Invalidacao instantanea, sem janela inconsistente | Mais storage (versoes antigas no cache ate TTL) |
+| HTTP/3 (QUIC) em vez de HTTP/2 | Sem HoL blocking TCP, 0-RTT | Firewalls bloqueiam UDP, suporte limitado |
+| Erasure coding em vez de replicacao | 50% menos storage para mesma tolerancia | Maior latencia de leitura, CPU para reconstrucao |
+| Stale-while-revalidate | Zero latencia para usuario, resiliencia | Conteudo potencialmente desatualizado |
 
 ---
 
-## Reflexao
+## Anti-patterns
 
-> **"Quando voce escolheria Redis ao inves de Memcached, e vice-versa?"**
-
-Pense assim:
-
-- Voce so precisa cachear resultados de query SQL e servir rapidissimo?
-  **Memcached** -- simples, multithreaded, sem overhead de estruturas.
-
-- Voce precisa de leaderboards, sessoes complexas, filas, pub/sub,
-  ou quer que o cache sobreviva a um restart? **Redis** -- mais features,
-  mais flexibilidade, persistencia opcional.
-
-- Voce tem um cenario com MUITAS threads acessando cache simples?
-  **Memcached** -- o modelo multithreaded escala melhor nesse caso.
-
-- Na duvida? **Redis.** Ele faz tudo que o Memcached faz (cache key-value)
-  e ainda oferece um universo de funcionalidades extras.
-
-A resposta "certa" depende do problema. Nao existe bala de prata.
+| Anti-pattern | O que acontece | Como evitar |
+|---|---|---|
+| **TTL infinito sem estrategia de invalidacao** | Conteudo nunca atualiza, usuarios veem dados obsoletos indefinidamente | Use versioned URLs ou TTL finito com stale-while-revalidate |
+| **Purge global em deploy** | Todos os edge nodes perdem cache simultaneamente, origin recebe avalanche de requests | Invalide incrementalmente, use surrogate keys por recurso |
+| **DNS TTL alto sem pre-planejamento de failover** | Failover demora horas porque resolvers cachearam o IP antigo | Baixe TTL antes de manutencoes planejadas, monitore propagacao |
+| **Cache de respostas com dados do usuario** | CDN serve dados de um usuario para outro (vazamento de informacao) | Nunca cache respostas com `Authorization` header sem `Vary` correto; use `Cache-Control: private` |
+| **Ignorar `Vary` header** | CDN serve versao errada (ex: gzip para cliente que nao suporta) | Configure `Vary: Accept-Encoding` e valide com testes |
+| **Nao monitorar cache hit ratio** | Voce paga por CDN mas a maioria dos requests vai para a origem | Monitore hit ratio; investigue se <90% para conteudo estatico |
+| **Single DNS provider** | Um ataque DDoS no provider derruba todos os seus servicos | Use ao menos dois providers DNS com health check |
 
 ---
 
-## Conexao com o Livro
+## Labs
 
-**System Design on AWS** - Jayanth Kumar & Mandeep Singh (O'Reilly, 2025)
+| Lab | Arquivo | O que exercita |
+|---|---|---|
+| Mini CDN | `labs-golang/lab_07_mini_cdn/main.go` | Simula edge cache com origin fetch, TTL e cache miss/hit -- sinta a mecanica de pull CDN |
+| Session Store | `labs-golang/lab_07_session_store/main.go` | Store de sessao distribuido -- entenda o que NAO deve ir para CDN |
+| Rate Limiter | `labs-golang/lab_07_rate_limiter/main.go` | Rate limiting no edge -- proteja a origem antes que o trafego chegue |
+| Pub/Sub | `labs-golang/lab_07_pubsub/main.go` | Invalidacao de cache via pub/sub -- propague purge para multiplos edge nodes |
+| Leaderboard | `labs-golang/lab_07_leaderboard/main.go` | Ranking com cache em camadas -- dado que muda frequentemente vs cache agressivo |
 
-| Topico desta fase | Referencia no livro |
-|---|---|
-| Content Delivery Networks | Cap. 4 - Content Delivery Networks, p. 44-47 |
-| Push CDNs vs Pull CDNs | Cap. 4 - Push CDNs / Pull CDNs, p. 45 |
-| Memcached: arquitetura e slab allocation | Cap. 4 - Memcached, p. 47-48 |
-| Redis: estruturas de dados e persistencia | Cap. 4 - Redis, p. 49-54 |
-| Redis deployment (HA, Sentinel, Cluster) | Cap. 4 - Availability in Redis deployments, p. 50-51 |
-| Durabilidade (RDB vs AOF) | Cap. 4 - Durability in Redis deployment, p. 51-52 |
-| Gerenciamento de memoria (fork + CoW) | Cap. 4 - Memory management in Redis, p. 52-53 |
+### O que observar nos labs
 
-> Depois de fazer o lab, releia essas paginas. Voce vai perceber que
-> agora entende cada diagrama e cada trade-off mencionado no livro
-> porque voce CONSTRUIU isso com suas proprias maos.
+1. **Mini CDN**: compare latencia de cache hit vs cache miss. Observe o que acontece quando TTL expira para conteudo popular (miss storm)
+2. **Rate Limiter**: observe como limitar no edge protege a origem de picos de trafego
+3. **Pub/Sub**: simule invalidacao de cache e observe a propagacao para multiplos nodes
+4. **Leaderboard**: o desafio de cachear dados que mudam frequentemente -- qual TTL e aceitavel?
 
 ---
 
-**Proximo:** [Desafio Final - O Arquiteto](../desafio-final/README.md) - Junte tudo e projete um sistema completo na AWS
+## Aprofundamento nos Livros
+
+### Onde encontrar os PDFs
+
+| Sigla | Livro | Caminho |
+|---|---|---|
+| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
+| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+
+### Leituras para esta fase
+
+| Topico | Livro | Paginas | O que voce vai aprender |
+|---|---|---|---|
+| CDN: push vs pull, invalidation | BBG | p.84-86 | Mecanica interna de CDN, cache invalidation, TTL strategies |
+| Erasure coding | BBG | p.87-88 | Como dados sao distribuidos e reconstruidos em storage distribuido |
+| Domain Name System (DNS) lookup | BBG | p.97-98 | Resolucao completa: root -> TLD -> authoritative, caching em cada nivel |
+| What happens when you type a URL | BBG | p.99-100 | Fluxo completo: DNS -> TCP -> TLS -> HTTP -> rendering |
+| HTTP 1.0 -> 1.1 -> 2.0 -> 3.0 (QUIC) | BBG | p.53-54 | Evolucao de protocolos, multiplexing, server push, UDP-based QUIC |
+| How modern browsers work | BBG | p.63 | Rendering pipeline |
+| Map rendering | BBG | p.113 | Tile-based rendering, zoom levels -- CDN em acao |
+| Design Google Maps | BBG | p.115 | Case study: CDN + tiling + caching para escala global |
+
+---
+
+## Checklist de Competencia
+
+Antes de avancar para a Fase 8, voce deve saber responder:
+
+- [ ] Descreva o caminho completo de resolucao DNS: do browser ate o IP final. Onde caching acontece em cada nivel?
+- [ ] Qual a diferenca pratica entre push CDN e pull CDN? Quando cada estrategia e adequada?
+- [ ] O que e cache miss storm e quais tecnicas mitigam (stale-while-revalidate, request coalescing, TTL jitter)?
+- [ ] Como versioned URLs resolvem o problema de cache invalidation de forma superior a purge?
+- [ ] Explique head-of-line blocking em HTTP/2 sobre TCP e como HTTP/3 (QUIC) resolve isso.
+- [ ] O que e erasure coding e qual o trade-off comparado com replicacao simples?
+- [ ] Por que `stale-if-error` e um mecanismo de resiliencia e nao apenas uma otimizacao de performance?
+- [ ] Dado um sistema global com usuarios em 3 continentes, como voce estruturaria DNS + CDN para failover em <60s?
+
+Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
+
+---
+
+**Proximo**: [Fase 8 - A Fronteira](../fase-08-a-fronteira/README.md) - Seguranca arquitetural, autenticacao, autorizacao e API design

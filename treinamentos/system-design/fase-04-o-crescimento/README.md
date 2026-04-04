@@ -1,840 +1,311 @@
 # Fase 4: O Crescimento
 
-> **Pergunta Gatilho:** O Twitter passou de 20.000 tweets/dia em 2007 para 500 milhoes/dia
-> em 2013. Como voce prepararia um sistema para crescer 25.000x sem reescrever tudo?
+> O Twitter passou de 20.000 tweets/dia em 2007 para 500 milhoes/dia em 2013.
+> A diferenca entre o sistema que aguenta e o que tomba nao e sorte -- e um conjunto de decisoes
+> deliberadas sobre como crescer sem reescrever tudo.
 
 ---
 
-## A Analogia Feynman: A Rede de Restaurantes
+## Por que isso importa para SRE/Platform
 
-Imagine que voce tem um restaurante lotado. Voce tem duas opcoes:
+Voce ja viu um sistema cair porque "o trafego dobrou e ninguem planejou". Voce ja escalou verticalmente ate bater no teto da maior instancia disponivel. Voce ja discutiu se sharding resolve ou se o problema e que ninguem mediu a capacidade real antes de lancar a feature.
 
-**Opcao A: Cozinha Maior (Scale Up)**
-- Derruba a parede, compra um fogao industrial, contrata mais cozinheiros
-- Funciona ate certo ponto... mas o predio tem limite fisico
-- Se o restaurante pegar fogo, TUDO para
-
-**Opcao B: Mais Restaurantes (Scale Out)**
-- Abre uma filial no bairro vizinho, depois outra, depois outra
-- Cada filial funciona independente
-- Se uma filial fecha pra reforma, as outras continuam funcionando
-- Precisa de um sistema para distribuir clientes entre as filiais
-
-```
-SCALE UP (Cozinha Maior)              SCALE OUT (Mais Restaurantes)
-
-+---------------------------+         +--------+  +--------+  +--------+
-|                           |         |Rest. 1 |  |Rest. 2 |  |Rest. 3 |
-|   RESTAURANTE GIGANTE     |         |  :-)   |  |  :-)   |  |  :-)   |
-|                           |         +--------+  +--------+  +--------+
-|  Fogao industrial         |              |           |           |
-|  50 cozinheiros           |              +-----------+-----------+
-|  Mesa para 500            |                          |
-|                           |                   +------+------+
-|  Custo: $$$$$$$           |                   | DISTRIBUIDOR|
-|  Limite: teto do predio   |                   | de clientes |
-|                           |                   +-------------+
-+---------------------------+
-                                      Custo: $$$ cada (mas cresce infinito)
-Um ponto de falha.                    Se um cai, os outros seguram.
-```
-
-**Feynman diria:** *"Se voce precisa carregar mais peso, e melhor chamar mais amigos
-do que tentar ficar mais forte sozinho. Musculo tem limite, amigos nao."*
+Escalabilidade e a diferenca entre um sistema que cresce com o negocio e um que vira gargalo. Para SRE, nao basta saber que "horizontal e melhor" -- voce precisa saber **quando** escalar vertical, **como** particionar dados sem criar hotspots, **por que** read replicas resolvem 80% dos problemas de leitura, e **quanto** hardware o sistema realmente precisa. Capacity planning nao e chute -- e matematica com numeros reais.
 
 ---
 
-## Conceito Core: Escalabilidade e Manutenibilidade (30%)
+## Escalabilidade Vertical vs Horizontal
 
-### O que e Escalabilidade?
+### Vertical (Scale Up)
 
-Escalabilidade e a capacidade de um sistema **lidar com aumento de carga** sem
-degradar a performance. Nao e sobre ser rapido -- e sobre CONTINUAR rapido quando
-a carga multiplica por 10, 100 ou 25.000.
+Mais CPU, RAM, disco na mesma maquina. O servidor fica mais potente, mas continua sendo um so.
 
-```
-CARGA CRESCE 10x:
+- **Vantagem**: zero mudanca na aplicacao. Banco de dados, legado, workloads que exigem muita memoria -- tudo funciona sem refatorar.
+- **Limite**: a maior instancia da AWS tem 448 vCPUs e 24TB de RAM. Depois disso, acabou. E enquanto troca de instancia, tem downtime.
+- **Custo**: cresce exponencialmente. Dobrar a capacidade custa mais que o dobro.
+- **Risco**: ponto unico de falha. Se a maquina morre, tudo morre junto.
 
-Sistema NAO escalavel:          Sistema escalavel:
-  Latencia: 50ms -> 5000ms       Latencia: 50ms -> 55ms
-  Erros:    0% -> 30%             Erros:    0% -> 0.1%
-  Usuarios: furiosos              Usuarios: nem percebem
-```
+**Quando usar**: banco de dados relacional que nao suporta sharding facilmente, aplicacoes legadas que nao foram projetadas para distribuicao, cargas que exigem muita memoria em um unico processo (in-memory databases, caches grandes).
 
-### Tipo 1: Escalabilidade Vertical (Scale Up)
+### Horizontal (Scale Out)
 
-Voce pega o MESMO servidor e coloca mais recursos nele.
+Mais instancias identicas distribuindo a carga. Cada instancia e descartavel.
 
-```
-ANTES                    DEPOIS (Scale Up)
+- **Vantagem**: sem teto teorico de crescimento. Elimina ponto unico de falha. Custo cresce linearmente.
+- **Complexidade**: exige aplicacao stateless, load balancer, externalizacao de estado (sessoes, cache), e estrategia de consistencia.
+- **Pre-requisito**: a aplicacao precisa rodar em multiplas copias sem conflito. Se guarda estado local (sessao em memoria, arquivo no disco), precisa refatorar primeiro.
 
-+------------+           +------------------+
-| EC2 t3.micro|          | EC2 m5.4xlarge   |
-|             |          |                  |
-| 1 vCPU     |   --->   | 16 vCPUs         |
-| 1 GB RAM   |          | 64 GB RAM        |
-| 8 GB disco |          | 500 GB SSD       |
-|             |          |                  |
-| $8/mes      |          | $560/mes         |
-+------------+           +------------------+
-```
+**Quando usar**: APIs stateless, microsservicos, qualquer workload que pode rodar em copias independentes.
 
-**Na AWS:** Trocar o tipo da instancia EC2. Parar a instancia, mudar de `t3.micro`
-para `m5.4xlarge`, iniciar de novo. Pronto.
+### Regra pratica
 
-| Vantagem | Desvantagem |
-|---|---|
-| Simples: nao muda codigo | Limite fisico (a maior instancia da AWS tem 448 vCPUs) |
-| Sem complexidade de rede | Downtime durante a troca |
-| Dados ficam no mesmo lugar | Custo cresce exponencialmente |
-| Zero mudanca na arquitetura | Ponto unico de falha |
+Comece vertical ate doer. Scale out adiciona complexidade operacional significativa -- state management, consistency, network partitions. So migre quando vertical nao atende mais, ou quando voce precisa de alta disponibilidade que uma unica maquina nao consegue oferecer.
 
-**Quando usar:** Banco de dados relacional (RDS), aplicacoes legadas que nao foram
-pensadas para distribuicao, cargas de trabalho que precisam de muita memoria (in-memory).
+---
 
-### Tipo 2: Escalabilidade Horizontal (Scale Out)
+## Auto-Scaling
 
-Voce adiciona MAIS servidores identicos e distribui a carga entre eles.
+Auto-scaling e o ajuste automatico do numero de instancias baseado em metricas. Em vez de provisionar para o pico e pagar pelo ocioso, voce escala sob demanda.
 
-```
-ANTES                    DEPOIS (Scale Out)
+### Metricas de trigger
 
-+----------+             +------+  +------+  +------+  +------+
-| Servidor |             |Srv 1 |  |Srv 2 |  |Srv 3 |  |Srv 4 |
-| solitario|             |      |  |      |  |      |  |      |
-|          |    --->     +------+  +------+  +------+  +------+
-| 100 req/s|                 |        |         |         |
-+----------+                 +--------+---------+---------+
-                                      |
-                              +-------+-------+
-                              | Load Balancer |
-                              | (distribui)   |
-                              | 400 req/s     |
-                              +---------------+
-```
-
-**Na AWS:** Auto Scaling Groups (ASG) + Elastic Load Balancer (ELB). A AWS cria e
-destroi instancias automaticamente baseado em metricas.
-
-| Vantagem | Desvantagem |
-|---|---|
-| Sem limite teorico de crescimento | Precisa de aplicacao stateless |
-| Sem ponto unico de falha | Complexidade de rede e consistencia |
-| Custo cresce linearmente | Precisa de load balancer |
-| Pode escalar e desescalar automaticamente | Sessoes/estado precisam ser externalizados |
-
-**Quando usar:** Aplicacoes web stateless, APIs, microsservicos, qualquer coisa que
-possa rodar em multiplas copias independentes.
-
-### Quando Usar Qual?
-
-```
-DECISAO DE ESCALABILIDADE:
-
-  Sua aplicacao e stateless?
-       |
-       +-- NAO --> Scale UP (ou refatore para stateless)
-       |
-       +-- SIM --> Scale OUT
-                     |
-                     +-- Carga previsivel? --> Instancias fixas
-                     |
-                     +-- Carga variavel? --> Auto Scaling Group
-                     |
-                     +-- Picos extremos? --> Serverless (Lambda)
-```
-
-**Regra pratica:**
-1. **Comece com vertical** - e mais simples, resolve 80% dos casos iniciais
-2. **Va para horizontal quando** o servidor mais potente nao der conta OU voce precisar
-   de alta disponibilidade OU o custo vertical ficar absurdo
-
-### Comparativo Visual
-
-```
-+--------------------------------------------------------------------+
-|                VERTICAL vs HORIZONTAL                               |
-+--------------------------------------------------------------------+
-|                                                                     |
-|  VERTICAL (Scale Up)         |  HORIZONTAL (Scale Out)             |
-|                              |                                      |
-|  Capacidade                  |  Capacidade                         |
-|  ^                           |  ^                                   |
-|  |         _____ LIMITE      |  |                          /       |
-|  |        /     FISICO       |  |                        /         |
-|  |       /                   |  |                      /           |
-|  |      /                    |  |                    /             |
-|  |     /                     |  |                  /               |
-|  |    /                      |  |                / (sem limite)    |
-|  |   /                       |  |              /                   |
-|  |  /                        |  |            /                     |
-|  | /                         |  |          /                       |
-|  |/                          |  |        /                         |
-|  +---------> Custo           |  +---------> Custo                  |
-|                              |                                      |
-|  Cresce ate bater no teto    |  Cresce infinitamente               |
-+--------------------------------------------------------------------+
-```
-
-### Manutenibilidade: O Outro Lado da Moeda
-
-Escalabilidade sem manutenibilidade e uma bomba-relogio. De nada adianta escalar
-para 1 milhao de usuarios se ninguem consegue dar manutencao no sistema.
-
-O livro define tres pilares da manutenibilidade:
-
-| Pilar | Significado | Exemplo pratico |
+| Metrica | Bom para | Cuidado |
 |---|---|---|
-| **Operabilidade** | Facil de operar no dia a dia | Monitoramento automatizado, runbooks, alertas claros |
-| **Simplicidade** (Lucidity) | Facil de entender | Codigo limpo, documentacao, abstracoes claras |
-| **Modificabilidade** (Evolvability) | Facil de mudar | Modular, desacoplado, testes automatizados |
+| CPU | Workloads compute-bound | Para I/O-bound, CPU fica baixa mesmo sob carga |
+| Queue depth | Workers de fila | Precisa de threshold bem calibrado |
+| Latencia p99 | APIs com SLA | Reativo -- quando disparar, usuario ja sentiu |
+| Request count | Picos previsiveis | Pode escalar por trafego leve que nao exige mais instancias |
+| Custom metrics | Cenarios especificos | Mais complexidade de implementacao |
+
+### Problemas comuns
+
+- **Cold start**: a instancia nova leva tempo para subir, aquecer cache, compilar JIT. Picos subitos ja passaram quando a instancia esta pronta. Solucao: pre-warming, provisioned concurrency, ou manter um buffer minimo.
+- **Thrashing**: scale out seguido de scale in seguido de scale out. Acontece quando o cooldown e muito curto ou o threshold e muito proximo da carga normal. Solucao: cooldown assimetrico -- scale out rapido, scale in lento.
+- **Scale-to-zero sem mecanismo de wake**: se o auto-scaling remove todas as instancias, quem recebe a proxima request? Precisa de minimo >= 1 ou mecanismo de cold start rapido (Lambda, Cloud Run).
+
+### Timeline de auto-scaling em producao
 
 ```
-SISTEMA MANUTENIVEL:
-
-+------------------+     +------------------+     +------------------+
-|   OPERABILIDADE  |     |     LUCIDEZ      |     | MODIFICABILIDADE |
-|                  |     |                  |     |                  |
-| - Logs claros    |     | - Codigo legivel |     | - Modulos        |
-| - Metricas       |     | - Sem "magica"   |     |   independentes  |
-| - Alertas        |     | - Bem documentado|     | - Testes         |
-| - Deploy facil   |     | - Abstracoes     |     | - CI/CD          |
-|                  |     |   simples        |     | - Feature flags  |
-+------------------+     +------------------+     +------------------+
-        |                        |                        |
-        +------------------------+------------------------+
-                                 |
-                    "Se eu sair de ferias por 1 mes,
-                     a equipe consegue operar, entender
-                     e modificar o sistema sem mim?"
-```
-
-**Feynman diria:** *"Se voce precisa de um PhD pra entender como seu sistema funciona,
-voce projetou errado."*
-
-### Mapeamento AWS
-
-| Conceito | Servico AWS | O que faz |
-|---|---|---|
-| Scale Up | Trocar tipo EC2 / RDS | Mais CPU, RAM, storage |
-| Scale Out | Auto Scaling Group | Cria/destroi instancias automaticamente |
-| Distribuir carga | Elastic Load Balancer | Manda requests pro servidor certo |
-| Metricas | CloudWatch | Monitora CPU, memoria, latencia |
-| Regras de scaling | CloudWatch Alarms | "Se CPU > 70%, adiciona instancia" |
-| Operabilidade | CloudWatch Logs + Dashboards | Logs centralizados, graficos |
-| Deploy facil | CodeDeploy / ECS | Deploy sem downtime |
-
----
-
-## Lab 4: Sentindo a Escalabilidade Horizontal na Pratica (70%)
-
-**Objetivo:** Construir uma aplicacao web, medir performance com 1 instancia, e depois
-escalar horizontalmente com Docker Compose para 4 instancias + nginx como load balancer.
-Voce vai MEDIR a diferenca.
-
-### Opcao Go
-
-Arquivos equivalentes:
-- `../labs-golang/lab_04_app.go`
-- `../labs-golang/lab_04_benchmark.go`
-- `../labs-golang/lab_04_go.Dockerfile`
-- `../labs-golang/lab_04_go.docker-compose-single.yml`
-- `../labs-golang/lab_04_go.docker-compose-scaled.yml`
-- `../labs-golang/lab_04_go.nginx.conf`
-
-```bash
-cd treinamentos/system-design/labs-golang
-go run lab_04_app.go
-go run lab_04_benchmark.go 100 20 http://localhost:8080
-docker compose -f lab_04_go.docker-compose-single.yml up --build
-```
-
-### Passo 1: A aplicacao web (simula processamento)
-
-```python
-# arquivo: labs/lab_04_app.py
-"""
-LAB 4: App Web que Simula Processamento Pesado
-================================================
-Cada request "processa" dados (simula CPU-bound work).
-Vamos medir o throughput com 1 instancia e depois com 4.
-"""
-
-from fastapi import FastAPI
-import time
-import os
-import hashlib
-
-app = FastAPI(title="App Escalavel")
-
-INSTANCE_ID = os.getenv("INSTANCE_ID", "solo")
-
-
-def trabalho_pesado(dados: str) -> str:
-    """
-    Simula processamento CPU-bound.
-    Em producao, isso poderia ser: redimensionar imagem,
-    processar pagamento, gerar relatorio, etc.
-    """
-    resultado = dados
-    for _ in range(50000):
-        resultado = hashlib.sha256(resultado.encode()).hexdigest()
-    return resultado
-
-
-@app.get("/health")
-def health():
-    return {"status": "ok", "instance": INSTANCE_ID}
-
-
-@app.post("/processar/{dados}")
-def processar(dados: str):
-    """Processa dados e retorna resultado com ID da instancia."""
-    inicio = time.time()
-    resultado = trabalho_pesado(dados)
-    duracao = time.time() - inicio
-
-    return {
-        "instance": INSTANCE_ID,
-        "dados": dados,
-        "hash": resultado[:16],
-        "tempo_processamento": f"{duracao:.3f}s"
-    }
-
-
-@app.get("/info")
-def info():
-    """Mostra informacoes da instancia."""
-    return {
-        "instance_id": INSTANCE_ID,
-        "pid": os.getpid(),
-        "hostname": os.uname().nodename
-    }
-```
-
-### Passo 2: Dockerfile
-
-```dockerfile
-# arquivo: labs/lab_04_Dockerfile
-FROM python:3.11-slim
-
-WORKDIR /app
-
-RUN pip install fastapi uvicorn
-
-COPY lab_04_app.py app.py
-
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
-```
-
-### Passo 3: Configuracao do nginx (load balancer)
-
-```nginx
-# arquivo: labs/lab_04_nginx.conf
-upstream app_servers {
-    # Round-robin por padrao: distribui requests igualmente
-    server app1:8000;
-    server app2:8000;
-    server app3:8000;
-    server app4:8000;
-}
-
-server {
-    listen 80;
-
-    location / {
-        proxy_pass http://app_servers;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-        # Headers para debug - mostra qual instancia respondeu
-        add_header X-Upstream-Addr $upstream_addr;
-    }
-
-    location /nginx-status {
-        stub_status on;
-    }
-}
-```
-
-### Passo 4: Docker Compose - versao com 1 instancia
-
-```yaml
-# arquivo: labs/lab_04_docker-compose-single.yml
-#
-# CENARIO 1: Uma unica instancia (o "monolito")
-# Rode: docker compose -f lab_04_docker-compose-single.yml up --build
-
-services:
-  app:
-    build:
-      context: .
-      dockerfile: lab_04_Dockerfile
-    environment:
-      - INSTANCE_ID=solo-1
-    ports:
-      - "8000:8000"
-```
-
-### Passo 5: Docker Compose - versao com 4 instancias + load balancer
-
-```yaml
-# arquivo: labs/lab_04_docker-compose-scaled.yml
-#
-# CENARIO 2: Quatro instancias com nginx load balancer
-# Rode: docker compose -f lab_04_docker-compose-scaled.yml up --build
-
-services:
-  app1:
-    build:
-      context: .
-      dockerfile: lab_04_Dockerfile
-    environment:
-      - INSTANCE_ID=worker-1
-    expose:
-      - "8000"
-
-  app2:
-    build:
-      context: .
-      dockerfile: lab_04_Dockerfile
-    environment:
-      - INSTANCE_ID=worker-2
-    expose:
-      - "8000"
-
-  app3:
-    build:
-      context: .
-      dockerfile: lab_04_Dockerfile
-    environment:
-      - INSTANCE_ID=worker-3
-    expose:
-      - "8000"
-
-  app4:
-    build:
-      context: .
-      dockerfile: lab_04_Dockerfile
-    environment:
-      - INSTANCE_ID=worker-4
-    expose:
-      - "8000"
-
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "8000:80"
-    volumes:
-      - ./lab_04_nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    depends_on:
-      - app1
-      - app2
-      - app3
-      - app4
-```
-
-### Passo 6: Script de benchmark
-
-```python
-# arquivo: labs/lab_04_benchmark.py
-"""
-LAB 4: Benchmark - Mede throughput em cada cenario
-====================================================
-Roda o MESMO teste de carga contra:
-  1. Uma unica instancia
-  2. Quatro instancias com load balancer
-
-Voce vai VER a diferenca de throughput.
-"""
-
-import asyncio
-import aiohttp
-import time
-import sys
-from collections import Counter
-
-
-async def benchmark(url, num_requests, concurrency):
-    """Executa benchmark e retorna metricas."""
-    resultados = {
-        "sucesso": 0,
-        "falha": 0,
-        "latencias": [],
-        "instancias": Counter()
-    }
-
-    semaforo = asyncio.Semaphore(concurrency)
-
-    async def fazer_request(session, i):
-        async with semaforo:
-            inicio = time.time()
-            try:
-                async with session.post(
-                    f"{url}/processar/dado-{i}",
-                    timeout=aiohttp.ClientTimeout(total=30)
-                ) as resp:
-                    duracao = time.time() - inicio
-                    resultados["latencias"].append(duracao)
-                    if resp.status == 200:
-                        resultados["sucesso"] += 1
-                        body = await resp.json()
-                        resultados["instancias"][body.get("instance", "?")] += 1
-                    else:
-                        resultados["falha"] += 1
-            except Exception as e:
-                resultados["falha"] += 1
-                resultados["latencias"].append(time.time() - inicio)
-
-    inicio_total = time.time()
-
-    async with aiohttp.ClientSession() as session:
-        tasks = [fazer_request(session, i) for i in range(num_requests)]
-        await asyncio.gather(*tasks)
-
-    duracao_total = time.time() - inicio_total
-    lats = sorted(resultados["latencias"])
-    total = resultados["sucesso"] + resultados["falha"]
-
-    print(f"\n{'='*60}")
-    print(f"  BENCHMARK: {url}")
-    print(f"{'='*60}")
-    print(f"  Requests totais:   {total}")
-    print(f"  Concorrencia:      {concurrency}")
-    print(f"  Sucesso:           {resultados['sucesso']}")
-    print(f"  Falha:             {resultados['falha']}")
-    print(f"  Duracao total:     {duracao_total:.2f}s")
-    print(f"  Throughput:        {total/duracao_total:.1f} req/s")
-
-    if lats:
-        print(f"  Latencia media:    {sum(lats)/len(lats)*1000:.0f}ms")
-        print(f"  Latencia p50:      {lats[len(lats)//2]*1000:.0f}ms")
-        print(f"  Latencia p95:      {lats[int(len(lats)*0.95)]*1000:.0f}ms")
-        print(f"  Latencia p99:      {lats[int(len(lats)*0.99)]*1000:.0f}ms")
-
-    if resultados["instancias"]:
-        print(f"\n  Distribuicao por instancia:")
-        for inst, count in sorted(resultados["instancias"].items()):
-            barra = "#" * (count * 30 // max(resultados["instancias"].values()))
-            print(f"    {inst:12s}: {count:4d} requests  {barra}")
-
-    print(f"{'='*60}")
-
-    return {
-        "throughput": total / duracao_total,
-        "p50": lats[len(lats)//2] * 1000 if lats else 0,
-        "p99": lats[int(len(lats)*0.99)] * 1000 if lats else 0,
-    }
-
-
-async def main():
-    num_requests = int(sys.argv[1]) if len(sys.argv) > 1 else 100
-    concurrency = int(sys.argv[2]) if len(sys.argv) > 2 else 20
-    url = sys.argv[3] if len(sys.argv) > 3 else "http://localhost:8000"
-
-    print("\n" + "=" * 60)
-    print("  TESTE DE ESCALABILIDADE HORIZONTAL")
-    print("  Mesmo app, mesmo hardware, mais instancias")
-    print("=" * 60)
-
-    resultado = await benchmark(url, num_requests, concurrency)
-
-    print(f"\n  RESUMO FINAL:")
-    print(f"    Throughput:  {resultado['throughput']:.1f} req/s")
-    print(f"    Latencia p50: {resultado['p50']:.0f}ms")
-    print(f"    Latencia p99: {resultado['p99']:.0f}ms")
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-### Como rodar o Lab:
-
-```bash
-# -----------------------------------------------
-# CENARIO 1: Uma unica instancia
-# -----------------------------------------------
-cd labs/
-docker compose -f lab_04_docker-compose-single.yml up --build -d
-
-# Espere subir e rode o benchmark
-python lab_04_benchmark.py 100 20 http://localhost:8000
-
-# Anote o throughput! (ex: ~15 req/s)
-
-# Para o cenario 1
-docker compose -f lab_04_docker-compose-single.yml down
-
-# -----------------------------------------------
-# CENARIO 2: Quatro instancias + nginx
-# -----------------------------------------------
-docker compose -f lab_04_docker-compose-scaled.yml up --build -d
-
-# Rode o MESMO benchmark
-python lab_04_benchmark.py 100 20 http://localhost:8000
-
-# Anote o throughput! (ex: ~55 req/s)
-
-# Para tudo
-docker compose -f lab_04_docker-compose-scaled.yml down
-```
-
-### Resultado esperado:
-
-```
-+---------------------------------------------+
-|  COMPARACAO DE THROUGHPUT                    |
-+---------------------------------------------+
-|                                              |
-|  1 instancia:    ~15 req/s    ####           |
-|  4 instancias:   ~55 req/s   ##############  |
-|                                              |
-|  Ganho: ~3.7x com 4x instancias             |
-|  (nao e 4x perfeito por causa do overhead    |
-|   do load balancer e contenção de CPU)       |
-|                                              |
-+---------------------------------------------+
-
-Distribuicao das requests entre instancias:
-  worker-1:  25 requests  ########
-  worker-2:  25 requests  ########
-  worker-3:  25 requests  ########
-  worker-4:  25 requests  ########
-
-  Round-robin: distribuicao ~uniforme!
-```
-
-**O que voce aprendeu:**
-1. Escalar horizontalmente multiplica o throughput de forma quase linear
-2. O nginx distribui requests igualmente entre as instancias (round-robin)
-3. Se um worker morrer, os outros 3 continuam atendendo (resiliencia!)
-4. Na AWS, o Auto Scaling Group faz isso AUTOMATICAMENTE
-
----
-
-## Desafio 4: Auto Scaling na AWS com CloudWatch
-
-> **Missao:** Configure um Auto Scaling Group que escala de 1 a 4 instancias
-> baseado no uso de CPU. Use LocalStack para simular, ou escreva o codigo
-> Terraform/CDK e desenhe a arquitetura.
-
-### Arquitetura alvo:
-
-```
-                    +------------------+
-                    |  CloudWatch      |
-                    |  Alarm           |
-                    |  CPU > 70%       |-----> Scale OUT (adiciona instancia)
-                    |  CPU < 30%       |-----> Scale IN  (remove instancia)
-                    +--------+---------+
-                             |
-                    +--------+---------+
-                    | Auto Scaling     |
-                    | Group            |
-                    | min: 1, max: 4   |
-                    | desired: 1       |
-                    +--------+---------+
-                             |
-           +-----------------+-----------------+
-           |                 |                 |
-      +----+----+      +----+----+       +----+----+
-      |  EC2 1  |      |  EC2 2  |       |  EC2 3  |
-      | (sempre)|      | (se CPU)|       | (se CPU)|
-      +---------+      +---------+       +---------+
-           |                 |                 |
-           +-----------------+-----------------+
-                             |
-                    +--------+---------+
-                    | Application      |
-                    | Load Balancer    |
-                    +--------+---------+
-                             |
-                        Usuarios
-```
-
-### Codigo Terraform (referencia):
-
-```hcl
-# arquivo: exercicios/desafio_04_autoscaling/main.tf
-#
-# DESAFIO 4: Auto Scaling com CloudWatch
-# ========================================
-# Instrucoes:
-# 1. Use LocalStack: docker run -p 4566:4566 localstack/localstack
-# 2. Configure o provider AWS apontando para LocalStack
-# 3. Aplique o Terraform e teste
-# 4. BONUS: Adicione scaling por latencia alem de CPU
-
-provider "aws" {
-  region                      = "us-east-1"
-  access_key                  = "test"
-  secret_key                  = "test"
-  skip_credentials_validation = true
-  skip_metadata_api_check     = true
-  skip_requesting_account_id  = true
-
-  endpoints {
-    ec2            = "http://localhost:4566"
-    autoscaling    = "http://localhost:4566"
-    cloudwatch     = "http://localhost:4566"
-    elb            = "http://localhost:4566"
-    elbv2          = "http://localhost:4566"
-  }
-}
-
-# --- Launch Template ---
-resource "aws_launch_template" "app" {
-  name_prefix   = "app-escalavel-"
-  image_id      = "ami-0c55b159cbfafe1f0"  # Amazon Linux 2
-  instance_type = "t3.micro"
-
-  user_data = base64encode(<<-EOF
-    #!/bin/bash
-    yum install -y python3 pip
-    pip3 install fastapi uvicorn
-    # Em producao: puxaria a app de um S3 ou ECR
-    uvicorn app:app --host 0.0.0.0 --port 8000 --workers 1
-  EOF
-  )
-
-  tag_specifications {
-    resource_type = "instance"
-    tags = {
-      Name = "app-escalavel"
-    }
-  }
-}
-
-# --- Auto Scaling Group ---
-resource "aws_autoscaling_group" "app" {
-  name                = "app-escalavel-asg"
-  min_size            = 1
-  max_size            = 4
-  desired_capacity    = 1
-  vpc_zone_identifier = ["subnet-abc123"]  # Substitua pela sua subnet
-
-  launch_template {
-    id      = aws_launch_template.app.id
-    version = "$Latest"
-  }
-
-  tag {
-    key                 = "Name"
-    value               = "app-escalavel"
-    propagate_at_launch = true
-  }
-}
-
-# --- CloudWatch Alarm: Scale OUT (CPU > 70%) ---
-resource "aws_cloudwatch_metric_alarm" "cpu_alta" {
-  alarm_name          = "cpu-alta-scale-out"
-  comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = 2
-  metric_name         = "CPUUtilization"
-  namespace           = "AWS/EC2"
-  period              = 60
-  statistic           = "Average"
-  threshold           = 70
-  alarm_description   = "CPU acima de 70% por 2 minutos - adiciona instancia"
-
-  dimensions = {
-    AutoScalingGroupName = aws_autoscaling_group.app.name
-  }
-
-  alarm_actions = [aws_autoscaling_policy.scale_out.arn]
-}
-
-# --- CloudWatch Alarm: Scale IN (CPU < 30%) ---
-resource "aws_cloudwatch_metric_alarm" "cpu_baixa" {
-  alarm_name          = "cpu-baixa-scale-in"
-  comparison_operator = "LessThanThreshold"
-  evaluation_periods  = 5
-  metric_name         = "CPUUtilization"
-  namespace           = "AWS/EC2"
-  period              = 60
-  statistic           = "Average"
-  threshold           = 30
-  alarm_description   = "CPU abaixo de 30% por 5 minutos - remove instancia"
-
-  dimensions = {
-    AutoScalingGroupName = aws_autoscaling_group.app.name
-  }
-
-  alarm_actions = [aws_autoscaling_policy.scale_in.arn]
-}
-
-# --- Scaling Policies ---
-resource "aws_autoscaling_policy" "scale_out" {
-  name                   = "scale-out"
-  autoscaling_group_name = aws_autoscaling_group.app.name
-  adjustment_type        = "ChangeInCapacity"
-  scaling_adjustment     = 1
-  cooldown               = 120
-}
-
-resource "aws_autoscaling_policy" "scale_in" {
-  name                   = "scale-in"
-  autoscaling_group_name = aws_autoscaling_group.app.name
-  adjustment_type        = "ChangeInCapacity"
-  scaling_adjustment     = -1
-  cooldown               = 300
-}
-```
-
-### O que voce deve observar:
-
-```
-TIMELINE DE UM AUTO SCALING:
-
-Tempo 0:     1 instancia rodando tranquila (CPU ~20%)
-             [####................] 20%
-
-Tempo 5min:  Pico de trafego! CPU sobe para 80%
-             [################....] 80%  --> CloudWatch: "CPU > 70%!"
-
+Tempo 0:     1 instancia, CPU ~20%
+Tempo 5min:  Pico de trafego, CPU sobe para 80%
 Tempo 7min:  Alarm dispara, ASG cria instancia 2
-             [################....] 80%  inst1
-             [....................] 0%   inst2 (subindo...)
-
-Tempo 9min:  Instancia 2 pronta, load balancer distribui
-             [########............] 40%  inst1
-             [########............] 40%  inst2
-
-Tempo 20min: Trafego volta ao normal
-             [####................] 20%  inst1
-             [####................] 20%  inst2
-
+Tempo 9min:  Instancia 2 pronta, LB distribui, CPU cai para ~40% em cada
+Tempo 20min: Trafego normaliza, CPU ~20% em ambas
 Tempo 25min: CPU < 30% por 5 min, ASG remove instancia 2
-             [####................] 20%  inst1
-
-Custo: voce so pagou pela instancia 2 durante 20 minutos!
 ```
 
----
-
-## Reflexao da Fase 4
-
-Antes de seguir, responda em **uma frase**:
-
-> "Por que escalar horizontalmente e geralmente melhor que verticalmente para sistemas web?"
-
-Se voce respondeu algo como *"Porque escalar horizontalmente nao tem limite fisico,
-elimina ponto unico de falha, e permite crescer e encolher automaticamente conforme
-a demanda"*, voce entendeu o conceito.
+Voce so pagou pela instancia extra durante 20 minutos. Isso e o valor do auto-scaling.
 
 ---
 
-## Conexao com o Livro
+## Sharding (Particionamento de Dados)
 
-| Topico desta fase | Referencia no livro |
-|---|---|
-| Escalabilidade: conceito e tipos | Cap. 1 - Scalability, p. 16-17 |
-| Manutenibilidade e seus pilares | Cap. 1 - Maintainability, p. 17-18 |
-| Vertical vs Horizontal scaling | Cap. 1 - System Design Concepts, p. 2 |
-| Auto Scaling na AWS | Cap. 3 - Compute Services (EC2, Auto Scaling) |
+Quando um unico banco nao aguenta o volume de dados ou a carga de queries, voce divide os dados entre multiplos bancos. Cada pedaco e um **shard**.
+
+### Estrategias de particionamento
+
+| Estrategia | Como funciona | Quando usar | Problema |
+|---|---|---|---|
+| **Range-based** | Dados divididos por faixa (A-M no shard 1, N-Z no shard 2) | Dados naturalmente ordenados (timestamp, ID sequencial) | Hotspots se a distribuicao nao e uniforme |
+| **Hash-based** | Hash da chave determina o shard (hash(user_id) % N) | Distribuicao uniforme, sem necessidade de range queries | Resharding e caro quando adiciona shards |
+| **Directory-based** | Lookup table mapeia chave para shard | Flexibilidade total | Lookup table vira ponto unico de falha |
+
+### Vertical vs Horizontal Partitioning
+
+- **Vertical**: separa colunas em tabelas diferentes. Exemplo: dados de perfil em um banco, dados de atividade em outro. Util quando diferentes colunas tem padroes de acesso muito distintos.
+- **Horizontal**: separa linhas entre bancos. Exemplo: usuarios 1-1M no shard 1, 1M-2M no shard 2. E o que a maioria das pessoas quer dizer quando fala "sharding".
+
+### O problema do resharding
+
+Quando voce tem 4 shards e precisa de 8, mover dados entre shards e um pesadelo operacional. Consistent hashing ameniza isso -- em vez de `hash(key) % N`, voce mapeia para um anel, e ao adicionar um no, apenas uma fracao dos dados migra. Mesmo assim, e complexo. Sharding e uma decisao que voce evita ate nao ter escolha.
 
 ---
 
-**Proximo:** [Fase 5 - A Balanca](../fase-05-a-balanca/README.md) - Trade-offs, falacias e as regras do jogo
+## Replication e Read Replicas
+
+### Replicacao
+
+Copiar dados de um no para outros para durabilidade e disponibilidade.
+
+| Tipo | Como funciona | Trade-off |
+|---|---|---|
+| **Sincrona** | Escrita so confirma quando todas as replicas gravam | Consistencia forte, mas latencia alta e disponibilidade reduzida |
+| **Assincrona** | Escrita confirma no primario, replicas recebem depois | Baixa latencia, mas replica pode estar atrasada (replication lag) |
+| **Semi-sincrona** | Escrita confirma quando pelo menos 1 replica grava | Meio-termo entre consistencia e latencia |
+
+### Read Replicas
+
+A maioria dos sistemas e read-heavy (ratio 100:1 ou mais). Read replicas absorvem o trafego de leitura, liberando o primario para escritas.
+
+```
+Escritas (5%)  -----> [Primario] ----replicacao----> [Replica 1] <----- Leituras (95%)
+                                 ----replicacao----> [Replica 2] <----- Leituras
+                                 ----replicacao----> [Replica 3] <----- Leituras
+```
+
+**Para SRE**: monitore `replication_lag` como metrica critica. Se o lag sobe, leituras da replica retornam dados stale. Em sistemas onde consistencia importa (saldo, estoque), a aplicacao precisa rotear leituras criticas para o primario. A maioria das leituras (feed, historico, dashboard) tolera lag de poucos segundos sem impacto para o usuario.
+
+### Replication lag como fonte de bugs
+
+Cenario classico: usuario cria um pedido (escrita no primario), e imediatamente consulta "meus pedidos" (leitura na replica). O pedido nao aparece porque a replica ainda nao recebeu a escrita. Solucao: read-your-writes consistency -- apos escrita, rotear a proxima leitura do mesmo usuario para o primario.
+
+---
+
+## Capacity Planning
+
+Capacity planning e a pratica de estimar quanto recurso o sistema precisa para atender a demanda atual e futura. Nao e chute -- e back-of-envelope com numeros reais.
+
+### O que estimar
+
+1. **QPS (queries per second)**: quantas requisicoes por segundo no pico?
+2. **Storage growth**: quanto dado acumula por mes? Em 1 ano? Em 5 anos?
+3. **Memory**: quanto cache para atingir o SLA de latencia?
+4. **Network bandwidth**: quantos MB/s de entrada e saida?
+5. **IOPS**: quantas operacoes de disco por segundo o banco precisa?
+
+### Exemplo: sistema de pedidos
+
+- 10M pedidos/mes = ~4 pedidos/segundo (media), ~40/s no pico (10x)
+- Cada pedido: ~2KB = 10M * 2KB = 20GB/mes de storage novo
+- Em 3 anos: 20GB * 36 = 720GB
+- Read/write ratio 50:1 = 200 reads/segundo no pico
+- Cache top 10% dos pedidos recentes: ~2GB em Redis
+
+Esses numeros dizem: um RDS com read replica e um Redis pequeno resolvem. Nao precisa de sharding. Nao precisa de Kafka. Simplicidade primeiro.
+
+### Hardware selection
+
+Escolha de hardware nao e sobre pegar o maior -- e sobre alinhar o perfil do recurso com o perfil da carga.
+
+| Perfil de carga | O que priorizar | Exemplo |
+|---|---|---|
+| Compute-bound (hash, encoding, ML) | CPU, cores | c5/c6i na AWS |
+| Memory-bound (cache, in-memory DB) | RAM | r5/r6i na AWS |
+| Storage-bound (data lake, logs) | Disco, IOPS | i3/d3 na AWS, NVMe |
+| Network-bound (proxy, LB, streaming) | Bandwidth | instancias com enhanced networking |
+
+Para Kafka especificamente: disco e a prioridade numero um. Kafka e um log distribuido -- sequential write e read dominam. SSD nao e necessario se o throughput sequencial do HDD atende. CPU e pouco relevante (compressao/descompressao e o maior custo). Memoria importa para page cache do OS -- quanto mais RAM, mais dados ficam em cache e menos disk I/O.
+
+---
+
+## Deployment Strategies
+
+Como colocar codigo novo em producao sem derrubar o sistema.
+
+| Estrategia | Como funciona | Risco | Rollback |
+|---|---|---|---|
+| **Big bang** | Substitui tudo de uma vez | Alto: se falha, afeta 100% dos usuarios | Lento e doloroso |
+| **Rolling** | Substitui instancias uma a uma | Medio: versoes coexistem temporariamente | Remove instancias novas, mantem antigas |
+| **Blue/green** | Dois ambientes identicos, troca o trafego | Baixo: rollback e trocar de volta | Instantaneo: aponta LB para ambiente antigo |
+| **Canary** | Nova versao em % pequeno do trafego, expande gradualmente | Baixo: blast radius controlado | Remove canary, 100% fica na versao antiga |
+| **Feature flag** | Codigo novo deploy, funcionalidade desligada ate ativar | Muito baixo: deploy != release | Desliga a flag |
+
+### Para SRE
+
+- **Rolling** e o default para a maioria dos servicos stateless. ECS, Kubernetes, e ASG usam isso nativamente.
+- **Blue/green** e ideal quando voce precisa de rollback instantaneo e pode pagar pelo dobro da infra durante o deploy.
+- **Canary** e o gold standard para servicos criticos. Expor 1% do trafego a versao nova e monitorar metricas antes de expandir. Se o error rate sobe, rollback automatico.
+- **Feature flags** desacoplam deploy de release. Voce deploya codigo a qualquer hora e ativa a funcionalidade quando quiser, para quem quiser.
+
+---
+
+## Tabela de Trade-offs
+
+| Decisao | Ganho | Perda |
+|---|---|---|
+| Scale up em vez de scale out | Simplicidade, zero mudanca na app | Teto fisico, ponto unico de falha, custo exponencial |
+| Scale out em vez de scale up | Sem teto, alta disponibilidade, custo linear | Complexidade: stateless, LB, consistencia, network partitions |
+| Auto-scaling | Custo otimizado, elasticidade | Cold start, thrashing se mal configurado, complexidade de metricas |
+| Sharding | Escala de dados alem de uma maquina | Complexidade massiva: resharding, cross-shard queries, joins impossiveis |
+| Read replicas | Absorve 95% das leituras, libera primario | Replication lag, read-your-writes precisa de tratamento especial |
+| Replicacao sincrona | Consistencia forte | Latencia maior, disponibilidade reduzida (se replica cai, escrita trava) |
+| Replicacao assincrona | Baixa latencia, alta disponibilidade | Dados podem estar stale, risco de perda se primario cai antes de replicar |
+| Canary deploy | Blast radius minimo | Mais complexidade de infra, metricas por versao, rollback automatizado |
+
+---
+
+## Anti-patterns
+
+### 1. Sharding prematuro
+
+Voce tem 100GB de dados e 500 QPS. Um unico PostgreSQL com read replica resolve. Mas alguem leu um artigo sobre como o Instagram faz sharding e agora voce tem 4 shards, cross-shard queries que levam 3x mais tempo, e ninguem sabe em qual shard esta o dado do cliente que reclamou. **Regra**: esgote vertical + read replicas + cache antes de considerar sharding.
+
+### 2. Auto-scaling sem observabilidade
+
+Voce configurou auto-scaling por CPU. O sistema esta com latencia alta, mas CPU esta em 30% porque o gargalo e I/O de banco. O auto-scaling nao dispara. Voce adiciona instancias manualmente, mas o problema piora porque mais instancias = mais conexoes ao banco = banco mais lento. **Regra**: antes de auto-scaling, saiba qual e o gargalo real.
+
+### 3. Read replica como solucao para tudo
+
+"O banco esta lento, adiciona mais replicas." Mas o problema e uma query sem indice que faz full table scan. Mais replicas so replicam o problema. **Regra**: otimize a query antes de jogar hardware no problema.
+
+### 4. Capacity planning baseado em media
+
+"Nosso trafego medio e 100 req/s, entao provisionamos para 100 req/s." Picos sao 10-50x a media. Black Friday, lancamento de feature, viral em rede social. **Regra**: planeje para o pico, nao para a media. Use p95/p99 do trafego historico.
+
+### 5. Deploy big bang em producao
+
+"Funciona em staging, manda tudo de uma vez." Staging nao tem o trafego real, os dados reais, nem os edge cases reais. Se quebra, 100% dos usuarios sao afetados. **Regra**: canary ou rolling primeiro, sempre. Big bang so para servicos internos sem impacto externo.
+
+---
+
+## Labs
+
+| Lab | Arquivo | O que exercita |
+|---|---|---|
+| App escalavel | `labs-golang/lab_04_app/main.go` | API em Go com processamento CPU-bound -- base para testar scaling |
+| Benchmark | `labs-golang/lab_04_benchmark/main.go` | Load test contra 1 instancia vs 4 instancias com nginx LB |
+
+### Como rodar
+
+```bash
+# Terminal 1: app standalone
+cd labs-golang/lab_04_app && go run main.go
+
+# Terminal 2: benchmark contra instancia unica
+cd labs-golang/lab_04_benchmark && go run main.go 100 20 http://localhost:8080
+
+# Cenario escalado com Docker Compose
+cd labs-golang/lab_04_app
+docker compose -f lab_04_go.docker-compose-single.yml up --build -d
+go run ../lab_04_benchmark/main.go 100 20 http://localhost:8080
+
+docker compose -f lab_04_go.docker-compose-single.yml down
+docker compose -f lab_04_go.docker-compose-scaled.yml up --build -d
+go run ../lab_04_benchmark/main.go 100 20 http://localhost:8080
+
+docker compose -f lab_04_go.docker-compose-scaled.yml down
+```
+
+### O que observar
+
+- **1 instancia**: throughput limitado, p99 alto sob carga
+- **4 instancias + nginx**: throughput ~3-4x maior, p99 mais baixo, distribuicao uniforme entre workers
+- O ganho nao e 4x perfeito por causa do overhead do load balancer e contencao de CPU
+- Se um worker morrer, os outros continuam atendendo -- resiliencia sem complexidade
+
+---
+
+## Aprofundamento nos Livros
+
+### Onde encontrar os PDFs
+
+| Sigla | Livro | Caminho |
+|---|---|---|
+| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
+| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
+| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+
+### Leituras para esta fase
+
+| Topico | Livro | Paginas | O que voce vai aprender |
+|---|---|---|---|
+| Scaling website to millions of users | BBG | p.55-57 | Progressao completa: single server -> LB -> DB replication -> cache -> CDN -> sharding |
+| Vertical vs horizontal partitioning | BBG | p.82-83 | Quando separar colunas vs linhas e o impacto em queries e performance |
+| Read replica pattern | BBG | p.103-105 | Como read replicas funcionam, replication lag, e quando rotear para o primario |
+| How does Twitter work | BBG | p.24-25 | Fan-out on write vs fan-out on read, e por que o Twitter mudou de abordagem |
+| How Amazon builds and operates software | BBG | p.33-34 | Praticas de deploy, ownership, e operacao em escala massiva |
+| Deployment strategies | BBG | p.30-31 | Blue/green, canary, rolling -- comparacao visual com trade-offs |
+| Hardware selection para Kafka | KDG | cap 2, p.28-37 | Como dimensionar disco, memoria, CPU e rede para brokers Kafka |
+| Kafka Clusters: how many brokers? | KDG | cap 2, p.31-32 | Criterios para decidir o tamanho do cluster: throughput, retencao, replicacao |
+| Production concerns | KDG | cap 2, p.36-37 | Garbage collection, datacenter layout, colocacao com ZooKeeper |
+
+---
+
+## Checklist de Competencia
+
+Antes de avancar para a Fase 5, voce deve saber responder:
+
+- [ ] Quando voce escolhe scale up vs scale out? Cite um caso real onde vertical e a melhor opcao.
+- [ ] O que e replication lag e como ele causa bugs visiveis para o usuario? Como voce mitiga?
+- [ ] Qual a diferenca entre sharding range-based e hash-based? Quando cada um e apropriado?
+- [ ] Por que auto-scaling por CPU nao funciona para workloads I/O-bound? Qual metrica voce usaria?
+- [ ] Como voce estima a capacidade de um sistema com 10M usuarios ativos e ratio read/write de 50:1?
+- [ ] O que e consistent hashing e por que facilita resharding?
+- [ ] Qual a diferenca entre deploy canary e blue/green? Quando voce escolhe cada um?
+- [ ] Por que sharding deve ser a ultima opcao, nao a primeira?
+
+Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
+
+---
+
+**Proximo**: [Fase 5 - A Balanca](../fase-05-a-balanca/README.md) - Trade-offs, falacias de sistemas distribuidos e estimativas

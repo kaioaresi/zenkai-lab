@@ -1,1133 +1,450 @@
 # Fase 3: O Escudo
 
-> **Pergunta Gatilho:** Se a Amazon ficar fora do ar por 1 hora, ela perde aproximadamente
-> $34 milhoes. Como eles garantem 99.99% de disponibilidade?
+> Se voce nao projetou para falha, voce projetou para falhar. Em producao, a pergunta nunca e
+> "se" algo vai quebrar -- e "quando", e o quanto do sistema vai junto.
 
 ---
 
-## A Analogia Feynman: O Hospital
+## Por que isso importa para SRE/Platform
 
-Imagine um hospital de emergencia. Ele NUNCA pode fechar. Como eles garantem isso?
+Disponibilidade e tolerancia a falhas sao o nucleo do trabalho de SRE. Tudo que voce opera vai falhar em algum momento -- disco, rede, processo, datacenter inteiro. O que separa um sistema maduro de um fragil e a resposta a essa falha:
 
-1. **Geradores de backup** - Se a energia cair, o gerador liga em segundos. O paciente
-   na mesa de cirurgia nem percebe. Isso e **redundancia**.
+- **Redundancia mal planejada**: voce paga por 3 replicas mas o failover nunca foi testado. Quando o primario cai, o secundario tambem nao assume porque o health check nao detectou a falha.
+- **Blast radius sem contencao**: um bug em um unico servico derruba toda a plataforma porque nao ha isolamento. Um timeout em uma dependencia externa trava todas as threads e o sistema inteiro para.
+- **Failover manual**: voce precisa de intervencao humana as 3h da manha para promover uma replica. O MTTR sobe de segundos para minutos (ou horas).
+- **Cross-datacenter sem teste**: voce replica dados entre regioes mas nunca validou se o failover regional funciona. Quando precisa, descobre que o RPO era maior do que imaginava.
 
-2. **Multiplos medicos** - Se um medico passa mal, outro assume. Nenhum paciente fica
-   sem atendimento. Isso e **tolerancia a falhas**.
-
-3. **Triagem** - A enfermeira na entrada direciona cada paciente para o medico certo.
-   Se um consultorio lota, ela manda para outro. Isso e **balanceamento de carga**.
-
-```
-HOSPITAL (Sistema de Alta Disponibilidade)
-==========================================
-
-                    +------------------+
-                    |    TRIAGEM       |   <-- Load Balancer
-                    | (Enfermeira)     |
-                    +--------+---------+
-                             |
-              +--------------+--------------+
-              |              |              |
-        +-----+----+  +-----+----+  +------+---+
-        | MEDICO 1 |  | MEDICO 2 |  | MEDICO 3 |   <-- App Servers
-        | (Ativo)  |  | (Ativo)  |  | (Standby)|
-        +-----+----+  +-----+----+  +------+---+
-              |              |              |
-        +-----+----+  +-----+----+  +------+---+
-        |GERADOR 1 |  |GERADOR 2 |  |GERADOR 3 |   <-- Redundancia
-        | (Backup) |  | (Backup) |  | (Backup) |
-        +----------+  +----------+  +----------+
-
-Se o Medico 1 cai --> Triagem redireciona para Medico 2
-Se a energia cai  --> Gerador assume automaticamente
-Se TUDO lota      --> Medico 3 (standby) entra em acao
-```
-
-**Feynman diria:** *"Um hospital que depende de um unico medico nao e um hospital,
-e uma roleta russa. Seu sistema e a mesma coisa."*
+A maioria dos incidentes graves em producao nao e causada por falha de um componente -- e causada pela **propagacao descontrolada** dessa falha. Esta fase te ensina a construir o escudo.
 
 ---
 
-## Conceito Core: Disponibilidade, Confiabilidade e Tolerancia a Falhas
+## Redundancia
 
-### 1. Disponibilidade (Availability)
+Redundancia e ter **componentes duplicados** prontos para assumir quando o primario falha. Parece simples, mas a implementacao tem nuances criticas.
 
-Disponibilidade e a porcentagem de tempo que um sistema esta **operacional e acessivel**.
+### Tipos de redundancia
 
-**A formula:**
+| Tipo | Como funciona | Exemplo | Trade-off |
+|---|---|---|---|
+| **Active-passive** | Primario processa, secundario espera em standby | RDS Multi-AZ, Redis Sentinel | Recurso ocioso, failover tem gap |
+| **Active-active** | Todos processam simultaneamente | Cluster de app servers atras de LB, DynamoDB Global Tables | Sem recurso ocioso, mas exige consistencia entre nos |
+| **N+1** | N nos necessarios + 1 extra para absorver falha | Auto Scaling Group com 4 instancias onde 3 aguentam a carga | Equilibrio entre custo e resiliencia |
+| **N+2** | N nos necessarios + 2 extras | Clusters criticos que precisam sobreviver a falha + manutencao simultanea | Mais caro, necessario para sistemas criticos |
 
-```
-Disponibilidade = Tempo de Operacao / (Tempo de Operacao + Tempo de Inatividade)
+### Redundancia em camadas
 
-Ou seja:
-
-A = Uptime / (Uptime + Downtime)
-```
-
-#### A Tabela dos Nines
-
-Quando alguem fala "tres nines" ou "cinco nines", esta falando disso:
+Redundancia precisa existir em **todas** as camadas do sistema, nao so na aplicacao:
 
 ```
-+----------+------------------+---------------------+--------------------+
-| Nines    | Disponibilidade  | Downtime por ANO    | Downtime por MES   |
-+----------+------------------+---------------------+--------------------+
-| 1 nine   | 90%              | 36.5 dias           | 3 dias             |
-| 2 nines  | 99%              | 3.65 dias           | 7.3 horas          |
-| 3 nines  | 99.9%            | 8.76 horas          | 43.8 minutos       |
-| 4 nines  | 99.99%           | 52.6 minutos        | 4.38 minutos       |
-| 5 nines  | 99.999%          | 5.26 minutos        | 26.3 segundos      |
-| 6 nines  | 99.9999%         | 31.5 segundos       | 2.63 segundos      |
-+----------+------------------+---------------------+--------------------+
+DNS (Route 53 health checks + failover routing)
+  |
+Load Balancer (multi-AZ, cross-zone balancing)
+  |
+App Servers (N+1 instancias em multiplas AZs)
+  |
+Cache (Redis cluster com replicas, ou ElastiCache multi-AZ)
+  |
+Database (replicas sincronas em AZs, async entre regioes)
+  |
+Storage (S3 cross-region replication, EBS snapshots)
 ```
 
-**Para contextualizar:**
-- A maioria dos SLAs de cloud e 99.9% a 99.99%
-- 99.99% = voce pode ficar fora do ar no MAXIMO 52 minutos por ano
-- Cada "nine" extra custa EXPONENCIALMENTE mais caro
+Se voce tem redundancia na aplicacao mas um unico banco sem replica, o banco e seu **single point of failure**. A disponibilidade do sistema e limitada pelo componente menos redundante.
 
-#### Disponibilidade em Sequencia (Series)
+### Disponibilidade em serie vs paralelo
 
-Quando componentes estao em SERIE, a disponibilidade DIMINUI. Se um falha, tudo falha.
+**Em serie** (componentes dependentes): a disponibilidade total **cai**.
 
 ```
-Cliente --> [Servidor Web] --> [App Server] --> [Banco de Dados]
-               99.9%             99.9%             99.9%
-
-Disponibilidade total = A1 x A2 x A3
-                      = 0.999 x 0.999 x 0.999
-                      = 0.997 (99.7%)
-
-Ou seja: 3 componentes de "tres nines" viram "dois nines e meio"!
-Downtime: de 8.76h para 26.3h por ano. TRIPLICOU.
+A_total = A1 x A2 x A3
+        = 0.999 x 0.999 x 0.999
+        = 0.997 (99.7%)
 ```
 
-```
-SEQUENCIA (cada componente e um ponto de falha):
-
-+--------+     +--------+     +--------+
-|  Web   |---->|  App   |---->|   DB   |
-| 99.9%  |     | 99.9%  |     | 99.9%  |
-+--------+     +--------+     +--------+
-
-Total = 99.9% x 99.9% x 99.9% = 99.7%  (PIOR!)
-```
-
-#### Disponibilidade em Paralelo
-
-Quando componentes estao em PARALELO, a disponibilidade AUMENTA. Ambos precisam falhar
-ao mesmo tempo para o sistema cair.
+**Em paralelo** (componentes redundantes): a disponibilidade **sobe**.
 
 ```
-                    +--------+
-              +---->|  App1  |
-              |     | 99.9%  |
-Cliente ----->+     +--------+
-              |     +--------+
-              +---->|  App2  |
-                    | 99.9%  |
-                    +--------+
-
-Disponibilidade = 1 - (1 - A1) x (1 - A2)
-                = 1 - (1 - 0.999) x (1 - 0.999)
-                = 1 - 0.001 x 0.001
-                = 1 - 0.000001
-                = 0.999999 (99.9999% = SEIS nines!)
+A_total = 1 - (1 - A1) x (1 - A2)
+        = 1 - (0.001 x 0.001)
+        = 0.999999 (99.9999%)
 ```
 
-**Resumo das formulas:**
-
-```
-SEQUENCIA:  A_total = A1 x A2 x A3 x ... x An
-PARALELO:   A_total = 1 - (1-A1) x (1-A2) x ... x (1-An)
-```
-
-### 2. Como Garantir Disponibilidade
-
-#### Redundancia
-
-Ter multiplas copias do mesmo componente. Se um cai, outro assume.
-
-```
-SEM REDUNDANCIA:                COM REDUNDANCIA:
-+--------+                      +--------+  +--------+
-|Servidor| <-- unico            |Server 1|  |Server 2|
-+--------+     ponto            +--------+  +--------+
-               de falha              |            |
-Se cair = GAME OVER             Se 1 cair = outro assume
-```
-
-#### Tolerancia a Falhas (Fault Tolerance)
-
-O sistema CONTINUA funcionando mesmo quando componentes falham.
-Nao e so ter backup - e ter o mecanismo AUTOMATICO de troca.
-
-#### Balanceamento de Carga (Load Balancing)
-
-Distribui o trafego entre multiplas instancias. Se uma cai, para de receber trafego.
-
-### 3. Padroes de Disponibilidade
-
-#### Active-Active Failover
-
-TODOS os servidores processam trafego o tempo todo. Se um cai, os outros absorvem a carga.
-
-```
-ACTIVE-ACTIVE:
-
-              +----------------+
-              | Load Balancer  |
-              +-------+--------+
-                      |
-         +------------+------------+
-         |            |            |
-   +-----+----+ +----+-----+ +----+-----+
-   | Server 1 | | Server 2 | | Server 3 |
-   | (ATIVO)  | | (ATIVO)  | | (ATIVO)  |
-   | 33% carga| | 33% carga| | 33% carga|
-   +----------+ +----------+ +----------+
-
-Se Server 2 cai:
-
-   +-----+----+              +----+-----+
-   | Server 1 |              | Server 3 |
-   | (ATIVO)  |              | (ATIVO)  |
-   | 50% carga|              | 50% carga|
-   +----------+              +----------+
-
-Vantagem: usa todos os recursos o tempo todo
-Desafio: precisa de sincronizacao entre servidores
-```
-
-#### Active-Passive Failover
-
-Apenas um servidor processa trafego. O outro fica em STANDBY, pronto para assumir.
-
-```
-ACTIVE-PASSIVE:
-
-              +----------------+
-              | Load Balancer  |
-              +-------+--------+
-                      |
-         +------------+------------+
-         |                         |
-   +-----+----+             +-----+----+
-   | Server 1 |             | Server 2 |
-   | (ATIVO)  |             | (STANDBY)|
-   | 100% carg|    sync     | 0% carga |
-   |    a      |<---------->|  espera  |
-   +----------+             +----------+
-
-Se Server 1 cai:
-
-                        +-----+----+
-                        | Server 2 |
-                        | (ATIVO!) |
-                        | 100% carg|
-                        |    a     |
-                        +----------+
-
-Vantagem: mais simples, sem conflitos de dados
-Desafio: recurso "desperdicado" em standby
-```
-
-### 4. Padroes de Replicacao
-
-#### Single-Leader Replication
-
-Um unico lider recebe TODAS as escritas. Os followers recebem copias.
-
-```
-SINGLE-LEADER:
-
-                Escritas
-                   |
-                   v
-            +------+------+
-            |   LEADER    |
-            | (leitura +  |
-            |  escrita)   |
-            +------+------+
-                   |
-          replicacao (sync ou async)
-                   |
-         +---------+---------+
-         |                   |
-   +-----+------+     +-----+------+
-   | FOLLOWER 1 |     | FOLLOWER 2 |
-   | (so leitura|     | (so leitura|
-   |  )         |     |  )         |
-   +------------+     +------------+
-
-Vantagens:
-- Sem conflito de escrita (so 1 escreve)
-- Consistencia mais facil de garantir
-
-Desvantagens:
-- Leader e ponto unico de falha (ate fazer failover)
-- Todas as escritas passam por 1 no
-```
-
-#### Multi-Leader Replication
-
-Multiplos lideres aceitam escritas. Precisam sincronizar entre si.
-
-```
-MULTI-LEADER:
-
-   Escritas          Escritas          Escritas
-      |                 |                 |
-      v                 v                 v
-+-----+------+   +-----+------+   +-----+------+
-|  LEADER 1  |<->|  LEADER 2  |<->|  LEADER 3  |
-| (leitura + |   | (leitura + |   | (leitura + |
-|  escrita)  |   |  escrita)  |   |  escrita)  |
-+------------+   +------------+   +------------+
-  Regiao A         Regiao B         Regiao C
-
-Vantagens:
-- Sem ponto unico de falha
-- Escritas em qualquer regiao (baixa latencia)
-
-Desvantagens:
-- CONFLITOS de escrita (2 leaders escrevem a mesma coisa)
-- Resolucao de conflitos e COMPLEXA
-  (last-write-wins? merge? manual?)
-```
-
-### Resiliencia Operacional: Como Falhar Sem Destruir o Sistema
-
-Alta disponibilidade e apenas o comeco. Em producao, o desafio real e:
-
-- o sistema nao cair em cascata
-- proteger o caminho critico
-- degradar com controle
-- recuperar sem causar uma segunda falha
-
-#### Graceful Degradation
-
-Quando o sistema entra em estresse, voce NAO deve tratar todas as features como iguais.
-
-Exemplo de ordem de degradacao num e-commerce:
-
-1. desligar recomendacoes
-2. desligar ordenacoes caras e filtros secundarios
-3. servir catalogo com cache stale
-4. atrasar emails e webhooks
-5. colocar dashboards admin em modo eventual
-6. proteger checkout e pagamento
-7. se a consistencia estiver em risco, recusar checkout antes de corromper pedido
-
-**Principio:** degrade experiencia opcional antes de degradar corretude de negocio.
-
-#### Load Shedding e Admission Control
-
-Aceitar todo trafego durante sobrecarga parece "alta disponibilidade", mas na pratica derruba tudo.
-
-Ferramentas:
-- limite de concorrencia por endpoint
-- fila com tamanho maximo
-- rate limiting por usuario, tenant ou API key
-- classes de prioridade (`checkout > login > browse > analytics`)
-- fast fail (`429`/`503`) quando o sistema esta saturado
-
-```
-ERRADO:
-aceita tudo -> threads lotam -> timeouts sobem -> retries explodem -> sistema inteiro sofre
-
-CERTO:
-rejeita cedo trafego de baixa prioridade -> preserva o caminho critico
-```
-
-#### Retry Storms
-
-Retry ajuda em falha transiente. Retry cego cria tempestade.
-
-Exemplo de amplificacao:
-- cliente tenta 3x
-- API tenta 3x
-- worker tenta 3x
-- uma unica falha vira ate 27 chamadas
-
-Boas praticas:
-- retries so para operacoes idempotentes ou protegidas por chave de idempotencia
-- timeout curto e coerente com o SLO
-- exponential backoff + jitter
-- limite de tentativas
-- um "dono" do retry por camada
-- retry budget para nao transformar incidente pequeno em outage grande
-
-#### Cascading Failure
-
-Cascata geralmente comeca com lentidao, nao com crash.
-
-Exemplo:
-1. pagamento externo fica lento
-2. threads de checkout ficam bloqueadas
-3. pool de conexoes satura
-4. fila interna cresce
-5. clientes fazem retry
-6. banco sofre lock contention
-7. endpoints sem relacao direta tambem degradam
-
-Mitigacoes:
-- circuit breaker
-- bulkhead entre componentes
-- timeout agressivo
-- fallback claro
-- shed de trafego nao essencial
-- isolamento de pools e filas por fluxo
-
-#### Queue Overload e Recuperacao
-
-Fila nao e buraco negro infinito. Se o consumidor cai por 20 minutos, a recuperacao pode ser pior que a falha original.
-
-Voce precisa monitorar:
-- tamanho da fila
-- idade da mensagem mais antiga
-- taxa de entrada vs saida
-- DLQ growth
-- tempo estimado para zerar backlog
-
-Na volta do consumidor:
-- nao reprocese tudo com concorrencia maxima
-- use replay controlado
-- proteja DB e APIs externas
-- trate poison messages cedo
-- priorize eventos criticos se o negocio permitir
-
-#### Partial Failures
-
-A maioria dos incidentes reais e parcial:
-- uma AZ lenta
-- uma replica atrasada
-- uma dependencia com 20% de erro
-- um shard quente
-- um tenant abusando do sistema
-
-Perguntas obrigatorias:
-1. O que continua funcionando?
-2. O que fica stale?
-3. O que entra em modo read-only?
-4. O que deve falhar rapido?
-5. O que pode ser enfileirado para depois?
-
-#### Dois Cenarios Reais
-
-##### Cenario 1: Retry storm no gateway de pagamento
-
-O gateway externo sobe de 300ms para 8s.
-O checkout espera demais, o cliente faz retry, o worker de confirmacao tambem.
-
-Resultado ruim:
-- threads bloqueadas
-- conexoes abertas por muito tempo
-- duplicacao de tentativas
-- latencia explode em servicos que nem chamam pagamento diretamente
-
-Resposta correta:
-- timeout menor que o timeout do cliente
-- circuit breaker apos limiar de falha
-- idempotency key obrigatoria
-- "pagamento pendente" para fluxos que suportam reconciliacao
-- retry em uma camada so
-
-##### Cenario 2: Worker volta e derruba o sistema
-
-O worker de estoque ficou fora do ar 25 minutos. Quando volta, tenta consumir backlog inteiro no maximo.
-
-Resultado ruim:
-- replica lag dispara
-- lock contention no banco
-- cache invalida em massa
-- checkout, que estava bem, comeca a falhar
-
-Resposta correta:
-- throttling de replay
-- limites por consumidor
-- prioridade para eventos mais sensiveis
-- medicao de backlog age e tempo de drenagem
-- liberar concorrencia gradualmente conforme saturacao real
+Isso explica por que redundancia funciona: dois componentes de 99.9% em paralelo dao 99.9999%. Mas lembre: redundancia em paralelo numa camada nao ajuda se outra camada esta em serie sem redundancia.
 
 ---
 
-### 5. Confiabilidade (Reliability)
+## Failover
 
-Confiabilidade e a probabilidade de um sistema **funcionar CORRETAMENTE** por um
-periodo de tempo, sob condicoes normais.
+Failover e o mecanismo de **troca automatica** do componente com falha para o componente redundante. Sem failover, redundancia e desperdicio de dinheiro.
 
-**Metricas chave:**
+### Metricas de failover
 
-```
-MTBF = Mean Time Between Failures (Tempo Medio Entre Falhas)
-     = Tempo total de operacao / Numero de falhas
+| Metrica | Significado | O que impacta |
+|---|---|---|
+| **RTO (Recovery Time Objective)** | Tempo maximo aceitavel de indisponibilidade | Quanto tempo o usuario fica sem servico |
+| **RPO (Recovery Point Objective)** | Quantidade maxima de dados que pode ser perdida | Quanto de dados voce aceita perder (em tempo) |
+| **MTTR (Mean Time To Recovery)** | Tempo medio real de recuperacao | Eficiencia do failover na pratica |
+| **MTTD (Mean Time To Detect)** | Tempo medio para detectar a falha | Quanto tempo ate o health check pegar |
 
-MTTR = Mean Time To Repair (Tempo Medio Para Reparo)
-     = Tempo total de reparo / Numero de reparos
+### Modos de failover
 
-Exemplo:
-  Sistema rodou 1000 horas, teve 2 falhas, levou 4 horas para consertar cada
+| Modo | RTO tipico | RPO | Quando usar |
+|---|---|---|---|
+| **Hot standby** | Segundos | Zero (sync replication) | Banco de producao, sistemas financeiros |
+| **Warm standby** | Minutos | Segundos a minutos (async replication) | Servicos criticos com tolerancia a minutos de gap |
+| **Cold standby** | Horas | Variavel (backup restore) | DR, ambientes nao-criticos |
+| **Pilot light** | Minutos a horas | Depende da replicacao | DR cross-region com custo otimizado |
 
-  MTBF = 1000 / 2 = 500 horas entre falhas
-  MTTR = 8 / 2    = 4 horas para consertar
+### Failover automatico vs manual
 
-  Disponibilidade = MTBF / (MTBF + MTTR)
-                   = 500 / (500 + 4)
-                   = 99.2%
-```
+Failover automatico e o ideal, mas tem riscos:
 
-#### Confiabilidade vs Disponibilidade
+- **Split brain**: dois nos acreditam ser o primario. Ambos aceitam escritas, dados divergem. Isso e pior que downtime.
+- **Flapping**: failover vai e volta rapidamente porque a deteccao e instavel. Cada troca causa disrupcao.
+- **False positive**: health check detecta falha que nao existe (network blip), promove o secundario desnecessariamente.
 
-**Nao sao a mesma coisa e NAO sao mutuamente exclusivas!**
-
-```
-+---------------------------------------------+----------------------------------+
-| Cenario                                     | Disponibilidade | Confiabilidade |
-+---------------------------------------------+----------------------------------+
-| Sistema cai 1x/ano por 5min e               |                 |                |
-| conserta rapido                             | ALTA (99.99%)   | BAIXA (cai)    |
-+---------------------------------------------+----------------------------------+
-| Sistema nunca cai, mas retorna              |                 |                |
-| dados errados 10% do tempo                 | ALTA (100%)     | BAIXA (erros)  |
-+---------------------------------------------+----------------------------------+
-| Sistema nunca cai e sempre                  |                 |                |
-| retorna dados corretos                      | ALTA            | ALTA           |
-+---------------------------------------------+----------------------------------+
-| Sistema cai frequentemente e               |                 |                |
-| quando funciona, da dados errados          | BAIXA           | BAIXA          |
-+---------------------------------------------+----------------------------------+
-```
-
-**Resumo:**
-- **Disponibilidade** = "O sistema esta no ar?"
-- **Confiabilidade** = "O sistema funciona CORRETAMENTE?"
-
-Um sistema pode estar disponivel mas nao ser confiavel (retorna lixo).
-Um sistema confiavel tende a ser disponivel, mas nao necessariamente.
-
-### 6. Tolerancia a Falhas (Fault Tolerance)
-
-A capacidade de um sistema continuar operando quando componentes falham.
-
-#### Replicacao
-
-Manter copias dos dados em multiplos nos.
-
-```
-REPLICACAO SINCRONA:
-
-  Cliente --> Leader --> | ESPERA | --> Follower confirma --> Cliente recebe OK
-                         |       |
-                         +-------+
-                         Garantia: dado esta em 2 lugares ANTES de confirmar
-                         Custo: mais lento (precisa esperar follower)
-
-REPLICACAO ASSINCRONA:
-
-  Cliente --> Leader --> Cliente recebe OK (imediato!)
-                    |
-                    +--> Follower recebe depois (eventualmente)
-
-                    Garantia: NENHUMA de que o follower tem o dado
-                    Vantagem: mais rapido para o cliente
-```
-
-#### Checkpointing
-
-Salvar o estado do sistema periodicamente. Se falhar, volta para o ultimo checkpoint.
-
-```
-CHECKPOINTING:
-
-  Estado 1 --> Estado 2 --> Estado 3 --> FALHA!
-     |            |            |
-  [Save]       [Save]       [Save]
-     |            |            |
-  Checkpoint   Checkpoint   Checkpoint
-     1            2            3
-
-  Recuperacao: volta para Checkpoint 3 (perde ZERO ou minimo de dados)
-```
-
-### 7. RTO e RPO
-
-Dois conceitos fundamentais para planejamento de recuperacao:
-
-```
-                      FALHA AQUI
-                          |
-  |------RPO------|-------+--------RTO--------|
-  |               |       |                   |
-  v               v       v                   v
-Ultimo         Ultimo   Sistema            Sistema
-Backup         Dado     Caiu               Voltou
-Completo       Salvo
-
-RPO = Recovery Point Objective (Objetivo de Ponto de Recuperacao)
-    = Quanta DADOS voce aceita perder?
-    = "Qual o maximo de dados que posso perder?"
-
-RTO = Recovery Time Objective (Objetivo de Tempo de Recuperacao)
-    = Quanto TEMPO voce aceita ficar fora do ar?
-    = "Qual o maximo de tempo para voltar a funcionar?"
-
-Exemplos:
-+------------------+--------+--------+
-| Sistema          | RPO    | RTO    |
-+------------------+--------+--------+
-| Blog pessoal     | 24h    | 48h    |
-| E-commerce       | 1h     | 4h     |
-| Banco digital    | 0s     | 30s    |
-| Bolsa de valores | 0s     | 0s     |
-+------------------+--------+--------+
-```
+**Para SRE**: failover automatico precisa de health checks confiaveis, quorum para decisao de promocao, e fencing do no antigo (STONITH -- Shoot The Other Node In The Head) para evitar split brain.
 
 ---
 
-## Lab 3: Sistema Resiliente com Health Checks e Failover
+## Leader Election
 
-**Objetivo:** Construir um sistema com 3 servidores de aplicacao, um load balancer
-com health checks, matar um servidor e observar o failover automatico. Medir a
-disponibilidade antes e depois de adicionar redundancia.
+Em sistemas distribuidos, muitas vezes um unico no precisa ser o **lider** -- quem coordena escritas, quem executa uma tarefa agendada, quem toma decisoes de roteamento. Leader election e o mecanismo para escolher esse no e lidar com a troca quando ele falha.
 
-### Opcao Go
+### Como funciona
 
-Arquivo equivalente:
-- `../labs-golang/lab_03_escudo.go`
+1. Nos participam de uma eleicao usando um sistema de consenso (ZooKeeper, etcd, Raft)
+2. Um no e eleito lider; os outros sao followers
+3. O lider envia heartbeats periodicos para provar que esta vivo
+4. Se os followers nao recebem heartbeat em N segundos, iniciam nova eleicao
+5. Novo lider e eleito; sistema continua
 
-```bash
-cd treinamentos/system-design/labs-golang
-go run lab_03_escudo.go
-```
+### Exemplos reais
 
-### Parte 1: O Sistema Completo
+| Sistema | Mecanismo | O que o lider faz |
+|---|---|---|
+| **Kafka** | Controller election via ZooKeeper/KRaft | Gerencia atribuicao de partitions, ISR, broker registration |
+| **etcd** | Raft consensus | Lider aceita todas as escritas, replica para followers |
+| **Redis Sentinel** | Quorum de sentinels | Detecta falha do master, promove replica, reconfigura clientes |
+| **Kubernetes** | Leader election via Lease objects | Apenas um controller-manager/scheduler ativo por vez |
 
-```python
-# arquivo: labs/lab_03_escudo.py
-"""
-LAB 3: O Escudo - Disponibilidade e Failover
-==============================================
-Simula um sistema com:
-- 3 servidores de aplicacao (threads)
-- 1 load balancer com health checks
-- Mecanismo de failover automatico
-- Medicao de disponibilidade em tempo real
-"""
+### Kafka Controller: caso pratico
 
-import threading
-import time
-import random
-import statistics
-from dataclasses import dataclass, field
-from typing import Optional
+No Kafka, o controller e o broker responsavel por operacoes administrativas criticas: eleicao de partition leaders, deteccao de brokers falhados, reassignment de replicas.
 
+- O primeiro broker a criar o node `/controller` no ZooKeeper se torna o controller
+- Se o controller cai, o ZooKeeper notifica os outros brokers via watcher
+- Um novo broker assume criando o node `/controller`
+- Com KRaft (Kafka sem ZooKeeper), o protocolo Raft elege o controller diretamente
 
-# =============================================================
-# PARTE 1: Servidor de Aplicacao
-# =============================================================
-
-@dataclass
-class AppServer:
-    """Simula um servidor de aplicacao."""
-    name: str
-    port: int
-    is_healthy: bool = True
-    is_running: bool = True
-    requests_handled: int = 0
-    requests_failed: int = 0
-    total_response_time: float = 0.0
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def handle_request(self, request_id: int) -> dict:
-        """Processa uma requisicao."""
-        with self._lock:
-            if not self.is_running or not self.is_healthy:
-                self.requests_failed += 1
-                return {
-                    "server": self.name,
-                    "request_id": request_id,
-                    "status": "ERROR",
-                    "message": f"{self.name} esta fora do ar!"
-                }
-
-            # Simula tempo de processamento (10ms a 100ms)
-            process_time = random.uniform(0.01, 0.1)
-            time.sleep(process_time)
-
-            self.requests_handled += 1
-            self.total_response_time += process_time
-
-            return {
-                "server": self.name,
-                "request_id": request_id,
-                "status": "OK",
-                "response_time_ms": f"{process_time*1000:.1f}ms"
-            }
-
-    def health_check(self) -> bool:
-        """Retorna True se o servidor esta saudavel."""
-        return self.is_running and self.is_healthy
-
-    def kill(self):
-        """Simula uma falha no servidor."""
-        self.is_running = False
-        print(f"\n  [FALHA] {self.name} CAIU! (simulando crash)")
-
-    def revive(self):
-        """Reinicia o servidor."""
-        self.is_running = True
-        self.is_healthy = True
-        print(f"\n  [RECOVERY] {self.name} voltou!")
-
-    def get_stats(self) -> dict:
-        """Retorna estatisticas do servidor."""
-        total = self.requests_handled + self.requests_failed
-        avg_time = (self.total_response_time / self.requests_handled * 1000
-                    if self.requests_handled > 0 else 0)
-        return {
-            "name": self.name,
-            "status": "UP" if self.health_check() else "DOWN",
-            "handled": self.requests_handled,
-            "failed": self.requests_failed,
-            "avg_response_ms": f"{avg_time:.1f}ms"
-        }
-
-
-# =============================================================
-# PARTE 2: Load Balancer com Health Checks
-# =============================================================
-
-class LoadBalancer:
-    """
-    Load Balancer simples com:
-    - Round-robin entre servidores saudaveis
-    - Health checks periodicos
-    - Failover automatico
-    """
-
-    def __init__(self, servers: list[AppServer], health_check_interval: float = 1.0):
-        self.servers = servers
-        self.healthy_servers: list[AppServer] = list(servers)
-        self.current_index = 0
-        self.health_check_interval = health_check_interval
-        self._lock = threading.Lock()
-        self._running = True
-
-        # Metricas do LB
-        self.total_requests = 0
-        self.successful_requests = 0
-        self.failed_requests = 0
-        self.failover_events = 0
-
-        # Inicia thread de health check
-        self._health_thread = threading.Thread(
-            target=self._run_health_checks,
-            daemon=True
-        )
-        self._health_thread.start()
-
-    def _run_health_checks(self):
-        """Thread que verifica a saude dos servidores periodicamente."""
-        while self._running:
-            with self._lock:
-                previously_healthy = set(s.name for s in self.healthy_servers)
-                self.healthy_servers = [s for s in self.servers if s.health_check()]
-                currently_healthy = set(s.name for s in self.healthy_servers)
-
-                # Detecta failover
-                removed = previously_healthy - currently_healthy
-                added = currently_healthy - previously_healthy
-
-                for name in removed:
-                    print(f"  [HEALTH CHECK] {name} removido do pool (UNHEALTHY)")
-                    self.failover_events += 1
-                for name in added:
-                    print(f"  [HEALTH CHECK] {name} adicionado ao pool (HEALTHY)")
-
-            time.sleep(self.health_check_interval)
-
-    def route_request(self, request_id: int) -> dict:
-        """Roteia uma requisicao para o proximo servidor saudavel."""
-        with self._lock:
-            self.total_requests += 1
-
-            if not self.healthy_servers:
-                self.failed_requests += 1
-                return {
-                    "status": "ERROR",
-                    "message": "TODOS os servidores estao fora do ar!",
-                    "request_id": request_id
-                }
-
-            # Round-robin
-            server = self.healthy_servers[self.current_index % len(self.healthy_servers)]
-            self.current_index += 1
-
-        # Processa fora do lock (nao bloqueia outras requests)
-        result = server.handle_request(request_id)
-
-        with self._lock:
-            if result["status"] == "OK":
-                self.successful_requests += 1
-            else:
-                self.failed_requests += 1
-
-        return result
-
-    def get_availability(self) -> float:
-        """Calcula a disponibilidade atual."""
-        if self.total_requests == 0:
-            return 100.0
-        return (self.successful_requests / self.total_requests) * 100
-
-    def stop(self):
-        """Para o load balancer."""
-        self._running = False
-
-
-# =============================================================
-# PARTE 3: Gerador de Carga
-# =============================================================
-
-def generate_load(lb: LoadBalancer, requests_per_second: int,
-                  duration_seconds: int, results: list):
-    """Gera carga constante no load balancer."""
-    interval = 1.0 / requests_per_second
-    request_id = 0
-
-    end_time = time.time() + duration_seconds
-    while time.time() < end_time:
-        request_id += 1
-        result = lb.route_request(request_id)
-        results.append(result)
-        time.sleep(interval)
-
-    return results
-
-
-# =============================================================
-# PARTE 4: Cenarios de Teste
-# =============================================================
-
-def print_separator(title: str):
-    print(f"\n{'='*60}")
-    print(f"  {title}")
-    print(f"{'='*60}")
-
-
-def print_server_stats(servers: list[AppServer]):
-    print(f"\n  {'Server':<12} {'Status':<8} {'Handled':<10} {'Failed':<10} {'Avg Time'}")
-    print(f"  {'-'*12} {'-'*8} {'-'*10} {'-'*10} {'-'*10}")
-    for s in servers:
-        stats = s.get_stats()
-        print(f"  {stats['name']:<12} {stats['status']:<8} "
-              f"{stats['handled']:<10} {stats['failed']:<10} {stats['avg_response_ms']}")
-
-
-def cenario_1_sem_redundancia():
-    """Cenario 1: Servidor unico - sem redundancia."""
-    print_separator("CENARIO 1: Servidor Unico (Sem Redundancia)")
-    print("  Um unico servidor. Se cair, tudo para.\n")
-
-    server = AppServer(name="Server-Solo", port=8001)
-    lb = LoadBalancer([server], health_check_interval=0.5)
-    results = []
-
-    # Fase 1: trafego normal por 3 segundos
-    print("  [Fase 1] Trafego normal por 3s...")
-    t = threading.Thread(
-        target=generate_load,
-        args=(lb, 10, 3, results)
-    )
-    t.start()
-    t.join()
-
-    print(f"  Disponibilidade apos fase 1: {lb.get_availability():.2f}%")
-
-    # Fase 2: servidor cai, trafego continua por 3 segundos
-    server.kill()
-    print("  [Fase 2] Servidor caiu! Trafego continua por 3s...")
-
-    t = threading.Thread(
-        target=generate_load,
-        args=(lb, 10, 3, results)
-    )
-    t.start()
-    t.join()
-
-    print(f"\n  Disponibilidade FINAL: {lb.get_availability():.2f}%")
-    print_server_stats([server])
-    lb.stop()
-
-    return lb.get_availability()
-
-
-def cenario_2_com_redundancia():
-    """Cenario 2: 3 servidores com load balancer e failover."""
-    print_separator("CENARIO 2: 3 Servidores (Com Redundancia + Failover)")
-    print("  Tres servidores atras de um Load Balancer.")
-    print("  Se um cair, os outros assumem automaticamente.\n")
-
-    servers = [
-        AppServer(name="Server-1", port=8001),
-        AppServer(name="Server-2", port=8002),
-        AppServer(name="Server-3", port=8003),
-    ]
-    lb = LoadBalancer(servers, health_check_interval=0.5)
-    results = []
-
-    # Fase 1: trafego normal por 3 segundos
-    print("  [Fase 1] Trafego normal por 3s (3 servidores ativos)...")
-    t = threading.Thread(
-        target=generate_load,
-        args=(lb, 10, 3, results)
-    )
-    t.start()
-    t.join()
-
-    print(f"  Disponibilidade apos fase 1: {lb.get_availability():.2f}%")
-
-    # Fase 2: mata 1 servidor, trafego continua
-    servers[1].kill()
-    time.sleep(1)  # Espera health check detectar
-
-    print("  [Fase 2] Server-2 caiu! Trafego continua por 3s...")
-    t = threading.Thread(
-        target=generate_load,
-        args=(lb, 10, 3, results)
-    )
-    t.start()
-    t.join()
-
-    print(f"  Disponibilidade apos fase 2: {lb.get_availability():.2f}%")
-
-    # Fase 3: mata mais 1 servidor
-    servers[2].kill()
-    time.sleep(1)
-
-    print("  [Fase 3] Server-3 tambem caiu! So Server-1 resta. Trafego por 3s...")
-    t = threading.Thread(
-        target=generate_load,
-        args=(lb, 10, 3, results)
-    )
-    t.start()
-    t.join()
-
-    print(f"\n  Disponibilidade FINAL: {lb.get_availability():.2f}%")
-    print_server_stats(servers)
-    lb.stop()
-
-    return lb.get_availability()
-
-
-def cenario_3_failover_e_recovery():
-    """Cenario 3: Failover + Recovery automatico."""
-    print_separator("CENARIO 3: Failover + Recovery")
-    print("  Servidor cai, trafego redistribui, servidor volta.\n")
-
-    servers = [
-        AppServer(name="Primary", port=8001),
-        AppServer(name="Secondary", port=8002),
-        AppServer(name="Tertiary", port=8003),
-    ]
-    lb = LoadBalancer(servers, health_check_interval=0.5)
-    results = []
-
-    # Fase 1: tudo normal
-    print("  [Fase 1] Tudo normal por 2s...")
-    t = threading.Thread(target=generate_load, args=(lb, 10, 2, results))
-    t.start()
-    t.join()
-
-    # Fase 2: mata Primary
-    servers[0].kill()
-    time.sleep(1)
-    print("  [Fase 2] Primary caiu! Trafego por 2s com 2 servidores...")
-    t = threading.Thread(target=generate_load, args=(lb, 10, 2, results))
-    t.start()
-    t.join()
-
-    # Fase 3: Primary volta
-    servers[0].revive()
-    time.sleep(1)
-    print("  [Fase 3] Primary voltou! Trafego por 2s com 3 servidores...")
-    t = threading.Thread(target=generate_load, args=(lb, 10, 2, results))
-    t.start()
-    t.join()
-
-    print(f"\n  Disponibilidade FINAL: {lb.get_availability():.2f}%")
-    print(f"  Eventos de failover: {lb.failover_events}")
-    print_server_stats(servers)
-    lb.stop()
-
-    return lb.get_availability()
-
-
-# =============================================================
-# PARTE 5: Comparacao Final
-# =============================================================
-
-def main():
-    print("\n" + "=" * 60)
-    print("  LAB 3: O ESCUDO")
-    print("  Disponibilidade, Redundancia e Failover")
-    print("=" * 60)
-
-    # Roda os 3 cenarios
-    avail_1 = cenario_1_sem_redundancia()
-    print()
-    avail_2 = cenario_2_com_redundancia()
-    print()
-    avail_3 = cenario_3_failover_e_recovery()
-
-    # Comparacao final
-    print_separator("COMPARACAO FINAL")
-    print(f"""
-  +-----------------------------------+-------------------+
-  | Cenario                           | Disponibilidade   |
-  +-----------------------------------+-------------------+
-  | 1 servidor (sem redundancia)      | {avail_1:>15.2f}%  |
-  +-----------------------------------+-------------------+
-  | 3 servidores (com failover)       | {avail_2:>15.2f}%  |
-  +-----------------------------------+-------------------+
-  | 3 servidores (failover+recovery)  | {avail_3:>15.2f}%  |
-  +-----------------------------------+-------------------+
-
-  Conclusao:
-  - Sem redundancia, uma falha = downtime TOTAL
-  - Com redundancia + failover, o sistema sobrevive a falhas
-  - Com recovery, a disponibilidade se mantem proxima de 100%
-
-  Isso e o poder do "Escudo": REDUNDANCIA + HEALTH CHECKS + FAILOVER
-    """)
-
-
-if __name__ == "__main__":
-    main()
-```
-
-### Como rodar:
-
-```bash
-python labs/lab_03_escudo.py
-```
-
-### Resultado esperado:
-
-```
-==============================================================
-  COMPARACAO FINAL
-==============================================================
-
-  +-----------------------------------+-------------------+
-  | Cenario                           | Disponibilidade   |
-  +-----------------------------------+-------------------+
-  | 1 servidor (sem redundancia)      |           50.00%  |
-  +-----------------------------------+-------------------+
-  | 3 servidores (com failover)       |          ~98.00%  |
-  +-----------------------------------+-------------------+
-  | 3 servidores (failover+recovery)  |          ~99.50%  |
-  +-----------------------------------+-------------------+
-```
-
-**O que voce aprendeu:**
-1. Health checks detectam falhas automaticamente
-2. O load balancer remove servidores doentes do pool
-3. Redundancia transforma um problema catastrofico em um inconveniente menor
-4. Recovery automatico traz a disponibilidade de volta para perto de 100%
+**Para SRE**: monitore a estabilidade do controller. Trocas frequentes de controller indicam instabilidade no cluster -- pode ser GC pause, network partition, ou ZooKeeper sob pressao.
 
 ---
 
-## Desafio 3: Deploy com ELB + EC2 na AWS
+## Health Checks
 
-> **Missao:** Implemente o sistema de alta disponibilidade na AWS (ou LocalStack).
-> Use ELB + 2 instancias EC2 + health checks. Implemente failover active-passive.
+Health checks sao o mecanismo de **deteccao de falha**. Sem health check confiavel, failover nao funciona.
 
-```python
-# arquivo: exercicios/desafio_03_elb.py
-"""
-DESAFIO 3: Alta Disponibilidade com ELB + EC2
-===============================================
-Instrucoes:
-1. Suba o LocalStack: docker run -p 4566:4566 localstack/localstack
-2. Crie 2 instancias EC2 (simuladas)
-3. Crie um Application Load Balancer (ALB)
-4. Configure health checks no ALB
-5. Mate uma instancia e observe o failover
+### Tipos
 
-Alternativa: Use AWS Free Tier com t2.micro
+| Tipo | O que verifica | Exemplo |
+|---|---|---|
+| **Liveness** | O processo esta rodando? | TCP connect na porta, `GET /healthz` retorna 200 |
+| **Readiness** | O processo esta pronto para receber trafego? | `GET /readyz` verifica conexao com banco, cache quente |
+| **Startup** | O processo terminou de inicializar? | Evita que liveness mate o container durante startup lento |
+| **Deep health** | As dependencias estao saudaveis? | Verifica banco, cache, filas, servicos downstream |
 
-Comandos uteis (LocalStack):
-  # Criar instancias
-  aws --endpoint-url=http://localhost:4566 ec2 run-instances \
-      --image-id ami-12345 --count 2 --instance-type t2.micro
+### Armadilhas comuns
 
-  # Criar Load Balancer
-  aws --endpoint-url=http://localhost:4566 elbv2 create-load-balancer \
-      --name meu-alb --type application --subnets subnet-1 subnet-2
+- **Health check que so verifica o processo**: o servico responde 200 mas o banco esta fora. Trafego continua chegando e falhando.
+- **Deep health check em cascata**: servico A verifica B que verifica C. Se C esta lento, A e B tambem reportam unhealthy. Todo o sistema e removido do pool.
+- **Intervalo muito curto**: sobrecarrega o servico e o sistema de monitoramento. Intervalo muito longo: demora para detectar falha.
+- **Sem threshold de falha**: uma unica falha de health check remove o no. Network blip causa failover desnecessario.
 
-  # Criar Target Group com health check
-  aws --endpoint-url=http://localhost:4566 elbv2 create-target-group \
-      --name meu-tg --protocol HTTP --port 80 \
-      --health-check-path /health \
-      --health-check-interval-seconds 10 \
-      --healthy-threshold-count 2 \
-      --unhealthy-threshold-count 3
+**Regra pratica**: liveness simples (processo vivo), readiness com dependencias diretas (nao transitivas), threshold de pelo menos 3 falhas consecutivas antes de remover do pool, intervalo de 5-15 segundos para a maioria dos casos.
 
-  # Registrar instancias no Target Group
-  aws --endpoint-url=http://localhost:4566 elbv2 register-targets \
-      --target-group-arn <arn> \
-      --targets Id=<instance-id-1> Id=<instance-id-2>
-"""
+---
 
-import boto3
+## Circuit Breaker
 
-# TODO: Configure o cliente EC2 e ELBv2 apontando para LocalStack
-# ec2 = boto3.client('ec2', endpoint_url='http://localhost:4566', ...)
-# elbv2 = boto3.client('elbv2', endpoint_url='http://localhost:4566', ...)
+Circuit breaker e um **fusivel** que protege seu servico de ficar chamando uma dependencia que esta falhando.
 
-# TODO: Crie 2 instancias EC2
+### O problema
 
-# TODO: Crie um ALB com health checks
+```
+Servico A --> Servico B (fora do ar)
 
-# TODO: Registre as instancias no ALB
-
-# TODO: Implemente active-passive failover
-#   - Uma instancia e a "primaria" (recebe todo o trafego)
-#   - A outra e "standby" (so recebe se a primaria cair)
-#   - Use weighted target groups ou Route 53 failover routing
-
-# TODO: Teste matando a instancia primaria e verificando
-#   que o trafego vai para a standby
-
-# BONUS: Implemente alarmes CloudWatch para notificar quando
-#   ocorre um failover
+Sem circuit breaker:
+  Cada request para A tenta chamar B
+  B nao responde, A espera ate timeout (5s)
+  Threads de A ficam presas esperando
+  A fica lento para todos os clientes
+  Clientes de A comecam a timeout
+  Cascading failure completa
 ```
 
----
+### Os tres estados
 
-## Reflexao da Fase 3
+```
+        sucesso
+  +------+------+
+  |              |
+  v              |
+CLOSED ------> OPEN ------> HALF-OPEN
+  ^     falhas    |    timer     |
+  |    > threshold|    expira    |
+  |               |              |
+  +---------------+--------------+
+    sucesso em         falha em
+    half-open          half-open
+```
 
-Antes de seguir, responda em **uma frase**:
-
-> "Qual a diferenca entre disponibilidade e confiabilidade?"
-
-Se voce respondeu algo como *"Disponibilidade e o sistema estar no ar, confiabilidade
-e o sistema funcionar corretamente - um sistema pode estar disponivel mas nao ser
-confiavel"*, voce internalizou o conceito.
-
----
-
-## Conexao com o Livro
-
-| Topico desta fase | Referencia no livro |
+| Estado | Comportamento |
 |---|---|
-| Disponibilidade e os Nines | Cap. 1 - Availability, p. 9-14 |
-| Confiabilidade (MTBF, MTTR) | Cap. 1 - Reliability, p. 15-16 |
-| Tolerancia a Falhas (Replicacao, Checkpointing) | Cap. 1 - Fault Tolerance, p. 18-20 |
+| **CLOSED** | Trafego passa normalmente. Contabiliza falhas. |
+| **OPEN** | Todas as chamadas sao rejeitadas imediatamente (fail-fast). Nao tenta chamar a dependencia. |
+| **HALF-OPEN** | Permite um numero limitado de chamadas de teste. Se sucesso, volta para CLOSED. Se falha, volta para OPEN. |
+
+### Configuracao tipica
+
+- **Failure threshold**: 5 falhas consecutivas ou 50% de falha em janela de 60s
+- **Open timeout**: 30-60 segundos antes de tentar half-open
+- **Half-open requests**: 1-3 requests de teste
+
+### Fallback
+
+Quando o circuit esta aberto, o que o servico faz?
+
+- **Retorna cache stale**: dados antigos sao melhores que erro
+- **Retorna default**: valor padrao aceitavel para o caso de uso
+- **Retorna erro gracioso**: mensagem clara para o cliente, sem expor detalhes internos
+- **Degrada funcionalidade**: feature desabilitada temporariamente
+
+**Para SRE**: circuit breaker sem metricas e invisivel. Instrumente: quantas vezes abriu, tempo em cada estado, taxa de fallback. Se o circuit esta abrindo frequentemente, a dependencia tem um problema estrutural.
 
 ---
 
-**Proximo:** [Fase 4 - O Crescimento](../fase-04-o-crescimento/README.md) - Quando milhoes de usuarios chegam: escalabilidade horizontal e vertical
+## Bulkhead
+
+Bulkhead e o padrao de **isolamento de recursos** inspirado nos compartimentos estanques de um navio. Se um compartimento alaga, os outros continuam intactos.
+
+### O problema
+
+```
+Servico com pool unico de 100 threads:
+
+  Endpoint /checkout  --> usa 10 threads (rapido)
+  Endpoint /relatorio --> usa 90 threads (lento, consulta pesada)
+
+  /relatorio fica lento --> consome todas as 100 threads
+  /checkout para de funcionar --> usuario nao consegue comprar
+```
+
+### A solucao
+
+Isolar recursos por funcionalidade critica:
+
+```
+Pool de threads para /checkout:    50 threads (reservado, protegido)
+Pool de threads para /relatorio:   30 threads (limitado)
+Pool de threads para /outros:      20 threads (best-effort)
+
+Se /relatorio consume todos os 30 threads:
+  /checkout continua funcionando com seus 50 threads dedicados
+```
+
+### Tipos de isolamento
+
+| Tipo | Granularidade | Exemplo |
+|---|---|---|
+| **Thread pool isolation** | Por dependencia ou endpoint | Hystrix thread pools, Go goroutine pools com semaforo |
+| **Process isolation** | Por servico | Microservicos separados, containers distintos |
+| **Infrastructure isolation** | Por workload | Clusters separados para producao/batch, databases dedicados |
+| **Account isolation** | Por tenant | AWS accounts separadas para blast radius maximo |
+
+**Para SRE**: bulkhead e o que impede que um problema localizado se torne um problema global. Sem bulkhead, qualquer dependencia lenta pode consumir todos os recursos e derrubar o servico inteiro.
+
+---
+
+## Blast Radius
+
+Blast radius e a **extensao do dano** causado por uma falha. O objetivo e minimizar o blast radius de qualquer falha individual.
+
+### Estrategias de contencao
+
+| Estrategia | O que faz | Blast radius |
+|---|---|---|
+| **Monolito sem isolamento** | Uma falha derruba tudo | Sistema inteiro |
+| **Circuit breaker** | Isola dependencias com falha | Funcionalidade especifica |
+| **Bulkhead** | Isola pools de recursos | Endpoint ou workload especifico |
+| **Cell-based architecture** | Sistema dividido em celulas independentes | Uma celula (% dos usuarios) |
+| **Multi-region active-active** | Regioes independentes | Uma regiao |
+| **Canary deploy** | Novas versoes para % pequeno de trafego | % do trafego no canary |
+
+### Cell-based architecture
+
+Modelo usado por AWS, Slack, e outros sistemas de larga escala:
+
+```
+Sistema dividido em celulas independentes:
+
+  Celula 1: usuarios A-F    (infra propria, banco proprio)
+  Celula 2: usuarios G-M    (infra propria, banco proprio)
+  Celula 3: usuarios N-T    (infra propria, banco proprio)
+  Celula 4: usuarios U-Z    (infra propria, banco proprio)
+
+Router de celula direciona cada request para a celula correta.
+
+Falha na Celula 2: apenas usuarios G-M afetados.
+Celulas 1, 3, 4 continuam operando normalmente.
+```
+
+**Para SRE**: blast radius e o framework mental para avaliar qualquer mudanca. Antes de fazer deploy, pergunte: "se isso falhar, qual e o blast radius?". Se a resposta e "sistema inteiro", voce precisa de mais contencao.
+
+---
+
+## Cross-Datacenter Replication
+
+Para sobreviver a falhas regionais (datacenter inteiro fora, desastre natural, falha de provider), voce precisa de dados e servicos em multiplas localizacoes.
+
+### Modelos de replicacao
+
+| Modelo | Consistencia | Latencia | Complexidade | Quando usar |
+|---|---|---|---|---|
+| **Sync replication** | Forte | Alta (round-trip entre DCs) | Media | Dados criticos com RPO=0 |
+| **Async replication** | Eventual | Baixa (nao espera o DC remoto) | Baixa | Maioria dos casos, RPO>0 aceitavel |
+| **Semi-sync** | Pelo menos 1 replica sync | Media | Media | Equilibrio entre consistencia e latencia |
+
+### Kafka Cross-Cluster Mirroring
+
+Kafka nao replica nativamente entre clusters. Ferramentas como MirrorMaker 2 copiam dados entre clusters:
+
+```
+Datacenter A (primario)         Datacenter B (DR)
++-------------------+          +-------------------+
+| Kafka Cluster A   |  ------> | Kafka Cluster B   |
+| Topic: pedidos    | MirrorMaker| Topic: pedidos   |
+| Topic: pagamentos |          | Topic: pagamentos |
++-------------------+          +-------------------+
+```
+
+**Desafios**:
+- **Lag de replicacao**: MM2 tem latencia inerente. Em failover, mensagens em transito podem ser perdidas.
+- **Offset translation**: offsets no cluster A e B sao diferentes. Consumers precisam de mapeamento.
+- **Topicos de configuracao**: ACLs, configs de topic, consumer groups -- tudo precisa ser replicado.
+- **Ciclos**: em setup active-active, evitar que dados repliquem de volta ao cluster original.
+
+### ISR e min.insync.replicas
+
+No Kafka, **ISR (In-Sync Replicas)** e o conjunto de replicas que estao up-to-date com o lider. A configuracao `min.insync.replicas` define quantas replicas precisam confirmar uma escrita para ela ser considerada duravel.
+
+```
+Configuracao tipica para durabilidade:
+  replication.factor = 3
+  min.insync.replicas = 2
+  acks = all
+
+Significado:
+  - 3 copias de cada partition
+  - Escrita so e confirmada quando pelo menos 2 replicas recebem
+  - Se apenas 1 replica esta em sync, producer recebe NotEnoughReplicas
+```
+
+**Para SRE**: monitore o tamanho do ISR. Se ISR < replication.factor, voce esta operando com menos redundancia do que planejou. ISR encolhendo e sinal de broker lento, disco cheio, ou network issues.
+
+---
+
+## Tabela de Trade-offs
+
+| Decisao | Ganho | Perda |
+|---|---|---|
+| Active-active em vez de active-passive | Zero downtime em failover, uso total de recursos | Complexidade de consistencia, conflito de escritas |
+| Sync replication entre DCs | RPO = 0, nenhum dado perdido | Latencia de escrita sobe (round-trip entre DCs) |
+| Circuit breaker agressivo | Falha rapida, protege recursos | Pode abrir em falhas transientes, rejeitar requests validos |
+| Bulkhead por endpoint | Isolamento de falha, protege paths criticos | Fragmentacao de recursos, subutilizacao em cenarios normais |
+| Cell-based architecture | Blast radius minimo | Complexidade operacional, routing layer adicional |
+| Health check com deep check | Detecta falhas reais end-to-end | Pode causar cascata de unhealthy se dependencia transiente falha |
+| min.insync.replicas = 2 | Durabilidade garantida | Producer bloqueia se replicas caem abaixo do minimo |
+
+---
+
+## Anti-patterns
+
+| Anti-pattern | Por que e perigoso | O que fazer |
+|---|---|---|
+| **Redundancia sem failover testado** | Paga por replicas que nunca vao funcionar quando precisar | Game days regulares, chaos engineering, teste de failover em pre-prod |
+| **Health check que so verifica o processo** | Servico "saudavel" mas incapaz de processar requests | Readiness check que valida dependencias diretas |
+| **Timeout infinito em chamadas externas** | Uma dependencia lenta trava todo o servico | Timeout explicito + circuit breaker em toda chamada externa |
+| **Retry sem backoff em cenario de falha** | Amplifica a carga no servico ja degradado (retry storm) | Exponential backoff + jitter + limite de tentativas |
+| **Failover cross-region nunca testado** | Descobre na hora do incidente que nao funciona | Failover drill trimestral, runbook atualizado, automacao |
+| **Single point of failure escondido** | "Temos 3 replicas" mas todas dependem do mesmo EBS volume | Mapear SPOFs em todas as camadas, incluindo DNS, LB, storage |
+| **Circuit breaker sem metricas** | Nao sabe que o circuit abriu, nao sabe quantos requests falham | Instrumentar estados, alertar em transicoes, dashboard visivel |
+
+---
+
+## Labs
+
+| Lab | Arquivo | O que exercita |
+|---|---|---|
+| O Escudo | `labs-golang/lab_03_escudo/main.go` | Redundancia, failover e health check com load balancer simulado |
+
+### Como rodar
+
+```bash
+cd labs-golang/lab_03_escudo && go run main.go
+```
+
+### O que observar
+
+1. **Cenario 1 (sem redundancia)**: servidor unico cai e disponibilidade despenca. Sem backup, qualquer falha e downtime total.
+2. **Cenario 2 (com redundancia)**: 3 servidores, health check remove nos com falha do pool. Sistema continua operando com capacidade reduzida.
+3. **Cenario 3 (failover + recovery)**: servidor cai, trafego e redirecionado, servidor volta e e readicionado ao pool. Disponibilidade proxima de 100%.
+
+Compare os numeros finais de disponibilidade entre os cenarios. A diferenca entre "sem redundancia" e "com failover + recovery" e o valor concreto do escudo.
+
+---
+
+## Aprofundamento nos Livros
+
+### Onde encontrar os PDFs
+
+| Sigla | Livro | Caminho |
+|---|---|---|
+| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
+| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
+| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
+| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+
+### Leituras para esta fase
+
+| Topico | Livro | Paginas | O que voce vai aprender |
+|---|---|---|---|
+| Handling a large-scale outage | BBG | p.49-50 | Como grandes empresas respondem a falhas massivas, war rooms, comunicacao |
+| How to scale a website to millions | BBG | p.55-57 | Progressao de redundancia: single server -> LB -> replicas -> multi-DC |
+| AWS Lambda behind the scenes | BBG | p.51-52 | Como a infra serverless da AWS implementa redundancia e isolamento |
+| Kafka Internals: controller e leader election | KDG | cap 5, p.95-97 | Como o Kafka elege o controller, o que acontece quando o controller cai |
+| Cross-Cluster Data Mirroring | KDG | cap 8, p.157-180 | MirrorMaker, replicacao entre clusters, active-standby e active-active |
+| Reliable delivery: ISR e min.insync.replicas | KDG | cap 6, p.118-121 | Como ISR garante durabilidade, configuracao de replication factor e acks |
+| Circuit Breaker Pattern | MSP | Circuit Breaker | Implementacao do pattern, estados, thresholds, fallback strategies |
+| Bulkhead Pattern | MSP | Bulkhead | Isolamento de recursos por pool, por processo, por infraestrutura |
+
+---
+
+## Checklist de Competencia
+
+Antes de avancar para a Fase 4, voce deve saber responder:
+
+- [ ] Qual a diferenca entre active-active e active-passive? Quando cada modelo e mais adequado?
+- [ ] O que e split brain e como leader election e fencing previnem esse problema?
+- [ ] Como funciona o circuit breaker? Descreva os 3 estados e quando cada transicao acontece.
+- [ ] O que e bulkhead e como ele limita o blast radius de uma dependencia lenta?
+- [ ] Qual a diferenca entre liveness e readiness health check? Por que separar os dois?
+- [ ] No Kafka, o que e ISR e por que min.insync.replicas importa para durabilidade?
+- [ ] Como cross-datacenter replication funciona no Kafka? Quais os desafios de offset translation?
+- [ ] Dado um sistema com RTO de 5 minutos e RPO de zero, qual modelo de failover voce escolhe?
+
+Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
+
+---
+
+**Proximo**: [Fase 4 - O Crescimento](../fase-04-o-crescimento/README.md) - Escalabilidade, capacity planning e estrategias de crescimento

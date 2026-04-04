@@ -1,652 +1,442 @@
 # Fase 1: A Conversa
 
-> **Pergunta Gatilho:** Quando voce pede comida no iFood, o app fica travado esperando
-> o restaurante confirmar? Ou voce pode continuar navegando? Por que isso importa quando
-> seu sistema tem 1 milhao de usuarios?
+> Se dois servicos precisam trocar informacao e voce nao pensou em como, voce acabou de criar
+> um acoplamento invisivel que vai te acordar de madrugada quando um deles ficar lento.
 
 ---
 
-## A Analogia Feynman: Telefone vs WhatsApp
+## Por que isso importa para SRE/Platform
 
-**Comunicacao sincrona** e como uma ligacao telefonica:
-- Voce liga, a pessoa atende, voces conversam em tempo real
-- Se a pessoa nao atende, voce fica ESPERANDO
-- Voce NAO pode fazer outra coisa enquanto espera
+A forma como servicos se comunicam determina diretamente:
 
-**Comunicacao assincrona** e como uma mensagem no WhatsApp:
-- Voce manda a mensagem e continua sua vida
-- A pessoa responde quando puder
-- Voce pode mandar 10 mensagens para 10 pessoas ao mesmo tempo
+- **Cascading failures**: chamada sincrona para um servico lento trava toda a cadeia
+- **Throughput do sistema**: async com filas pode absorver picos sem derrubar backend
+- **Resiliencia**: se o consumidor cai, a mensagem esta salva na fila ou foi perdida?
+- **Complexidade operacional**: filas e streams adicionam componentes que voce precisa monitorar
 
-```
-SINCRONO (Telefone)                ASSINCRONO (WhatsApp)
-+--------+     +--------+         +--------+     +--------+
-|Cliente |---->|Servidor|         |Cliente |---->|  Fila  |---->|Servidor|
-|        |     |        |         |        |     |        |     |        |
-|ESPERANDO|<---|Resposta|         |CONTINUA|     |Guarda  |     |Processa|
-|.........|     |        |         |VIVENDO |     |a msg   |     |depois  |
-+--------+     +--------+         +--------+     +--------+     +--------+
-
-Tempo total: 5 segundos            Tempo para o cliente: 0.1 segundo
-(cliente travado 5s)               (servidor processa depois)
-```
-
-**Feynman diria:** *"Se voce pode mandar um WhatsApp ao inves de ligar, por que
-faria seu sistema 'ligar' para cada request?"*
+A maioria dos incidentes em producao envolve comunicacao entre servicos -- timeout mal configurado, retry storm, fila crescendo sem limite, consumer lag subindo. Entender os modelos de comunicacao e seus failure modes e o que te permite operar com confianca.
 
 ---
 
-## Conceito Core: Comunicacao em Sistemas Distribuidos
+## Comunicacao Sincrona
 
-### Comunicacao Sincrona
+O emissor envia uma requisicao e **bloqueia ate receber resposta**. Se o receptor demorar, o emissor fica travado. Se o receptor cair, o emissor recebe erro.
 
-O emissor **bloqueia e espera** a resposta. A aplicacao NAO continua ate receber o retorno.
+### Protocolos
 
-**Quando usar:**
-- Login de usuario (precisa saber se deu certo AGORA)
-- Consulta de saldo (o cliente quer a resposta imediata)
-- Validacao de dados em formulario
-
-**Problemas:**
-- Se o receptor demorar, o emissor fica travado
-- Se o receptor cair, o emissor recebe erro
-- Nao escala bem sob carga pesada
-
-### Comunicacao Assincrona
-
-O emissor **manda a mensagem e segue em frente**. Um callback e executado quando a resposta chega.
-
-**Quando usar:**
-- Envio de email de confirmacao (nao precisa ser instantaneo)
-- Processamento de pagamento (pode demorar uns segundos)
-- Geracao de relatorios (pode levar minutos)
-- Upload de imagens (processamento em background)
-
-**Vantagens:**
-- O emissor nunca fica travado
-- Se o receptor cair, a mensagem fica na fila
-- Escala naturalmente (basta adicionar mais consumidores)
-
-### A Regra de Ouro
-
-```
-PRECISA DE RESPOSTA IMEDIATA?
-     |
-     +-- SIM --> Sincrono (HTTP request-response, gRPC)
-     |
-     +-- NAO --> Assincrono (Filas: SQS, SNS, EventBridge)
-     |
-     +-- DEPENDE --> Hibrido (aceita o pedido sync, processa async)
-```
-
-### Mapeamento AWS
-
-| Padrao | Servico AWS | Analogia |
+| Protocolo | Caracteristica | Quando usar |
 |---|---|---|
-| Sincrono | API Gateway + Lambda | Telefone direto |
-| Assincrono (fila) | SQS (Simple Queue Service) | Caixa de correio |
-| Assincrono (evento) | SNS (Simple Notification Service) | Grupo de WhatsApp |
-| Assincrono (evento) | EventBridge | Correios inteligentes |
-| Stream | Kinesis | Esteira de fabrica |
+| HTTP/REST | Ubiquo, text-based, stateless | APIs publicas, integracao entre times, CRUD simples |
+| gRPC | Binary (protobuf), HTTP/2, streaming, contract-first | Comunicacao interna entre servicos, baixa latencia, schema forte |
+| GraphQL | Query language, cliente decide o shape da resposta | BFF (Backend for Frontend), APIs com consumidores variados |
+
+### Failure Modes
+
+- **Timeout**: o receptor nao respondeu no tempo configurado. Se o timeout e muito curto, voce descarta respostas validas. Se e muito longo, threads ficam presas.
+- **Cascading failure**: servico A chama B que chama C. C fica lento, B acumula threads esperando, A acumula threads esperando B. Tudo cai.
+- **Retry storm**: sem backoff, milhares de clientes re-tentam simultaneamente no mesmo instante, amplificando a carga no servico ja degradado.
+
+### Quando usar sincrono
+
+- O cliente **precisa** da resposta para continuar (login, consulta de saldo, validacao)
+- A latencia aceitavel e baixa (<100ms) e o servico destino e confiavel
+- A operacao e idempotente ou voce aceita o risco de falha visivel para o usuario
+
+### Quando evitar sincrono
+
+- Processamento que pode levar segundos ou minutos (geracao de relatorio, encoding de video)
+- Chamadas em cadeia longa (A -> B -> C -> D) -- cada hop multiplica o risco
+- Operacoes onde o usuario nao precisa esperar o resultado (envio de email, notificacao)
 
 ---
 
-## Conceito Core: Semantica de Entrega e Correção
+## Comunicacao Assincrona
 
-Em sistema distribuido real, nao basta dizer "vai para uma fila". Voce precisa saber o que acontece
-quando a mensagem duplica, atrasa, reordena, falha ou volta do dead letter.
+O emissor envia a mensagem e **segue em frente**. A mensagem fica em um intermediario (fila, topico, stream) ate ser processada pelo consumidor.
 
-### 1. Delivery Semantics
+### Modelos
 
-| Semantica | Garantia | Risco principal | Uso tipico |
+| Modelo | Mecanismo | Exemplo AWS | Quando usar |
 |---|---|---|---|
-| At-most-once | No maximo uma entrega | Pode perder mensagem | Telemetria descartavel |
-| At-least-once | Pelo menos uma entrega | Pode duplicar | Processamento resiliente |
-| Effectively-once | Efeito final sem duplicacao visivel | Exige idempotencia e dedup | Pedido, pagamento, workflow |
+| **Fila (Queue)** | Point-to-point. Uma mensagem, um consumidor. | SQS | Trabalho unico por mensagem: processar pedido, redimensionar imagem |
+| **Pub/Sub** | Fan-out. Uma mensagem, N assinantes. | SNS | Broadcast: notificacao, invalidacao de cache, evento de dominio |
+| **Stream** | Log append-only duravel. N consumer groups, replay. | Kinesis, MSK (Kafka) | Eventos duraveis: auditoria, event sourcing, pipeline de dados |
 
-Regra pratica:
-- perda aceitavel -> at-most-once
-- perda inaceitavel, duplicacao toleravel -> at-least-once
-- duplicacao inaceitavel -> effectively-once via aplicacao
+### Por que Kafka existe
 
-### 2. Idempotencia
+O LinkedIn em 2010 tinha dezenas de sistemas gerando dados (metricas, logs, atividade de usuario) e dezenas consumindo (analytics, search, monitoring). Cada par produtor-consumidor tinha uma integracao custom. Com M produtores e N consumidores, eram M*N pipelines para manter.
 
-Idempotencia e a capacidade de repetir uma operacao sem mudar o resultado final.
+Kafka resolveu isso com um **log distribuido centralizado**: produtores escrevem em topicos, consumidores leem no seu ritmo. Novos consumidores nao afetam produtores. Dados ficam retidos por tempo configuravel, permitindo replay.
+
+Isso e fundamentalmente diferente de uma fila: na fila, a mensagem e consumida e desaparece. No Kafka, a mensagem fica no log e cada consumer group rastreia sua posicao (offset) independentemente.
+
+---
+
+## Delivery Semantics
+
+Em sistema distribuido, a rede falha. Mensagens duplicam, atrasam, reordenam. Voce precisa decidir qual garantia o sistema oferece.
+
+### Os tres modelos
+
+| Semantica | Garantia | O que pode dar errado | Quando usar |
+|---|---|---|---|
+| **At-most-once** | Entrega no maximo uma vez | Mensagem pode ser perdida | Telemetria descartavel, metricas onde perda pontual e aceitavel |
+| **At-least-once** | Entrega pelo menos uma vez | Mensagem pode ser duplicada | Maioria dos casos -- processamento resiliente com dedup no consumidor |
+| **Effectively-once** | Efeito final sem duplicacao visivel | Exige idempotencia + dedup | Pagamento, checkout, transacoes financeiras |
+
+**Regra pratica**:
+- Perda aceitavel -> at-most-once (fire and forget)
+- Perda inaceitavel, duplicacao toleravel -> at-least-once (default seguro)
+- Duplicacao inaceitavel -> effectively-once via aplicacao (idempotency key + dedup)
+
+### Como Kafka implementa delivery semantics
+
+- **Producer com `acks=0`**: at-most-once. Envia e nao espera confirmacao.
+- **Producer com `acks=1`**: leader confirma. Pode perder se leader cair antes de replicar.
+- **Producer com `acks=all`**: todas as replicas ISR confirmam. At-least-once garantido.
+- **Exactly-once semantics (EOS)**: Kafka 0.11+ com idempotent producer + transactional API. Custo: mais latencia, mais complexidade.
+
+---
+
+## Idempotencia
+
+Idempotencia e a capacidade de **repetir uma operacao N vezes e o resultado final ser o mesmo** que executar uma vez.
+
+### Por que e critico
+
+Em at-least-once (que e o default seguro), o produtor pode reenviar a mesma mensagem por timeout, retry, ou network partition. Se o consumidor nao e idempotente, voce processa duas vezes: cobra duas vezes, cria dois pedidos, envia dois emails.
+
+### Tecnicas
+
+| Tecnica | Como funciona | Quando usar |
+|---|---|---|
+| **Idempotency key** | Cliente envia um ID unico por operacao. Servidor rejeita se ja processou. | Checkout, criacao de pedido, webhook |
+| **Message ID + registro** | Consumidor registra message_id processado. Ignora duplicatas. | Consumo de filas/streams |
+| **Unique constraint** | Banco rejeita insercao duplicada por constraint natural. | Quando o dado tem chave natural unica |
+| **Optimistic locking** | Grava somente se versao do registro nao mudou. | Atualizacoes concorrentes |
+
+### Exemplo pratico
 
 ```
 POST /checkout
-  1a tentativa -> cria pedido 123
-  retry        -> retorna o mesmo pedido 123
+  Idempotency-Key: order-abc-123
+  
+  1a tentativa -> cria pedido 456, retorna 201
+  retry (timeout) -> encontra order-abc-123 ja processado, retorna 200 com pedido 456
+  
+  Resultado: um unico pedido, independente de quantas tentativas
 ```
-
-Use quando:
-- checkout
-- criacao de pedido
-- confirmacao de pagamento
-- webhooks de terceiros
-
-Tecnicas:
-- `idempotency_key`
-- `message_id` unico
-- `unique constraint`
-- optimistic locking
-
-### 3. Deduplicacao
-
-Mensagens duplicam. O consumidor deve ser preparado para isso.
-
-```
-Mensagem original: order-123
-Duplicata:         order-123
-Resultado:         processa uma vez e ignora o resto
-```
-
-Padroes:
-- registrar mensagens processadas
-- dedup por janela de tempo
-- chave composta por `tenant_id + event_id`
-
-### 4. Ordering
-
-Ordem importa quando a sequencia altera o estado final.
-
-Exemplos:
-- `pedido_criado` antes de `pedido_pago`
-- `estoque_reservado` antes de `estoque_liberado`
-- `comentario_criado` antes de `comentario_editado`
-
-Ordem geralmente nao importa para:
-- analytics
-- contadores
-- notificacao por email
-
-Trade-off:
-- mais ordem = menos paralelismo
-- mais ordem = maior chance de hot partition
-
-### 5. Retries, Backoff e Jitter
-
-Retry sem estrategia transforma falha temporaria em tempestade.
-
-```
-falha -> retry imediato -> mais carga -> mais falha -> colapso
-```
-
-Padrao correto:
-- timeout curto
-- exponential backoff
-- jitter
-- limite de tentativas
-
-Exemplo:
-
-```
-1s -> 2s -> 4s -> 8s -> 16s
-```
-
-O jitter evita que milhares de clientes re-tentem no mesmo instante.
-
-### 6. Dead Letter Queue
-
-DLQ e a quarentena de mensagens que falham repetidamente.
-
-Use quando:
-- o payload e valido, mas o processamento quebra
-- o erro e persistente
-- voce quer investigar depois
-
-DLQ nao e lixao de producao. Se encher, ha uma falha estrutural.
-
-### 7. Poison Messages
-
-Poison message e a mensagem que quebra qualquer consumidor.
-
-Sintomas:
-- falha sempre no mesmo payload
-- retry infinito
-- fila presa
-
-Tratamento:
-- validar payload cedo
-- mover para DLQ apos N tentativas
-- registrar causa raiz
-- criar ferramenta de reprocessamento
-
-### 8. Backpressure
-
-Se o produtor gera mais do que o consumidor suporta, o sistema precisa desacelerar.
-
-```
-Produtor -> Fila -> Consumidor
-    |                  |
-    +-- produz rapido --+-- processa lento
-```
-
-Sem backpressure:
-- fila cresce
-- latencia explode
-- memoria some
-
-Com backpressure:
-- produtor reduz ritmo
-- consumidor limita concorrencia
-- escalonamento fica previsivel
-
-### 9. Consumer Groups, Partitions e Rebalancing
-
-Em um sistema tipo Kafka, a unidade importante e a particao.
-
-```
-Topic pedidos
-  partition 0 -> consumer A
-  partition 1 -> consumer B
-  partition 2 -> consumer C
-```
-
-Regras:
-- uma particao por consumer ativo dentro do grupo
-- mais particoes = mais paralelismo
-- menos particoes = mais simplicidade de ordering
-
-Rebalancing acontece quando:
-- um consumer entra
-- um consumer sai
-- a distribuicao precisa mudar
-
-Trade-off:
-- rebalance melhora uso de capacidade
-- rebalance pode criar pausa e duplicacao temporaria
-
-### 10. Fila vs Pub/Sub vs Stream
-
-| Padrao | Melhor para | Vantagem | Limite |
-|---|---|---|---|
-| Fila | Trabalho unico por mensagem | Desacopla produtor e consumidor | Nao e ideal para fan-out amplo |
-| Pub/Sub | Broadcast para varios consumidores | Simples para notificacao | Menos controle de replay |
-| Stream | Eventos duraveis com replay | Ordem, retencao e reprocessamento | Mais complexo de operar |
-
-Regra pratica:
-- um trabalho por evento -> fila
-- varios consumidores para o mesmo evento -> pub/sub
-- replay, auditoria e consumer groups -> stream
 
 ---
 
-## Tabela de Trade-offs Reais
+## Deduplicacao
+
+Mesmo com idempotency key no produtor, mensagens duplicam na infraestrutura (retry de broker, redelivery apos timeout de ack). O consumidor precisa estar preparado.
+
+### Padroes
+
+- **Registro de mensagens processadas**: tabela ou set com message_id. Antes de processar, verifica se ja foi feito.
+- **Dedup por janela de tempo**: armazena IDs processados nos ultimos N minutos. Limita uso de memoria.
+- **Chave composta**: `tenant_id + event_id` como chave de dedup para multi-tenant.
+
+### Custo
+
+Dedup exige estado. Esse estado precisa ser duravel (se o consumidor reiniciar, nao pode reprocessar tudo). Em sistemas de alto throughput, o set de IDs pode crescer -- janela de tempo e necessaria.
+
+---
+
+## Ordering (Ordenacao)
+
+Ordem importa quando a **sequencia altera o estado final**.
+
+### Quando ordem importa
+
+- `pedido_criado` antes de `pedido_pago` -- se inverter, o pagamento nao encontra o pedido
+- `estoque_reservado` antes de `estoque_liberado` -- inverter corrompe contagem
+- `usuario_criado` antes de `usuario_atualizado` -- inverter perde dados
+
+### Quando ordem nao importa
+
+- Metricas e analytics -- agregacao e comutativa
+- Contadores -- incremento e comutativo
+- Notificacoes por email -- ordem de entrega nao importa
+
+### Trade-off
+
+Mais ordem = menos paralelismo. No Kafka, ordem e garantida **dentro de uma particao**. Se voce quer ordem total, usa uma particao -- mas perde paralelismo. Se quer paralelismo, usa N particoes -- mas perde ordem entre particoes.
+
+**Regra pratica**: particione pela entidade que precisa de ordem. Se pedidos precisam de ordem, use `order_id` como partition key. Pedidos diferentes podem processar em paralelo, mas eventos do mesmo pedido ficam na mesma particao.
+
+---
+
+## Topics, Partitions e Consumer Groups
+
+Este e o modelo central do Kafka e de qualquer sistema de streaming.
+
+### Topic
+
+Canal logico de mensagens. Exemplo: `pedidos`, `pagamentos`, `metricas-infra`.
+
+### Partition
+
+Cada topic e dividido em N partitions. Cada partition e um **log append-only ordenado**. Mensagens dentro de uma partition tem offset sequencial.
+
+```
+Topic: pedidos (3 partitions)
+
+  Partition 0: [msg0, msg3, msg6, msg9, ...]
+  Partition 1: [msg1, msg4, msg7, msg10, ...]
+  Partition 2: [msg2, msg5, msg8, msg11, ...]
+```
+
+A partition key (normalmente um campo da mensagem como `order_id`) determina em qual partition a mensagem cai. Mesma key = mesma partition = ordem garantida para aquela entidade.
+
+### Consumer Group
+
+Um grupo de consumidores que dividem o trabalho. Cada partition e atribuida a **exatamente um** consumidor do grupo.
+
+```
+Consumer Group: checkout-service
+  Consumer A -> Partition 0
+  Consumer B -> Partition 1
+  Consumer C -> Partition 2
+```
+
+**Regras**:
+- Mais consumers que partitions = consumers ociosos
+- Menos consumers que partitions = consumers processam multiplas partitions
+- Consumer cai = **rebalancing** redistribui partitions entre os restantes
+
+### Rebalancing
+
+Quando um consumer entra ou sai do grupo, o Kafka redistribui partitions. Durante o rebalance:
+
+- Processamento para brevemente
+- Pode haver duplicacao temporaria (mensagens em trânsito)
+- Consumer precisa lidar com partitions novas sem assumir estado anterior
+
+**Para SRE**: rebalancing e a fonte mais comum de duplicacao e atraso em consumers Kafka. Monitore `consumer_lag` e eventos de rebalance. Se rebalances sao frequentes, investigue: heartbeat timeout muito agressivo, consumers instáveis, ou deploys sem graceful shutdown.
+
+---
+
+## Retries, Backoff e Jitter
+
+Retry sem estrategia transforma falha temporaria em colapso.
+
+### O problema
+
+```
+Servico cai -> 1000 clientes re-tentam ao mesmo tempo -> servico sobrecarrega -> cai de novo
+```
+
+Isso e chamado de **thundering herd** ou **retry storm**.
+
+### A solucao: exponential backoff com jitter
+
+```
+Tentativa 1: espera 1s + jitter aleatorio (0-500ms)
+Tentativa 2: espera 2s + jitter
+Tentativa 3: espera 4s + jitter
+Tentativa 4: espera 8s + jitter
+Tentativa 5: desiste ou manda para DLQ
+```
+
+**Exponential backoff** espaca as tentativas. **Jitter** evita que milhares de clientes re-tentem no mesmo instante. **Limite de tentativas** evita retry infinito.
+
+### Configuracao do producer Kafka
+
+No Kafka, o producer tem configuracoes especificas:
+
+- `retries`: numero maximo de tentativas
+- `retry.backoff.ms`: tempo entre tentativas
+- `delivery.timeout.ms`: tempo total maximo para entregar a mensagem
+- `max.in.flight.requests.per.connection`: se > 1 com retries, pode reordenar mensagens
+
+**Para SRE**: se voce ve o producer com `retries=0`, provavelmente esta perdendo mensagens. Se ve `retries=MAX_INT` sem `delivery.timeout.ms`, pode travar indefinidamente. O default seguro e retries alto com delivery timeout finito.
+
+---
+
+## Dead Letter Queue (DLQ)
+
+DLQ e a **quarentena** de mensagens que falharam repetidamente.
+
+### Quando usar
+
+- O payload e valido mas o processamento falha (bug no consumer, servico externo fora)
+- O erro e persistente apos N tentativas
+- Voce quer investigar e reprocessar depois
+
+### Quando nao usar
+
+- Erro transiente que resolve com retry (network blip, throttling temporario)
+- Mensagem invalida que nunca vai processar -- melhor dropar e logar
+
+### Operacao
+
+DLQ nao e lixao. Se a DLQ esta enchendo, **ha uma falha estrutural** no sistema:
+
+- Bug no consumer code
+- Schema incompativel entre producer e consumer
+- Servico externo consistentemente fora
+- Timeout muito agressivo
+
+**Para SRE**: monitore o tamanho da DLQ como metrica critica. DLQ crescendo e sinal de problema. Tenha ferramenta de reprocessamento para mover mensagens da DLQ de volta para a fila principal apos fix.
+
+---
+
+## Poison Messages
+
+Poison message e uma mensagem que **quebra qualquer consumer que tenta processa-la**.
+
+### Sintomas
+
+- Mesma mensagem falha sempre, independente de retry
+- Consumer fica em loop: le, falha, le de novo (se auto-commit esta desligado)
+- Fila para de processar -- todas as mensagens atras da poison ficam bloqueadas
+
+### Tratamento
+
+1. **Validar payload cedo**: rejeitar mensagens invalidas antes de tentar processar
+2. **Limite de tentativas por mensagem**: apos N falhas, mover para DLQ
+3. **Circuit breaker no consumer**: se X% das mensagens falham, pausar consumo e alertar
+4. **Log com contexto**: registrar o payload que causou a falha para debug posterior
+
+---
+
+## Backpressure
+
+Se o produtor gera mensagens mais rapido do que o consumidor processa, o sistema precisa de um mecanismo para desacelerar.
+
+### Sem backpressure
+
+```
+Produtor (1000 msg/s) -> Fila -> Consumidor (100 msg/s)
+                           |
+                     Fila cresce infinitamente
+                     Latencia explode
+                     Memoria/disco acaba
+                     Sistema cai
+```
+
+### Estrategias
+
+| Estrategia | Como funciona | Trade-off |
+|---|---|---|
+| **Rate limiting no produtor** | Produtor respeita um limite de envio | Produtor pode acumular internamente |
+| **Auto-scaling de consumers** | Mais consumers sobem quando a fila cresce | Custo de infra, tempo de warmup |
+| **Queue size alerting** | Alerta quando fila passa de threshold | Reativo, nao preventivo |
+| **Reject/throttle** | Retorna 429 para o produtor quando fila esta cheia | Produtor precisa lidar com rejeicao |
+
+**Para SRE**: monitore `queue_depth` e `consumer_lag` como metricas primarias. Configure alarmes em thresholds que permitam acao antes do colapso. Auto-scaling de consumers baseado em queue depth e o padrao mais robusto.
+
+---
+
+## Fila vs Pub/Sub vs Stream: Decisao Final
+
+| Criterio | Fila (SQS) | Pub/Sub (SNS) | Stream (Kafka/Kinesis) |
+|---|---|---|---|
+| **Consumidores** | Um por mensagem | N assinantes | N consumer groups independentes |
+| **Retencao** | Ate 14 dias (SQS) | Nao retem | Configuravel (dias a anos) |
+| **Replay** | Nao | Nao | Sim (por offset) |
+| **Ordering** | FIFO opcional | Nao garante | Por partition |
+| **Complexidade** | Baixa | Baixa | Alta |
+| **Melhor para** | Job queue, task processing | Notificacao, fan-out simples | Event sourcing, pipeline de dados, auditoria |
+
+### Regra pratica
+
+- Um trabalho por evento, sem necessidade de replay -> **fila**
+- Varios consumidores para o mesmo evento, sem replay -> **pub/sub**
+- Replay, auditoria, consumer groups independentes, ordering -> **stream**
+
+---
+
+## Tabela de Trade-offs
 
 | Decisao | Ganho | Perda |
 |---|---|---|
-| At-least-once | Nao perde mensagem com facilidade | Duplicacao precisa ser tratada |
-| Idempotencia | Retry seguro | Mais estado e mais logica |
-| DLQ | Isola falhas persistentes | Exige operacao e reprocessamento |
-| Ordering por particao | Sequencia previsivel | Menos paralelismo |
-| Backoff com jitter | Menos tempestade de retries | Recuperacao pode ficar mais lenta |
-| Stream | Replay e auditoria | Mais complexidade operacional |
+| Async em vez de sync | Desacoplamento, resiliencia, absorve picos | Complexidade: fila para monitorar, eventual consistency |
+| At-least-once em vez de at-most-once | Nao perde mensagem | Precisa de dedup no consumer |
+| Idempotencia | Retry seguro | Mais estado, mais logica no consumer |
+| Ordering por partition | Sequencia previsivel para uma entidade | Menos paralelismo |
+| Backoff com jitter | Evita retry storm | Recuperacao individual pode ser mais lenta |
+| DLQ | Isola falhas persistentes | Exige operacao e ferramenta de reprocessamento |
+| Kafka em vez de SQS | Replay, multi-consumer, ordering | Muito mais complexidade operacional |
 
-## Lab 1: Sincrono vs Assincrono na Pratica
+---
 
-**Objetivo:** Construir o MESMO sistema de duas formas e medir a diferenca.
+## Labs
 
-### Opcao Go
+| Lab | Arquivo | O que exercita |
+|---|---|---|
+| Servidor sincrono | `labs-golang/lab_01_sincrono/main.go` | API que bloqueia durante processamento -- sinta o gargalo |
+| Servidor assincrono | `labs-golang/lab_01_assincrono/main.go` | API com fila interna e workers -- compare throughput |
+| Comparacao | `labs-golang/lab_01_comparacao/main.go` | Load test contra ambas versoes, lado a lado |
 
-Arquivos equivalentes:
-- `../labs-golang/lab_01_sincrono.go`
-- `../labs-golang/lab_01_assincrono.go`
-- `../labs-golang/lab_01_comparacao.go`
+### Como rodar
 
 ```bash
-cd treinamentos/system-design/labs-golang
-go run lab_01_sincrono.go
-go run lab_01_assincrono.go
-go run lab_01_comparacao.go
+# Terminal 1: servidor sincrono
+cd labs-golang/lab_01_sincrono && go run main.go
+
+# Terminal 2: servidor assincrono
+cd labs-golang/lab_01_assincrono && go run main.go
+
+# Terminal 3: comparacao
+cd labs-golang/lab_01_comparacao && go run main.go
 ```
 
-### Versao 1: Pizzaria Sincrona (o gargalo)
+### O que observar
 
-```python
-# arquivo: labs/lab_01_sincrono.py
-"""
-LAB 1A: Pizzaria Sincrona
-==========================
-Cada pedido BLOQUEIA o servidor enquanto a pizza e preparada.
-Simula o pior cenario: um pizzaiolo para todos os clientes.
-"""
-
-from fastapi import FastAPI
-import time
-import random
-
-app = FastAPI(title="Pizzaria Sincrona")
-
-# Simula "preparar pizza" (operacao lenta)
-def preparar_pizza(pizza: str) -> dict:
-    """Simula o tempo de preparo - BLOQUEIA o thread!"""
-    tempo = random.uniform(1.0, 3.0)
-    time.sleep(tempo)  # BLOQUEANTE!
-    return {
-        "pizza": pizza,
-        "tempo_preparo": f"{tempo:.1f}s",
-        "status": "pronta"
-    }
-
-
-@app.post("/pedido/{pizza}")
-def fazer_pedido_sync(pizza: str):
-    """
-    Fluxo sincrono:
-    1. Recebe pedido
-    2. ESPERA a pizza ficar pronta (bloqueia!)
-    3. Retorna para o cliente
-
-    Problema: cliente fica travado esperando
-    """
-    print(f"[SYNC] Pedido recebido: {pizza}")
-    resultado = preparar_pizza(pizza)  # BLOQUEIA AQUI
-    print(f"[SYNC] Pizza pronta: {pizza}")
-    return {"modo": "sincrono", **resultado}
-```
-
-### Versao 2: Pizzaria Assincrona (a solucao)
-
-```python
-# arquivo: labs/lab_01_assincrono.py
-"""
-LAB 1B: Pizzaria Assincrona
-=============================
-Pedido vai para uma FILA. Cliente recebe confirmacao instantanea.
-Pizzas sao preparadas em background por workers independentes.
-"""
-
-from fastapi import FastAPI
-import asyncio
-import random
-import uuid
-from collections import deque
-from threading import Thread
-import time
-
-app = FastAPI(title="Pizzaria Assincrona")
-
-# Simula uma fila de mensagens (em prod, seria SQS)
-fila_pedidos = deque()
-pedidos_status = {}
-
-
-def worker_pizzaiolo():
-    """
-    Worker que consome a fila de pedidos.
-    Em producao, seria uma Lambda ou ECS task consumindo SQS.
-    """
-    while True:
-        if fila_pedidos:
-            pedido = fila_pedidos.popleft()
-            pedido_id = pedido["id"]
-            pizza = pedido["pizza"]
-
-            print(f"[WORKER] Preparando: {pizza} (ID: {pedido_id})")
-            pedidos_status[pedido_id] = "preparando"
-
-            # Simula preparo (mas NAO bloqueia o servidor web!)
-            tempo = random.uniform(1.0, 3.0)
-            time.sleep(tempo)
-
-            pedidos_status[pedido_id] = "pronta"
-            print(f"[WORKER] Pronta: {pizza} (ID: {pedido_id}) em {tempo:.1f}s")
-        else:
-            time.sleep(0.1)  # Polling da fila
-
-
-# Inicia 3 workers (3 pizzaiolos!)
-for i in range(3):
-    t = Thread(target=worker_pizzaiolo, daemon=True)
-    t.start()
-    print(f"[INIT] Pizzaiolo {i+1} pronto!")
-
-
-@app.post("/pedido/{pizza}")
-async def fazer_pedido_async(pizza: str):
-    """
-    Fluxo assincrono:
-    1. Recebe pedido
-    2. Coloca na FILA (instantaneo!)
-    3. Retorna ID para o cliente acompanhar
-
-    Cliente NAO espera a pizza ficar pronta.
-    """
-    pedido_id = str(uuid.uuid4())[:8]
-
-    # Coloca na fila (em prod: sqs.send_message())
-    fila_pedidos.append({"id": pedido_id, "pizza": pizza})
-    pedidos_status[pedido_id] = "na_fila"
-
-    print(f"[ASYNC] Pedido {pedido_id} na fila: {pizza}")
-
-    return {
-        "modo": "assincrono",
-        "pedido_id": pedido_id,
-        "pizza": pizza,
-        "status": "na_fila",
-        "mensagem": "Acompanhe em /status/{pedido_id}"
-    }
-
-
-@app.get("/status/{pedido_id}")
-async def consultar_status(pedido_id: str):
-    """Cliente consulta o status quando quiser (polling)."""
-    status = pedidos_status.get(pedido_id, "nao_encontrado")
-    return {"pedido_id": pedido_id, "status": status}
-
-
-@app.get("/fila")
-async def ver_fila():
-    """Mostra o tamanho da fila."""
-    return {
-        "pedidos_na_fila": len(fila_pedidos),
-        "total_processados": len(pedidos_status)
-    }
-```
-
-### Passo 3: Compare com load test
-
-```python
-# arquivo: labs/lab_01_comparacao.py
-"""
-LAB 1C: Comparacao Sincrono vs Assincrono
-==========================================
-Roda o MESMO teste de carga contra ambas as versoes
-e mostra a diferenca brutal de performance.
-"""
-
-import asyncio
-import aiohttp
-import time
-
-
-async def testar_versao(nome, url, num_pedidos):
-    """Testa uma versao e retorna metricas."""
-    pizzas = ["Margherita", "Calabresa", "Quatro Queijos"]
-    resultados = {"sucesso": 0, "falha": 0, "latencias": []}
-
-    inicio = time.time()
-
-    async with aiohttp.ClientSession() as session:
-        tasks = []
-        for i in range(num_pedidos):
-            pizza = pizzas[i % len(pizzas)]
-
-            async def fazer_pedido(p=pizza):
-                t0 = time.time()
-                try:
-                    async with session.post(
-                        f"{url}/pedido/{p}",
-                        timeout=aiohttp.ClientTimeout(total=15)
-                    ) as resp:
-                        lat = time.time() - t0
-                        resultados["latencias"].append(lat)
-                        if resp.status == 200:
-                            resultados["sucesso"] += 1
-                        else:
-                            resultados["falha"] += 1
-                except Exception:
-                    resultados["falha"] += 1
-                    resultados["latencias"].append(time.time() - t0)
-
-            tasks.append(fazer_pedido())
-
-        await asyncio.gather(*tasks)
-
-    duracao = time.time() - inicio
-    lats = sorted(resultados["latencias"])
-
-    print(f"\n{'='*50}")
-    print(f"  {nome}")
-    print(f"{'='*50}")
-    print(f"  Pedidos:      {num_pedidos}")
-    print(f"  Sucesso:      {resultados['sucesso']}")
-    print(f"  Falha:        {resultados['falha']}")
-    print(f"  Duracao:      {duracao:.2f}s")
-    print(f"  Throughput:   {num_pedidos/duracao:.1f} req/s")
-    if lats:
-        print(f"  Latencia p50: {lats[len(lats)//2]*1000:.0f}ms")
-        print(f"  Latencia p99: {lats[int(len(lats)*0.99)]*1000:.0f}ms")
-    print(f"{'='*50}")
-
-
-async def main():
-    num_pedidos = 100
-
-    print("\n" + "="*50)
-    print("  BATALHA: SINCRONO vs ASSINCRONO")
-    print("="*50)
-
-    # Teste sincrono (porta 8001)
-    await testar_versao(
-        "SINCRONO (1 pizzaiolo bloqueante)",
-        "http://localhost:8001",
-        num_pedidos
-    )
-
-    # Teste assincrono (porta 8002)
-    await testar_versao(
-        "ASSINCRONO (fila + 3 workers)",
-        "http://localhost:8002",
-        num_pedidos
-    )
-
-
-if __name__ == "__main__":
-    asyncio.run(main())
-```
-
-### Como rodar:
-
-```bash
-# Terminal 1: Servidor sincrono
-uvicorn labs.lab_01_sincrono:app --port 8001 --workers 1
-
-# Terminal 2: Servidor assincrono
-uvicorn labs.lab_01_assincrono:app --port 8002 --workers 1
-
-# Terminal 3: Comparacao
-python labs/lab_01_comparacao.py
-```
-
-### Resultado esperado:
-
-```
-SINCRONO:    ~5 req/s,   p99 ~3000ms,  falhas sob carga
-ASSINCRONO:  ~500 req/s, p99 ~50ms,    zero falhas
-```
-
-**A diferenca e de 100x.** Esse e o poder da comunicacao assincrona.
+- **Sincrono**: ~5 req/s, p99 alto, falhas sob carga
+- **Assincrono**: ~500 req/s, p99 baixo, zero falhas
+- A diferenca e de ~100x. Isso demonstra por que async e o default para workloads pesados.
 
 ---
 
-## Desafio 1: Implemente com SQS Real
+## Aprofundamento nos Livros
 
-> **Missao:** Refatore a versao assincrona para usar AWS SQS de verdade.
-> Use LocalStack para nao gastar dinheiro.
+### Onde encontrar os PDFs
 
-```python
-# arquivo: exercicios/desafio_01_sqs.py
-"""
-DESAFIO 1: Pizzaria com SQS Real
-==================================
-Instrucoes:
-1. Suba o LocalStack: docker run -p 4566:4566 localstack/localstack
-2. Crie uma fila SQS
-3. O endpoint /pedido envia para a fila SQS
-4. Um worker consome da fila SQS
-5. BONUS: Adicione uma Dead Letter Queue para pedidos que falharem 3x
+| Sigla | Livro | Caminho |
+|---|---|---|
+| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
+| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
+| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
+| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
 
-Comandos uteis:
-  aws --endpoint-url=http://localhost:4566 sqs create-queue --queue-name pizzaria-pedidos
-  aws --endpoint-url=http://localhost:4566 sqs list-queues
-"""
+### Leituras para esta fase
 
-import boto3
-
-# TODO: Configure o cliente SQS apontando para LocalStack
-# sqs = boto3.client('sqs', endpoint_url='http://localhost:4566', ...)
-
-# TODO: Crie o endpoint que envia para a fila
-
-# TODO: Crie o worker que consome da fila
-
-# TODO: BONUS - Configure Dead Letter Queue
-# TODO: BONUS - Adicione idempotency key no pedido
-# TODO: BONUS - Registre `message_id` processado para deduplicacao
-# TODO: BONUS - Use retry com exponential backoff + jitter
-```
+| Topico | Livro | Paginas | O que voce vai aprender |
+|---|---|---|---|
+| Pub/Sub messaging e a origem do Kafka | KDG | cap 1, p.1-16 | Por que filas individuais nao escalaram no LinkedIn, modelo de log distribuido |
+| Kafka Producers: sync vs async, batching | KDG | cap 3, p.41-62 | Mecanica interna do producer, acks, retries, ordering, serializers |
+| Consumer Groups e Partition Rebalance | KDG | cap 4, p.63-93 | Como consumers dividem trabalho, rebalance, commits, offsets, poll loop |
+| Reliable Data Delivery | KDG | cap 6, p.115-133 | Replication factor, ISR, acks config, producer retries, consumer commit strategies |
+| Building Data Pipelines | KDG | cap 7, p.135-156 | Timeliness, reliability, throughput, failure handling, Kafka Connect |
+| Por que Kafka e rapido | BBG | p.60-62 | Zero-copy, sequential I/O, page cache, batching -- os 4 pilares de performance |
+| At-most-once, at-least-once, exactly-once | BBG | p.80 | Delivery semantics com diagramas visuais claros |
+| SOAP vs REST vs GraphQL vs RPC | BBG | p.62 | Comparacao visual de protocolos de comunicacao |
+| How Slack decides to send a notification | BBG | p.32 | Caso real de fan-out e decisao de delivery em producao |
+| Gateway Pattern | MSP | Gateway Pattern | API Gateway como ponto unico de entrada: auth, routing, rate limiting |
+| Saga Pattern | MSP | Saga Pattern | Transacoes distribuidas via sequencia de eventos locais com compensacao |
 
 ---
 
-## Desafio 1B: Torne o consumo robusto
+## Checklist de Competencia
 
-Nivel Staff exige que voce responda e implemente:
+Antes de avancar para a Fase 2, voce deve saber responder:
 
-1. O que acontece se o worker cair no meio do processamento?
-2. Como voce evita processar a mesma mensagem duas vezes?
-3. Quando a mensagem deve ir para a DLQ?
-4. Como voce protege o sistema de um pico de mensagens?
-5. Quando fila e melhor que pub/sub ou stream?
+- [ ] Quando voce escolhe comunicacao sincrona e quando assincrona? Cite 2 exemplos reais de cada.
+- [ ] Qual a diferenca entre fila, pub/sub e stream? Quando voce escolhe cada um?
+- [ ] O que e at-least-once delivery e por que exige idempotencia no consumidor?
+- [ ] Como consumer groups e partitions funcionam no Kafka? O que acontece durante rebalancing?
+- [ ] O que e uma retry storm e como exponential backoff com jitter previne?
+- [ ] Quando uma mensagem deve ir para DLQ em vez de continuar retrying?
+- [ ] O que e backpressure e como voce monitora/previne em producao?
+- [ ] Por que Kafka garante ordem apenas dentro de uma partition e qual o impacto na partition key?
 
----
-
-## Checklist de Entrevista
-
-Antes de seguir, responda em uma frase cada:
-
-1. Quando eu aceito duplicacao?
-2. Quando eu preciso de idempotencia?
-3. Quando ordering importa de verdade?
-4. Quando eu prefiro DLQ em vez de retry infinito?
-5. Quando eu escolho fila, pub/sub ou stream?
-
-Se suas respostas forem vagas, a arquitetura tambem vai ser.
+Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 
 ---
 
-## Reflexao da Fase 1
-
-Antes de seguir, responda em **uma frase**:
-
-> "Quando eu deveria usar comunicacao sincrona e quando assincrona?"
-
-Se voce respondeu algo como *"Sincrono quando o cliente precisa da resposta imediata,
-assincrono quando o processamento pode acontecer em background"*, voce internalizou
-o conceito.
-
----
-
-## Conexao com o Livro
-
-| Topico desta fase | Referencia no livro |
-|---|---|
-| Comunicacao sincrona | Cap. 1 - Communication, p. 2-3 |
-| Comunicacao assincrona | Cap. 1 - Asynchronous communication, p. 4 |
-| Escolha sync vs async | Cap. 1 - System Design Concepts, p. 2 |
-
----
-
-**Proximo:** [Fase 2 - A Promessa](../fase-02-a-promessa/README.md) - Quando os dados mentem: consistencia em sistemas distribuidos
+**Proximo**: [Fase 2 - A Promessa](../fase-02-a-promessa/README.md) - Consistencia, isolation levels, e o que acontece quando os dados mentem
