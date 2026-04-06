@@ -67,6 +67,85 @@ Cada nine a mais custa exponencialmente mais em engenharia e infraestrutura. A m
 
 **Decisao de SRE**: defina o SLA baseado no impacto de negocio, nao no ego tecnico. Um sistema de analytics com 99.9% e perfeitamente aceitavel. Um sistema de pagamentos precisa de 99.99%+. Medir SLI/SLO/SLA corretamente e mais importante do que atingir cinco nines.
 
+#### SLI, SLO e SLA: os tres niveis de medicao
+
+Esses tres conceitos formam uma hierarquia que conecta **medicao tecnica** a **compromisso de negocio**. Muita gente confunde os tres ou usa SLA quando quer dizer SLO. Entender a diferenca e fundamental para SRE.
+
+**SLI (Service Level Indicator)** -- O que voce mede
+
+E a metrica bruta que captura o comportamento do sistema. E um numero objetivo, coletado automaticamente.
+
+Exemplos:
+- Porcentagem de requests com latencia < 200ms
+- Taxa de requests HTTP que retornaram 2xx (sucesso)
+- Porcentagem de tempo que o servico respondeu a health checks
+- Taxa de mensagens processadas sem erro numa fila
+
+Um SLI e sempre uma **fracao ou porcentagem**: (eventos bons / eventos totais) * 100. Se voce nao consegue expressar como uma fracao, provavelmente nao e um bom SLI.
+
+**SLO (Service Level Objective)** -- O alvo interno
+
+E o valor-alvo que voce define para um SLI. E uma decisao de engenharia interna -- o time decide qual nivel de qualidade e aceitavel.
+
+Exemplos:
+- "99.9% dos requests devem ter latencia < 200ms" (SLI: latencia p99, SLO: 99.9%)
+- "99.95% dos requests devem retornar sucesso" (SLI: taxa de sucesso, SLO: 99.95%)
+- "O sistema deve estar disponivel 99.99% do tempo por mes"
+
+O SLO e mais rigoroso que o SLA porque serve como **margem de seguranca**. Se o SLA promete 99.9%, o SLO interno tipicamente e 99.95% -- assim voce tem folga antes de violar o contrato com o cliente.
+
+**Error budget**: a diferenca entre 100% e o SLO. Se o SLO e 99.9%, voce tem 0.1% de error budget -- isso equivale a ~43 minutos de downtime por mes. Enquanto tiver budget, o time pode deployar com mais velocidade. Quando o budget acabar, o foco muda para estabilidade.
+
+**SLA (Service Level Agreement)** -- O contrato com o cliente
+
+E o compromisso formal (geralmente contratual) entre o provedor e o cliente. Inclui consequencias financeiras se o nivel nao for atingido -- creditos, reembolsos ou penalidades.
+
+Exemplos:
+- "Garantimos 99.9% de disponibilidade. Se nao atingirmos, o cliente recebe 10% de credito."
+- AWS EC2 SLA: 99.99% de disponibilidade por regiao. Abaixo disso, creditos proporcionais.
+- Google Cloud SLA: 99.95% para instancias individuais, 99.99% para multi-zona.
+
+**Nem todo servico precisa de SLA**. Servicos internos geralmente tem apenas SLI e SLO. SLA e para quando existe um cliente externo e consequencia financeira real.
+
+#### Como os tres se conectam
+
+```
+SLI (o que voce mede)
+  |
+  v
+SLO (o alvo que voce define internamente)    --> Error Budget = 100% - SLO
+  |
+  v
+SLA (o que voce promete ao cliente)          --> Penalidade se violar
+```
+
+Um exemplo concreto:
+
+| Camada | Valor | Significado |
+|---|---|---|
+| SLI | Latencia p99 dos requests ao /api/checkout | A metrica crua coletada pelo Prometheus/Datadog |
+| SLO | 99.9% dos requests com latencia < 300ms | Meta interna do time -- se cair abaixo, priorize estabilidade |
+| SLA | 99.5% dos requests com latencia < 500ms | Contrato com cliente -- se violar, paga credito |
+
+Note que o SLO e mais apertado que o SLA em duas dimensoes: porcentagem mais alta (99.9% vs 99.5%) e latencia mais baixa (300ms vs 500ms). Isso e proposital -- o SLO serve como alarme antecipado antes de violar o SLA.
+
+#### Quando usar cada um
+
+| Situacao | O que usar | Por que |
+|---|---|---|
+| Monitoramento e alertas do dia-a-dia | SLI | Voce precisa de metricas reais para saber o estado do sistema |
+| Planejamento de capacidade e priorizacao de trabalho | SLO + Error Budget | Decide se o time foca em features ou estabilidade |
+| Negociacao com stakeholders e product managers | SLO | "Temos 15 minutos de error budget restante este mes" e mais concreto que "o sistema esta instavel" |
+| Contrato com clientes externos | SLA | Apenas quando existe relacao comercial e consequencia financeira |
+| Post-mortem e analise de incidentes | SLI + SLO | Quanto do error budget o incidente consumiu? O SLO foi violado? |
+
+#### Erros comuns
+
+- **Definir SLA sem SLO**: voce promete algo ao cliente mas nao tem meta interna para garantir. Quando descobrir que esta violando o SLA, ja e tarde.
+- **SLO = SLA**: sem margem de seguranca. Qualquer degradacao ja vira penalidade.
+- **SLI errado**: medir uptime do servidor quando o que importa e a experiencia do usuario. O servidor pode estar "up" mas retornando erros 500.
+- **Muitos SLIs**: 20 metricas onde 3 seriam suficientes. Foco e melhor que cobertura total.
+
 ### 4. Confiabilidade
 
 O sistema faz o que promete, sem perder dados e sem corromper estado.
@@ -127,28 +206,95 @@ Na pratica, partitions acontecem. Entao a escolha real e entre **CP** (consisten
 
 **Para SRE**: a maioria dos sistemas nao e puramente CP ou AP. Eles sao AP por default e CP em pontos criticos. Saber identificar onde exigir CP e onde aceitar AP e o que separa um design maduro de um design ingenuo.
 
+| Uma analogia que facilitar o etendimento é usando termos da musculação: grande, seco e natural, vc só pode ser 2 dos 3:
+- Grande e seco != natual
+- Grande e natural != seco
+- Seco e natural != grande
+
 ---
 
 ## Numeros que Todo SRE Deve Saber
 
-Esses numeros fundamentam qualquer estimativa de capacidade (back-of-envelope):
+Esses numeros fundamentam qualquer estimativa de capacidade (back-of-envelope). Eles foram originalmente compilados por Jeff Dean (Google) e representam **ordens de grandeza** -- nao precisam ser exatos, mas voce precisa saber a diferenca entre nanosegundos, microsegundos e milissegundos para tomar decisoes de arquitetura.
 
-| Operacao | Latencia |
-|---|---|
-| L1 cache reference | ~1 ns |
-| L2 cache reference | ~4 ns |
-| Branch mispredict | ~5 ns |
-| Mutex lock/unlock | ~25 ns |
-| Main memory reference | ~100 ns |
-| SSD random read | ~16 us |
-| Read 1 MB sequentially from memory | ~250 us |
-| Round trip within same datacenter | ~500 us |
-| Read 1 MB sequentially from SSD | ~1 ms |
-| HDD seek | ~10 ms |
-| Read 1 MB sequentially from HDD | ~20 ms |
-| Send packet CA -> Netherlands -> CA | ~150 ms |
+### Unidades de tempo
 
-**Por que isso importa**: se voce sabe que um round trip no datacenter custa ~500us e um HDD seek custa ~10ms, voce entende por que cache reduz latencia em 20x e por que SSD muda o jogo para workloads random-read-heavy. Essas ordens de grandeza guiam decisoes de arquitetura.
+Antes de olhar a tabela, entenda a escala:
+
+- **1 ns (nanosegundo)** = 0.000000001 segundo -- operacoes dentro do processador
+- **1 us (microsegundo)** = 1.000 ns -- operacoes de memoria e SSD
+- **1 ms (milissegundo)** = 1.000 us = 1.000.000 ns -- operacoes de disco e rede
+
+Cada salto de unidade e **1000x mais lento**. Isso e a chave para entender a tabela.
+
+### A tabela de latencias
+
+| Operacao | Latencia | O que significa na pratica |
+|---|---|---|
+| L1 cache reference | ~1 ns | Dado que a CPU ja tem no cache mais proximo. Instantaneo. |
+| L2 cache reference | ~4 ns | Cache secundario da CPU. Ainda extremamente rapido. |
+| Branch mispredict | ~5 ns | CPU "chutou" o caminho errado num if/else e teve que voltar. |
+| Mutex lock/unlock | ~25 ns | Custo de sincronizar acesso entre threads. Parece barato, mas em loops apertados mata performance. |
+| Main memory (RAM) reference | ~100 ns | Acessar a RAM e ~100x mais lento que L1 cache. Por isso caches existem. |
+| SSD random read | ~16 us | Ler um bloco aleatorio de SSD. ~160x mais lento que RAM. |
+| Read 1 MB sequentially from memory | ~250 us | Ler sequencialmente da RAM. Throughput alto, latencia baixa. |
+| Round trip within same datacenter | ~500 us | Ida e volta de rede dentro do mesmo DC. Parece rapido, mas e 500.000 ns. |
+| Read 1 MB sequentially from SSD | ~1 ms | 4x mais lento que ler da RAM. SSD e otimo para leitura sequencial. |
+| HDD seek | ~10 ms | O braco do disco precisa se mover fisicamente. 10.000.000 ns. |
+| Read 1 MB sequentially from HDD | ~20 ms | 80x mais lento que ler da RAM. HDD so serve para storage frio. |
+| Send packet CA -> Netherlands -> CA | ~150 ms | Limitado pela velocidade da luz. Nenhuma otimizacao de software resolve isso. |
+
+### Como ler essa tabela -- o modelo mental
+
+Pense na tabela como uma **hierarquia de distancia do processador**:
+
+```
+CPU Registers (sub-nanosegundo)
+  |
+  v
+L1 Cache (~1 ns) -----> mais rapido, menor capacidade (~64 KB)
+  |
+  v
+L2 Cache (~4 ns) -----> um pouco maior (~256 KB - 1 MB)
+  |
+  v
+RAM (~100 ns) ---------> grande (~16-512 GB), mas 100x mais lento que L1
+  |
+  v
+SSD (~16 us) ----------> persistente, ~160x mais lento que RAM
+  |
+  v
+HDD (~10 ms) ----------> enorme e barato, mas ~100.000x mais lento que RAM
+  |
+  v
+Rede local (~500 us) --> outro servidor no mesmo datacenter
+  |
+  v
+Internet (~150 ms) ----> outro continente, limitado pela fisica
+```
+
+Quanto mais longe do processador, mais lento e maior a capacidade. Esse trade-off entre **velocidade e capacidade** e o que fundamenta toda decisao de cache, replicacao e particionamento.
+
+### Decisoes de arquitetura que saem desses numeros
+
+| Insight | Numeros por tras | Decisao |
+|---|---|---|
+| Cache reduz latencia em 100-1000x | RAM (~100 ns) vs SSD (~16 us) vs HDD (~10 ms) | Use Redis/Memcached para dados hot. O custo de RAM extra se paga em latencia. |
+| SSD muda o jogo para random reads | SSD random (~16 us) vs HDD seek (~10 ms) = ~625x | Se seu workload e random-read-heavy (banco de dados, indices), SSD e obrigatorio. |
+| Rede nao e gratis | Round trip DC (~500 us) = 500.000 ns | Cada chamada entre microservicos custa ~500us. 10 chamadas sequenciais = 5ms so de rede. Minimize hops no caminho critico. |
+| Latencia intercontinental tem piso fisico | CA->Netherlands->CA (~150 ms) | CDN e replicacao geografica sao as unicas solucoes. Nao adianta otimizar codigo. |
+| Leitura sequencial >> leitura aleatoria | SSD random (~16 us) vs SSD sequential 1MB (~1 ms para 1MB inteiro) | Kafka, WAL de banco de dados e logs usam escrita/leitura sequencial de proposito. |
+| Mutex em hot path e perigoso | Mutex (~25 ns) * milhoes de operacoes = segundos | Prefira estruturas lock-free ou particionamento de dados para evitar contencao. |
+
+### Exemplo pratico: por que o Redis e tao rapido?
+
+Redis armazena tudo em RAM (~100 ns por acesso). Se voce tivesse o mesmo dado em disco HDD, cada leitura custaria ~10 ms. Isso e uma diferenca de **100.000x**. Mesmo contra SSD (~16 us), RAM e ~160x mais rapido. E por isso que um cache em memoria transforma a latencia de um sistema: voce sai de milissegundos para nanosegundos nos dados mais acessados.
+
+### Exemplo pratico: por que microservicos com muitos hops ficam lentos?
+
+Se seu request passa por 5 servicos sequenciais dentro do datacenter, so de round trip de rede voce gasta: 5 * 500 us = 2.5 ms. Adicione processamento em cada servico (~1-5 ms cada) e voce ja esta em 7-27 ms antes de tocar no banco de dados. Agora imagine se o banco esta em outro datacenter ou se algum servico faz chamada sincrona para um terceiro. A latencia explode. **Esse e o custo oculto de arquiteturas distribuidas** -- e por que a secao sobre comunicacao sincrona vs assincrona importa tanto.
+
+**Por que isso importa para SRE**: quando voce esta investigando um problema de latencia em producao, esses numeros te dizem **onde procurar**. Se a latencia do endpoint e 200ms mas o processamento e simples, o problema provavelmente e I/O (disco ou rede), nao CPU. Se a latencia sobe sob concorrencia, pode ser contencao de locks. Os numeros te dao o modelo mental para diagnosticar antes de sair adicionando metricas aleatorias.
 
 ---
 
@@ -229,7 +375,11 @@ O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, 
 | Golden rules de system design | SDF | completo | Regras de decisao rapida: read-heavy -> cache, write-heavy -> queue, ACID -> RDBMS |
 | Mapa mental de arquitetura completa | SDB | poster completo | Visao end-to-end de todos os componentes e como se conectam |
 | IaaS vs PaaS vs SaaS | BBG | p.6 | Modelo de responsabilidade em cada camada de cloud |
-| Back-of-envelope estimation | BBG | p.157 | Como estimar QPS, storage, bandwidth com numeros reais |
+| Back-of-envelope estimation | BBG | p.157-158 | Como estimar QPS, storage, bandwidth com numeros reais. Inclui exemplo pratico de como estimativas evitam decisoes prematuras (ex: sharding desnecessario) |
+| Hierarquia de memoria e CPU caches | MEM | secao 1-3 (p.1-14) | Entenda POR QUE L1/L2/RAM tem latencias tao diferentes: arquitetura de hardware, Northbridge/Southbridge, e como a distancia fisica do processador afeta velocidade |
+| Latencia vs Throughput trade-off | SDA | cap 1, p.22-24 | A relacao entre latencia e throughput: otimizar um pode piorar o outro. Contexto AWS para decisoes praticas |
+| Reliability: MTBF, MTTR e SLOs | SDA | cap 1, p.15-16 | Como medir confiabilidade com MTBF e MTTR, e a relacao entre reliability e availability. Contexto para entender por que SLIs/SLOs precisam medir a experiencia real do usuario |
+| Availability patterns e SLAs | SDA | cap 1, p.11-14 | Failover (active-active, active-passive) e replication (multi-leader, single-leader). Os patterns que sustentam os SLAs na pratica |
 | How to scale a website to millions of users | BBG | p.55-57 | Progressao completa: single server -> LB -> DB replication -> cache -> CDN -> sharding |
 | Como Big Tech avalia system design | CTI | introducao | Framework de avaliacao e o que entrevistadores procuram |
 | System Design Concepts: os 7 pilares | SDA | cap 1, p.2-18 | Comunicacao, consistencia, disponibilidade, reliability, scalability, maintainability, fault tolerance |
