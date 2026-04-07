@@ -30,11 +30,57 @@ O emissor envia uma requisicao e **bloqueia ate receber resposta**. Se o recepto
 | gRPC | Binary (protobuf), HTTP/2, streaming, contract-first | Comunicacao interna entre servicos, baixa latencia, schema forte |
 | GraphQL | Query language, cliente decide o shape da resposta | BFF (Backend for Frontend), APIs com consumidores variados |
 
+### HTTP/1.1 vs HTTP/2: o que muda na pratica
+
+HTTP/1.1 abre uma conexao TCP por requisicao (ou reutiliza com keep-alive, mas processa uma requisicao de cada vez por conexao). Isso cria **head-of-line blocking**: se uma requisicao demora, as seguintes esperam.
+
+HTTP/2 resolve com **multiplexing**: multiplas requisicoes e respostas em paralelo na mesma conexao TCP, usando streams identificados por IDs. Cada stream e independente -- uma requisicao lenta nao bloqueia as outras.
+
+O gRPC usa HTTP/2 obrigatoriamente e se beneficia disso. Alem de requisicao-resposta, suporta quatro modos:
+- **Unary**: uma requisicao, uma resposta (equivalente ao REST classico)
+- **Server streaming**: uma requisicao, stream de respostas (ex: progresso de upload, eventos em tempo real)
+- **Client streaming**: stream de requisicoes, uma resposta (ex: upload de arquivo em chunks)
+- **Bidirectional streaming**: dois streams simultaneos (ex: chat, colaboracao em tempo real)
+
+O contrato e definido em `.proto` e compilado -- ambos os lados precisam ter o mesmo schema ou a comunicacao falha. Isso e um trade-off: mais rigidez durante desenvolvimento, menos surpresas em producao.
+
 ### Failure Modes
 
 - **Timeout**: o receptor nao respondeu no tempo configurado. Se o timeout e muito curto, voce descarta respostas validas. Se e muito longo, threads ficam presas.
 - **Cascading failure**: servico A chama B que chama C. C fica lento, B acumula threads esperando, A acumula threads esperando B. Tudo cai.
 - **Retry storm**: sem backoff, milhares de clientes re-tentam simultaneamente no mesmo instante, amplificando a carga no servico ja degradado.
+
+### Circuit Breaker: a protecao contra cascading failure
+
+O circuit breaker e um padrao que **monitora falhas nas chamadas** e, quando ultrapassam um threshold, abre o circuito -- parando de fazer a chamada por um periodo.
+
+```
+Estados:
+  CLOSED (normal)  ->  falhas acima do threshold  ->  OPEN (bloqueando)
+       ^                                                      |
+       |                      timeout de reset               |
+       +---- SUCCESS na chamada de teste  <--  HALF-OPEN  <--+
+```
+
+- **CLOSED**: chamadas passam normalmente. Falhas sao contadas.
+- **OPEN**: chamadas sao rejeitadas imediatamente (fail fast), sem esperar timeout. O servico degradado tem chance de se recuperar.
+- **HALF-OPEN**: apos o timeout de reset, uma chamada de teste passa. Se funcionar, volta a CLOSED. Se falhar, volta a OPEN.
+
+O circuit breaker e implementado no cliente da chamada, nao no servidor. Em Go, bibliotecas como `gobreaker` encapsulam essa logica. Na AWS, o ALB tem health checks que fazem papel similar, mas no nivel de infraestrutura.
+
+**Para SRE**: configure alertas quando circuitos abrirem. Um circuito aberto e sinal de que servico destino esta com problema. O circuit breaker salva o chamador -- mas o problema original ainda precisa ser investigado.
+
+### Bulkhead: isolamento de falhas por pool
+
+O padrao bulkhead separa recursos (thread pools, connection pools) por tipo de chamada. Se o servico de pagamento fica lento e consome todas as threads, o servico de busca nao deve ser impactado.
+
+```
+Sem bulkhead:          Com bulkhead:
+Thread pool global     Pool A: pagamentos (10 threads)
+  [P][P][P]...[P]      Pool B: busca (10 threads)
+  Pagamentos lentos     [P][P][P] | [B][B][B]
+  bloqueiam busca       Pagamentos lentos nao afetam B
+```
 
 ### Quando usar sincrono
 
@@ -48,6 +94,14 @@ O emissor envia uma requisicao e **bloqueia ate receber resposta**. Se o recepto
 - Chamadas em cadeia longa (A -> B -> C -> D) -- cada hop multiplica o risco
 - Operacoes onde o usuario nao precisa esperar o resultado (envio de email, notificacao)
 
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| SOAP vs REST vs GraphQL vs gRPC comparados | BBG | p.62 |
+| Circuit Breaker Pattern em microsservicos | MSP | Circuit Breaker Pattern |
+| Sync vs async com diagramas de sequencia | SDA | cap 1, p.2-4 |
+
 ---
 
 ## Comunicacao Assincrona
@@ -56,19 +110,206 @@ O emissor envia a mensagem e **segue em frente**. A mensagem fica em um intermed
 
 ### Modelos
 
-| Modelo | Mecanismo | Exemplo AWS | Quando usar |
+Existem tres modelos fundamentais de comunicacao assincrona. A escolha entre eles determina quem recebe a mensagem, por quanto tempo ela persiste, e se pode ser relida.
+
+---
+
+#### Fila (Queue) — Point-to-Point
+
+**Mecanismo**: uma mensagem entra na fila e e entregue a **exatamente um** consumidor. Depois de processada e confirmada (ACK), a mensagem desaparece. Se houver multiplos consumers, eles competem pela mensagem — o primeiro que pegar processa.
+
+```
+Diagrama: Fila (Queue)
+
+  Producer A ----+
+                 |
+  Producer B ----+---> [ FILA: msg1, msg2, msg3, msg4, msg5 ] --> Consumer A (pega msg1, msg3, msg5)
+                 |                                             |
+  Producer C ----+                                            +--> Consumer B (pega msg2, msg4)
+
+  Regras:
+  - msg1 vai para Consumer A OU Consumer B, nunca para os dois
+  - Consumer A e B competem: quem pegar primeiro, processa
+  - Mensagem processada e confirmada -> desaparece da fila
+  - Consumer cai antes do ACK -> mensagem volta para a fila (reentregue)
+```
+
+**Exemplos AWS**: SQS Standard (at-least-once), SQS FIFO (exactly-once, ordenada)
+
+**Casos de uso reais**:
+- Processar pedidos de e-commerce: cada pedido deve ser processado exatamente uma vez
+- Redimensionar imagens: cada imagem vai para um worker disponivel
+- Enviar emails transacionais: um email por mensagem, sem duplicata
+- Executar jobs em background: transcodificacao de video, geracao de PDF
+
+**Trade-offs**:
+| Vantagem | Desvantagem |
+|---|---|
+| Simplicidade: semantica clara, facil de operar | Sem replay: mensagem processada some |
+| Escala horizontalmente so adicionando consumers | Um consumidor por mensagem: nao ha fan-out nativo |
+| Retry e DLQ nativos no SQS | SQS FIFO limita throughput (3000 msg/s com batching) |
+| Consumers processam em paralelo sem coordenacao | Sem retencao longa: maximo 14 dias no SQS |
+
+---
+
+#### Pub/Sub (Publish/Subscribe) — Fan-out
+
+**Mecanismo**: o producer publica em um **topico** e a mensagem e entregue a **todos os assinantes** registrados simultaneamente. O broker nao retem a mensagem — se um assinante nao estava disponivel no momento da publicacao, ele **perde a mensagem**.
+
+```
+Diagrama: Pub/Sub
+
+  Producer -----> [ TOPICO: "pedido.criado" ]
+                          |
+           +--------------+--------------+
+           |              |              |
+           v              v              v
+     Email-Service  Analytics-Svc  Estoque-Svc
+     (recebe copia) (recebe copia) (recebe copia)
+
+  Regras:
+  - Todos os assinantes recebem a mesma mensagem
+  - Broker NAO retem: assinante offline perde a mensagem
+  - Novos assinantes so recebem mensagens futuras
+  - Falha em um assinante nao afeta os outros
+```
+
+**Exemplos AWS**: SNS (topicos), EventBridge (event bus), Google Pub/Sub
+
+**Padrao SNS + SQS (fan-out com durabilidade)**:
+
+Como SNS nao retem mensagens, o padrao mais robusto na AWS e combinar SNS com SQS: cada assinante tem sua propria fila SQS. O SNS entrega para as filas — mesmo que o servico esteja fora, a mensagem fica na fila esperando.
+
+```
+  Evento -> SNS -> SQS (email-service)      -> Email-Service (processa no seu ritmo)
+               -> SQS (analytics-service)  -> Analytics-Service
+               -> SQS (estoque-service)    -> Estoque-Service
+
+  Beneficio: falha no Email-Service nao bloqueia os outros
+```
+
+**Casos de uso reais**:
+- Invalidacao de cache distribuido: um evento invalida cache em todas as replicas
+- Notificacoes de evento de dominio: `usuario.criado` dispara email, analytics, onboarding
+- Broadcast de configuracao: atualizar feature flags em todos os servicos simultaneamente
+- Fanout de push notifications: enviar para iOS, Android, e web ao mesmo tempo
+
+**Trade-offs**:
+| Vantagem | Desvantagem |
+|---|---|
+| Fan-out nativo: um publish, N consumidores | Sem retencao: assinante offline perde mensagem |
+| Desacoplamento total entre producer e consumers | Sem replay: impossivel reprocessar eventos passados |
+| Adicionar novo assinante nao requer mudanca no producer | Sem ordering entre assinantes |
+| Simples de configurar (SNS em minutos) | Sem garantia de entrega para assinantes HTTP (retries limitados) |
+
+---
+
+#### Stream — Log Distribuido Persistente
+
+**Mecanismo**: as mensagens sao gravadas em um **log append-only duravel**, particionado e replicado. Multiplos **consumer groups** independentes podem ler o mesmo stream, cada um rastreando sua propria posicao (offset). Mensagens nao sao deletadas apos consumo — ficam retidas pelo tempo configurado.
+
+```
+Diagrama: Stream (Kafka/Kinesis)
+
+  Producer A ----+
+  Producer B ----+---> [ TOPICO: "pedidos" (3 partitions) ]
+  Producer C ----+
+                   |
+                   | Partition 0: [evt0][evt3][evt6][evt9]...  <- log append-only
+                   | Partition 1: [evt1][evt4][evt7][evt10]... <- duravel, retido por dias/anos
+                   | Partition 2: [evt2][evt5][evt8][evt11]... <- ordenado dentro da particao
+                   |
+           +-------+-------+
+           |               |
+    Consumer Group A  Consumer Group B    <- independentes entre si
+    (checkout-svc)    (analytics-svc)
+      |    |    |         |    |    |
+      P0   P1   P2        P0   P1   P2   <- cada group tem seu proprio offset
+    off=9 off=7 off=11  off=3 off=1 off=5
+
+  Regras:
+  - Cada consumer group le em seu proprio ritmo (offset independente)
+  - Mensagem nao e deletada apos consumo
+  - Novo consumer group pode ler desde o inicio (offset=0) -- REPLAY
+  - Ordem garantida dentro de cada partition
+  - Producer define a partition key (ex: order_id) -> mesma entidade, mesma partition
+```
+
+**Exemplos AWS**: Amazon MSK (Kafka gerenciado), Amazon Kinesis Data Streams
+
+**Por que o Kafka foi criado**:
+
+O LinkedIn em 2010 tinha M produtores e N consumidores com integracao custom entre cada par: M*N pipelines para manter, cada um com seu proprio protocolo, buffer e failure mode.
+
+Kafka resolveu com um **log centralizado**: produtores escrevem em topicos, consumidores leem no seu ritmo. Novos consumidores nao afetam produtores. O dado fica no log — cada consumer group e uma "visao" independente sobre o mesmo dado.
+
+Isso e fundamentalmente diferente de uma fila: na fila, mensagem consumida desaparece e ha um unico consumidor por mensagem. No stream, a mensagem fica e cada consumer group e um consumidor independente.
+
+**Casos de uso reais**:
+- Event sourcing: o log e a fonte da verdade, estados sao derivados do log
+- Auditoria regulatoria: todo evento deve ser rastreavel por anos
+- Pipeline de dados em tempo real: ingerir clickstream, processar, alimentar ML/analytics
+- Change Data Capture (CDC): replicar mudancas do banco para outros sistemas
+- Replay apos bug: reprocessar eventos dos ultimos 7 dias com o consumer corrigido
+
+**Trade-offs**:
+| Vantagem | Desvantagem |
+|---|---|
+| Replay: reprocessar qualquer janela de tempo | Complexidade operacional muito maior (brokers, zookeeper/KRaft, monitoring) |
+| N consumer groups independentes sobre o mesmo dado | Curva de aprendizado alta (offsets, partitions, ISR, rebalance) |
+| Retencao configuravel (dias a anos) | Custo de infra mais alto que SQS/SNS |
+| Ordering garantido por partition key | Sem fan-out simples: cada consumer group precisa ser criado explicitamente |
+| Alto throughput (milhoes de msg/s com particoes) | Latencia minima maior que SQS para casos simples (overhead de batching) |
+
+---
+
+### Comparacao: quando escolher cada modelo
+
+| Criterio | Fila (SQS) | Pub/Sub (SNS) | Stream (Kafka/Kinesis) |
 |---|---|---|---|
-| **Fila (Queue)** | Point-to-point. Uma mensagem, um consumidor. | SQS | Trabalho unico por mensagem: processar pedido, redimensionar imagem |
-| **Pub/Sub** | Fan-out. Uma mensagem, N assinantes. | SNS | Broadcast: notificacao, invalidacao de cache, evento de dominio |
-| **Stream** | Log append-only duravel. N consumer groups, replay. | Kinesis, MSK (Kafka) | Eventos duraveis: auditoria, event sourcing, pipeline de dados |
+| **Consumidores** | Um por mensagem (competem) | N assinantes (todos recebem) | N consumer groups independentes |
+| **Retencao** | Ate 14 dias | Nao retem (entrega imediata) | Configuravel (horas a anos) |
+| **Replay** | Nao | Nao | Sim (por offset) |
+| **Ordering** | FIFO opcional (SQS FIFO) | Nao garante | Garantido dentro da partition |
+| **Throughput** | Alto (SQS Standard ilimitado) | Alto | Muito alto (escala horizontal) |
+| **Complexidade operacional** | Baixa | Baixa | Alta |
+| **Caso de uso principal** | Job queue, task distribution | Fan-out, broadcast de eventos | Event sourcing, pipelines, auditoria |
+| **Quando NAO usar** | Quando precisa de replay ou fan-out | Quando precisa de retencao ou ordering | Quando o problema e simples e sem replay |
 
-### Por que Kafka existe
+**Regra pratica**:
+- Um trabalho por evento, sem replay -> **fila**
+- Multiplos consumidores para o mesmo evento, sem replay -> **pub/sub**
+- Replay, auditoria, consumer groups independentes, ordering -> **stream**
+- Fan-out com durabilidade por consumidor -> **SNS + SQS**
 
-O LinkedIn em 2010 tinha dezenas de sistemas gerando dados (metricas, logs, atividade de usuario) e dezenas consumindo (analytics, search, monitoring). Cada par produtor-consumidor tinha uma integracao custom. Com M produtores e N consumidores, eram M*N pipelines para manter.
+---
 
-Kafka resolveu isso com um **log distribuido centralizado**: produtores escrevem em topicos, consumidores leem no seu ritmo. Novos consumidores nao afetam produtores. Dados ficam retidos por tempo configuravel, permitindo replay.
+### Mecanismo de acknowledge (ACK)
 
-Isso e fundamentalmente diferente de uma fila: na fila, a mensagem e consumida e desaparece. No Kafka, a mensagem fica no log e cada consumer group rastreia sua posicao (offset) independentemente.
+Em sistemas de mensageria, a mensagem so e considerada processada quando o consumidor envia um ACK ao broker. Isso e central para garantias de entrega.
+
+```
+Fluxo de ACK:
+  Broker -> entrega mensagem -> Consumer
+                                Consumer processa
+  Broker <- ACK               <- Consumer (sucesso)
+
+  Se o consumer cai antes do ACK:
+  Broker reentrega a mensagem para outro consumer
+  -> At-least-once por design
+```
+
+Em SQS, o ACK e o `DeleteMessage`. A mensagem fica invisivel durante o `VisibilityTimeout` (default 30s). Se o consumer nao deleta nesse tempo, a mensagem volta para a fila e e reentregue. Isso garante que falhas de processing nao perdem mensagens -- mas geram duplicatas.
+
+No Kafka, o ACK e o commit do offset. O consumer controla quando comitar: auto-commit (simples, pode reprocessar) ou commit manual (mais controle, mas mais responsabilidade).
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Origem do Kafka no LinkedIn e modelo de log distribuido | KDG | cap 1, p.1-16 |
+| Async communication em detalhe na AWS | SDA | cap 6 |
+| Como o Slack decide enviar uma notificacao (fan-out real) | BBG | p.32 |
 
 ---
 
@@ -96,6 +337,42 @@ Em sistema distribuido, a rede falha. Mensagens duplicam, atrasam, reordenam. Vo
 - **Producer com `acks=all`**: todas as replicas ISR confirmam. At-least-once garantido.
 - **Exactly-once semantics (EOS)**: Kafka 0.11+ com idempotent producer + transactional API. Custo: mais latencia, mais complexidade.
 
+### Exactly-once em detalhe: como funciona
+
+Exactly-once e frequentemente mal entendido. O Kafka nao elimina duplicatas magicamente -- ele as torna **inobservaveis** usando dois mecanismos:
+
+**1. Idempotent producer** (`enable.idempotence=true`):
+- O broker atribui um `Producer ID (PID)` unico ao producer
+- Cada mensagem tem um `sequence number` unico por PID+partition
+- Se o broker recebe a mesma mensagem duas vezes (mesmo PID + sequence number), descarta a duplicata
+- Garante exatamente-uma-vez *dentro da sessao do producer* (se o producer reiniciar, o PID muda)
+
+**2. Transactional API** (`transactional.id` configurado):
+- O producer abre uma transacao, escreve em multiplos topicos/particoes, e commita ou aborta atomicamente
+- O broker mantém um `Transaction Log` dedicado
+- Consumers com `isolation.level=read_committed` so enxergam mensagens de transacoes commitadas
+- Isso permite **consume-process-produce** atomico: ler de topico A, processar, escrever em topico B -- tudo ou nada
+
+```
+Fluxo transacional:
+  Producer: beginTransaction()
+  Producer: send(topico-A, msg1)
+  Producer: send(topico-B, msg2)
+  Producer: commitTransaction()
+    -> Broker commita atomicamente. Consumers read_committed enxergam msg1 e msg2
+    -> Se o producer cai antes do commit: Broker aborta, consumers nao veem nada
+```
+
+**Custo real**: latencia adicional de ~2-10ms por batch, overhead de coordenacao. Para a maioria dos casos at-least-once + idempotencia na aplicacao e suficiente e mais simples.
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| At-most-once, at-least-once, exactly-once com diagramas | BBG | p.80 |
+| Reliable Data Delivery: acks, ISR, producer retries | KDG | cap 6, p.115-133 |
+| Exactly-once semantics: idempotent producer e transactions | KDG | cap 8, p.195-220 |
+
 ---
 
 ## Idempotencia
@@ -115,17 +392,51 @@ Em at-least-once (que e o default seguro), o produtor pode reenviar a mesma mens
 | **Unique constraint** | Banco rejeita insercao duplicada por constraint natural. | Quando o dado tem chave natural unica |
 | **Optimistic locking** | Grava somente se versao do registro nao mudou. | Atualizacoes concorrentes |
 
-### Exemplo pratico
+### Implementacao server-side de idempotency key
+
+O padrao mais robusto exige que o servidor armazene o resultado da primeira operacao e o reuse nas tentativas seguintes:
 
 ```
-POST /checkout
-  Idempotency-Key: order-abc-123
-  
-  1a tentativa -> cria pedido 456, retorna 201
-  retry (timeout) -> encontra order-abc-123 ja processado, retorna 200 com pedido 456
-  
-  Resultado: um unico pedido, independente de quantas tentativas
+Tabela: idempotency_keys
+  key          | status    | response_body | created_at | expires_at
+  order-abc-123| completed | {"order_id":456, "status":"created"} | ... | +24h
+
+Fluxo:
+  1. Recebe request com Idempotency-Key: order-abc-123
+  2. Busca a chave na tabela
+  3a. Nao existe -> processa, grava resultado, retorna 201
+  3b. Existe com status=completed -> retorna resultado gravado (200 ou 201)
+  3c. Existe com status=processing -> retorna 409 Conflict (outro request em voo)
 ```
+
+**Detalhes criticos**:
+- A tabela de idempotency keys deve estar na **mesma transacao** que a operacao principal (ou usar 2PC) -- se o banco grava mas a tabela nao, ou vice-versa, voce tem inconsistencia
+- Defina TTL para as chaves (24h a 7 dias tipicamente) -- chaves velhas podem ser purgadas
+- O response deve incluir os mesmos headers e corpo que a operacao original
+
+### Idempotencia em operacoes de escrita no banco
+
+Nem toda operacao de banco e naturalmente idempotente:
+
+```sql
+-- NAO idempotente: cada execucao incrementa
+UPDATE estoque SET quantidade = quantidade - 1 WHERE produto_id = 123;
+
+-- Idempotente: grava o estado final
+UPDATE estoque SET quantidade = 99 WHERE produto_id = 123 AND quantidade = 100;
+-- (falha silenciosa se quantidade ja mudou -- use optimistic lock)
+
+-- Idempotente via insert-or-ignore:
+INSERT INTO pedidos (idempotency_key, ...) VALUES ('order-abc-123', ...)
+  ON CONFLICT (idempotency_key) DO NOTHING;
+```
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Idempotent producer no Kafka | KDG | cap 8, p.195-205 |
+| Saga Pattern e idempotencia em transacoes distribuidas | MSP | Saga Pattern |
 
 ---
 
@@ -139,9 +450,36 @@ Mesmo com idempotency key no produtor, mensagens duplicam na infraestrutura (ret
 - **Dedup por janela de tempo**: armazena IDs processados nos ultimos N minutos. Limita uso de memoria.
 - **Chave composta**: `tenant_id + event_id` como chave de dedup para multi-tenant.
 
-### Custo
+### Implementacao com Redis (alto throughput)
 
-Dedup exige estado. Esse estado precisa ser duravel (se o consumidor reiniciar, nao pode reprocessar tudo). Em sistemas de alto throughput, o set de IDs pode crescer -- janela de tempo e necessaria.
+Para sistemas de alto throughput, uma tabela SQL para dedup pode se tornar gargalo. Redis com TTL e uma alternativa eficiente:
+
+```
+Fluxo com Redis:
+  1. Recebe mensagem com message_id = "msg-xyz-789"
+  2. SET dedup:msg-xyz-789 1 NX EX 3600
+     (SET se nao existe, expira em 1h)
+  3a. SET retornou OK -> mensagem nova, processa
+  3b. SET retornou nil -> duplicata, descarta
+
+Custo: ~0.1ms por operacao, sem locks, O(1)
+```
+
+**Trade-off do TTL**: a janela de dedup deve ser maior que o maximo periodo de retry do sistema. Se uma mensagem pode ser reenviada ate 24h depois, o TTL deve ser >= 24h. Janelas maiores consomem mais memoria no Redis.
+
+### Dedup vs idempotencia: qual a diferenca
+
+- **Idempotencia** e propriedade da operacao: executar N vezes produz o mesmo resultado. E implementado na logica de negocio.
+- **Deduplicacao** e um filtro que descarta duplicatas antes de processar. E implementado na camada de consumo.
+
+Voce pode ter os dois: dedup filtra a maioria das duplicatas rapidamente; idempotencia protege contra os casos que escapam do filtro (race condition, bug no registro de dedup, etc.).
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Consumer commit strategies e dedup | KDG | cap 4, p.63-93 |
+| Reliable Data Delivery com consumer semantics | KDG | cap 6, p.115-133 |
 
 ---
 
@@ -161,11 +499,50 @@ Ordem importa quando a **sequencia altera o estado final**.
 - Contadores -- incremento e comutativo
 - Notificacoes por email -- ordem de entrega nao importa
 
+### Total order vs Partial order
+
+**Total order** significa que toda mensagem tem uma posicao global unica. E garantido por um unico sequenciador -- mas e um gargalo: nao escala horizontalmente.
+
+**Partial order** (o que o Kafka faz) garante ordem apenas dentro de um subconjunto (a particao). Diferentes subconjuntos podem processar em paralelo.
+
+```
+Total order (1 particao):
+  [msg1 -> msg2 -> msg3 -> msg4 -> msg5]
+  Ordem global garantida. Throughput: limitado a 1 particao.
+
+Partial order (3 particoes, por order_id):
+  Partition 0: [order-A-evt1 -> order-A-evt2 -> order-A-evt3]
+  Partition 1: [order-B-evt1 -> order-B-evt2]
+  Partition 2: [order-C-evt1 -> order-C-evt3]
+  Ordem por order_id garantida. Throughput: 3x mais.
+```
+
 ### Trade-off
 
 Mais ordem = menos paralelismo. No Kafka, ordem e garantida **dentro de uma particao**. Se voce quer ordem total, usa uma particao -- mas perde paralelismo. Se quer paralelismo, usa N particoes -- mas perde ordem entre particoes.
 
 **Regra pratica**: particione pela entidade que precisa de ordem. Se pedidos precisam de ordem, use `order_id` como partition key. Pedidos diferentes podem processar em paralelo, mas eventos do mesmo pedido ficam na mesma particao.
+
+### Ordering com retries: o perigo de `max.in.flight > 1`
+
+Se o producer tem `max.in.flight.requests.per.connection > 1` (default 5) e `retries > 0`, a ordenacao pode ser violada:
+
+```
+Batch 1 (offset 0-4) enviado -> falha, sera retried
+Batch 2 (offset 5-9) enviado -> sucesso
+Batch 1 retried -> chega depois do Batch 2
+
+Resultado: offset 5-9 antes de 0-4 no broker
+```
+
+Solucao: `enable.idempotence=true` (que implicitamente seta `max.in.flight=5` com ordenacao garantida via sequence numbers) ou `max.in.flight=1` (mais lento, garante ordem).
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Ordering e partition key no Kafka | KDG | cap 3, p.41-62 |
+| Building Data Pipelines: ordering e failure handling | KDG | cap 7, p.135-156 |
 
 ---
 
@@ -207,15 +584,56 @@ Consumer Group: checkout-service
 - Menos consumers que partitions = consumers processam multiplas partitions
 - Consumer cai = **rebalancing** redistribui partitions entre os restantes
 
+### Replication e ISR (In-Sync Replicas)
+
+Cada partition tem um **leader** e N **replicas** (followers). O `replication.factor` define quantas copias existem. O `min.insync.replicas` define quantas replicas precisam estar em sincronia para o producer conseguir escrever com `acks=all`.
+
+```
+Partition 0 com replication.factor=3:
+
+  Broker 1: Leader   <- Producer escreve aqui
+  Broker 2: Replica  <- Replica do Broker 1 (ISR)
+  Broker 3: Replica  <- Replica do Broker 1 (ISR)
+
+  ISR (In-Sync Replicas) = {Broker 1, Broker 2, Broker 3}
+```
+
+Se `min.insync.replicas=2` e uma replica fica para tras (fora do ISR), o Kafka ainda aceita writes (2 ainda estao em sincronia). Se sobrar so o leader (ISR={Broker 1}), o Kafka rejeita writes -- a durabilidade configurada nao pode ser garantida.
+
+**Leader election**: se o leader cai, o Kafka elege um novo leader dentre as replicas ISR. Replicas fora do ISR podem ter mensagens desatualizadas -- por isso so ISR pode virar leader (a menos que voce habilite `unclean.leader.election`, que pode causar perda de dados).
+
 ### Rebalancing
 
 Quando um consumer entra ou sai do grupo, o Kafka redistribui partitions. Durante o rebalance:
 
 - Processamento para brevemente
-- Pode haver duplicacao temporaria (mensagens em trânsito)
+- Pode haver duplicacao temporaria (mensagens em transito)
 - Consumer precisa lidar com partitions novas sem assumir estado anterior
 
-**Para SRE**: rebalancing e a fonte mais comum de duplicacao e atraso em consumers Kafka. Monitore `consumer_lag` e eventos de rebalance. Se rebalances sao frequentes, investigue: heartbeat timeout muito agressivo, consumers instáveis, ou deploys sem graceful shutdown.
+**Para SRE**: rebalancing e a fonte mais comum de duplicacao e atraso em consumers Kafka. Monitore `consumer_lag` e eventos de rebalance. Se rebalances sao frequentes, investigue: heartbeat timeout muito agressivo, consumers instaveis, ou deploys sem graceful shutdown.
+
+### Poll loop e liveness
+
+O Kafka usa **poll loop** para detectar consumers vivos. O consumer precisa chamar `poll()` dentro do intervalo `max.poll.interval.ms` (default 5 minutos). Se nao chamar, o broker assume que o consumer morreu e inicia rebalance.
+
+```
+Poll loop tipico:
+  while True:
+    records = consumer.poll(timeout=100ms)
+    for record in records:
+      process(record)  <- Se isso demorar > max.poll.interval.ms, trigger rebalance
+      consumer.commit()
+```
+
+Se o processamento de uma mensagem demora mais que `max.poll.interval.ms`, o consumer e expulso do grupo durante o processamento -- e a mensagem sera reentregue. Solucao: aumentar `max.poll.interval.ms` ou processar em thread separada.
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Consumer Groups, Partition Rebalance, commits, offsets, poll loop | KDG | cap 4, p.63-93 |
+| Reliable Data Delivery: replication, ISR, acks | KDG | cap 6, p.115-133 |
+| Por que Kafka e rapido: zero-copy, sequential I/O, page cache, batching | BBG | p.60-62 |
 
 ---
 
@@ -243,6 +661,39 @@ Tentativa 5: desiste ou manda para DLQ
 
 **Exponential backoff** espaca as tentativas. **Jitter** evita que milhares de clientes re-tentem no mesmo instante. **Limite de tentativas** evita retry infinito.
 
+### Tipos de jitter e por que importam
+
+Sem jitter, todos os clients com backoff de 2s retentam juntos. Com jitter:
+
+- **Full jitter**: `sleep = random(0, base_delay * 2^attempt)` -- distribuicao uniforme, quebra sincronizacao completamente
+- **Decorrelated jitter**: `sleep = random(base_delay, sleep_anterior * 3)` -- AWS SDK usa essa abordagem, boa para cargas muito altas
+
+```python
+# Full jitter (mais simples e eficaz)
+def retry_with_jitter(fn, max_attempts=5, base_delay=1.0):
+    for attempt in range(max_attempts):
+        try:
+            return fn()
+        except TransientError:
+            if attempt == max_attempts - 1:
+                raise
+            delay = random.uniform(0, base_delay * (2 ** attempt))
+            time.sleep(delay)
+```
+
+### Quando NAO fazer retry
+
+Nem todo erro deve ser retried:
+
+| Erro | Deve retry? | Por que |
+|---|---|---|
+| 500 Internal Server Error | Sim (com backoff) | Pode ser transiente |
+| 503 Service Unavailable | Sim (com backoff) | Servico temporariamente indisponivel |
+| 429 Too Many Requests | Sim (respeite Retry-After header) | Rate limit atingido |
+| 400 Bad Request | NAO | Payload invalido, retry nao vai resolver |
+| 401 Unauthorized | NAO | Credencial invalida, retry nao vai resolver |
+| 404 Not Found | Depende | Se e recurso nao criado ainda, talvez. Se deletado, nao. |
+
 ### Configuracao do producer Kafka
 
 No Kafka, o producer tem configuracoes especificas:
@@ -253,6 +704,13 @@ No Kafka, o producer tem configuracoes especificas:
 - `max.in.flight.requests.per.connection`: se > 1 com retries, pode reordenar mensagens
 
 **Para SRE**: se voce ve o producer com `retries=0`, provavelmente esta perdendo mensagens. Se ve `retries=MAX_INT` sem `delivery.timeout.ms`, pode travar indefinidamente. O default seguro e retries alto com delivery timeout finito.
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Kafka Producers: sync vs async, batching, retries, ordering | KDG | cap 3, p.41-62 |
+| Building Data Pipelines: failure handling, timeliness, throughput | KDG | cap 7, p.135-156 |
 
 ---
 
@@ -271,6 +729,32 @@ DLQ e a **quarentena** de mensagens que falharam repetidamente.
 - Erro transiente que resolve com retry (network blip, throttling temporario)
 - Mensagem invalida que nunca vai processar -- melhor dropar e logar
 
+### DLQ no SQS: como configurar
+
+No SQS, a DLQ e configurada como `RedrivePolicy` na fila principal:
+
+```json
+{
+  "deadLetterTargetArn": "arn:aws:sqs:us-east-1:123:minha-dlq",
+  "maxReceiveCount": 3
+}
+```
+
+`maxReceiveCount=3` significa: se a mensagem foi recebida (e nao deletada) 3 vezes, mova para a DLQ automaticamente.
+
+**Boas praticas**:
+- A DLQ deve ter `MessageRetentionPeriod` alto (14 dias, o maximo) -- voce precisa de tempo para investigar e reprocessar
+- Crie alarmes no CloudWatch para `ApproximateNumberOfMessagesVisible` na DLQ -- qualquer mensagem na DLQ e sinal de problema
+- Tenha um script ou ferramenta para **mover mensagens da DLQ de volta para a fila principal** apos fix (AWS tem o `StartMessageMoveTask` desde 2023)
+
+### DLQ no Kafka: padrao manual
+
+O Kafka nao tem DLQ nativa. O padrao e:
+1. Consumer detecta N falhas para a mesma mensagem
+2. Consumer produz a mensagem em um topico de DLQ (`pedidos-dlq`)
+3. Consumer commita o offset -- a mensagem "falhou formalmente"
+4. Um processo separado monitora e reprocessa a DLQ
+
 ### Operacao
 
 DLQ nao e lixao. Se a DLQ esta enchendo, **ha uma falha estrutural** no sistema:
@@ -281,6 +765,13 @@ DLQ nao e lixao. Se a DLQ esta enchendo, **ha uma falha estrutural** no sistema:
 - Timeout muito agressivo
 
 **Para SRE**: monitore o tamanho da DLQ como metrica critica. DLQ crescendo e sinal de problema. Tenha ferramenta de reprocessamento para mover mensagens da DLQ de volta para a fila principal apos fix.
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Reliable Data Delivery e estrategias de consumer commit | KDG | cap 6, p.115-133 |
+| Building Data Pipelines: failure handling | KDG | cap 7, p.135-156 |
 
 ---
 
@@ -294,12 +785,33 @@ Poison message e uma mensagem que **quebra qualquer consumer que tenta processa-
 - Consumer fica em loop: le, falha, le de novo (se auto-commit esta desligado)
 - Fila para de processar -- todas as mensagens atras da poison ficam bloqueadas
 
+### Por que poison messages sao perigosas
+
+No Kafka, a ordem dentro de uma particao e garantida. Isso significa que uma poison message bloqueia toda a particao ate ser resolvida -- todas as mensagens subsequentes ficam presas. O `consumer_lag` cresce, o negocio para.
+
+No SQS, a mensagem volta para a fila apos o `VisibilityTimeout` expirar. Sem DLQ configurada, ela fica competindo com mensagens validas indefinidamente, degradando o throughput.
+
 ### Tratamento
 
 1. **Validar payload cedo**: rejeitar mensagens invalidas antes de tentar processar
 2. **Limite de tentativas por mensagem**: apos N falhas, mover para DLQ
 3. **Circuit breaker no consumer**: se X% das mensagens falham, pausar consumo e alertar
 4. **Log com contexto**: registrar o payload que causou a falha para debug posterior
+
+### Schema validation como primeira linha de defesa
+
+Muitas poison messages surgem de **incompatibilidade de schema**: o producer mudou o formato, o consumer nao atualizou. Schema Registry (Confluent) ou AWS Glue Schema Registry resolvem isso:
+
+- Producer valida o schema antes de enviar
+- Consumer valida o schema antes de processar
+- Se o schema mudou de forma incompativel, a mensagem e rejeitada **antes** de causar erro de processamento
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Building Data Pipelines: schema evolution e reliability | KDG | cap 7, p.135-156 |
+| Consumer Groups e poll loop | KDG | cap 4, p.63-93 |
 
 ---
 
@@ -318,6 +830,24 @@ Produtor (1000 msg/s) -> Fila -> Consumidor (100 msg/s)
                      Sistema cai
 ```
 
+### Backpressure em sistemas reativos
+
+O conceito de backpressure foi formalizado no **Reactive Streams Specification** (2015), adotado pelo Java 9 (`java.util.concurrent.Flow`), Akka Streams, RxJava e outros. A ideia central: o consumidor **sinaliza ao produtor** quantas mensagens consegue aceitar.
+
+```
+Subscriber (consumidor) -> request(10)  -> Publisher (produtor)
+                        <- onNext(msg1) <-
+                        <- onNext(msg2) <-
+                        ...
+                        <- onNext(msg10)<-
+Subscriber processa, então:
+                        -> request(10)  -> (pede mais)
+```
+
+No HTTP/2, backpressure e implementado via **flow control**: cada stream tem uma janela de bytes. O receptor controla o tamanho da janela -- se a janela e zero, o emissor para de enviar.
+
+No TCP, backpressure existe desde sempre: o buffer de recepcao do kernel limita o quanto o emissor pode enviar antes de receber ACK.
+
 ### Estrategias
 
 | Estrategia | Como funciona | Trade-off |
@@ -327,7 +857,20 @@ Produtor (1000 msg/s) -> Fila -> Consumidor (100 msg/s)
 | **Queue size alerting** | Alerta quando fila passa de threshold | Reativo, nao preventivo |
 | **Reject/throttle** | Retorna 429 para o produtor quando fila esta cheia | Produtor precisa lidar com rejeicao |
 
+### Metricas para detectar backpressure
+
+- `consumer_lag` no Kafka: diferenca entre o offset mais recente e o offset do consumer. Lag crescendo = consumer nao consegue acompanhar.
+- `ApproximateAgeOfOldestMessage` no SQS: quanto tempo a mensagem mais antiga esta na fila. Crescendo = processamento atrasado.
+- `queue_depth` (profundidade da fila): numero de mensagens pendentes.
+
 **Para SRE**: monitore `queue_depth` e `consumer_lag` como metricas primarias. Configure alarmes em thresholds que permitam acao antes do colapso. Auto-scaling de consumers baseado em queue depth e o padrao mais robusto.
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Building Data Pipelines: timeliness e throughput | KDG | cap 7, p.135-156 |
+| Por que Kafka e rapido: batching e flow control | BBG | p.60-62 |
 
 ---
 
@@ -342,11 +885,31 @@ Produtor (1000 msg/s) -> Fila -> Consumidor (100 msg/s)
 | **Complexidade** | Baixa | Baixa | Alta |
 | **Melhor para** | Job queue, task processing | Notificacao, fan-out simples | Event sourcing, pipeline de dados, auditoria |
 
+### Padrao SNS + SQS (fan-out com processamento isolado)
+
+Na AWS, e comum combinar SNS e SQS: o SNS faz fan-out do evento para N filas SQS. Cada servico tem sua propria fila, processa no seu ritmo, e falhas em um servico nao afetam os outros.
+
+```
+                    -> SQS (email-service)
+Evento -> SNS ->    -> SQS (analytics-service)
+                    -> SQS (audit-service)
+```
+
+Beneficio: se o email-service tem um bug e começa a falhar, a fila do email-service enche mas o analytics-service e o audit-service continuam funcionando normalmente.
+
 ### Regra pratica
 
 - Um trabalho por evento, sem necessidade de replay -> **fila**
 - Varios consumidores para o mesmo evento, sem replay -> **pub/sub**
 - Replay, auditoria, consumer groups independentes, ordering -> **stream**
+
+### Leitura recomendada
+
+| Topico | Livro | Referencia |
+|---|---|---|
+| Pub/Sub messaging: origem e modelo | KDG | cap 1, p.1-16 |
+| At-most-once, at-least-once, exactly-once | BBG | p.80 |
+| Gateway Pattern e routing | MSP | Gateway Pattern |
 
 ---
 
@@ -361,6 +924,9 @@ Produtor (1000 msg/s) -> Fila -> Consumidor (100 msg/s)
 | Backoff com jitter | Evita retry storm | Recuperacao individual pode ser mais lenta |
 | DLQ | Isola falhas persistentes | Exige operacao e ferramenta de reprocessamento |
 | Kafka em vez de SQS | Replay, multi-consumer, ordering | Muito mais complexidade operacional |
+| Circuit breaker | Fail fast, protege chamador | Estado adicional, pode rejeitar requests validos |
+| Exactly-once (Kafka EOS) | Sem duplicatas observaveis | Latencia maior, mais complexidade |
+| SNS + SQS em vez de so SNS | Consumidores isolados, retry por servico | Mais filas para monitorar |
 
 ---
 
@@ -404,23 +970,25 @@ cd labs-golang/lab_01_comparacao && go run main.go
 | MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
 | SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
 
-### Leituras para esta fase
+### Leituras para esta fase (sequencia recomendada)
 
 | Topico | Livro | Paginas | O que voce vai aprender |
 |---|---|---|---|
+| Sync vs async com diagramas de sequencia | SDA | cap 1, p.2-4 | Modelo mental de comunicacao sincrona e assincrona |
+| SOAP vs REST vs GraphQL vs RPC comparados | BBG | p.62 | Comparacao visual de protocolos de comunicacao |
 | Pub/Sub messaging e a origem do Kafka | KDG | cap 1, p.1-16 | Por que filas individuais nao escalaram no LinkedIn, modelo de log distribuido |
 | Kafka Producers: sync vs async, batching | KDG | cap 3, p.41-62 | Mecanica interna do producer, acks, retries, ordering, serializers |
 | Consumer Groups e Partition Rebalance | KDG | cap 4, p.63-93 | Como consumers dividem trabalho, rebalance, commits, offsets, poll loop |
 | Reliable Data Delivery | KDG | cap 6, p.115-133 | Replication factor, ISR, acks config, producer retries, consumer commit strategies |
+| Exactly-once semantics | KDG | cap 8, p.195-220 | Idempotent producer, transactional API, EOS |
 | Building Data Pipelines | KDG | cap 7, p.135-156 | Timeliness, reliability, throughput, failure handling, Kafka Connect |
 | Por que Kafka e rapido | BBG | p.60-62 | Zero-copy, sequential I/O, page cache, batching -- os 4 pilares de performance |
 | At-most-once, at-least-once, exactly-once | BBG | p.80 | Delivery semantics com diagramas visuais claros |
-| SOAP vs REST vs GraphQL vs RPC | BBG | p.62 | Comparacao visual de protocolos de comunicacao |
 | How Slack decides to send a notification | BBG | p.32 | Caso real de fan-out e decisao de delivery em producao |
 | Gateway Pattern | MSP | Gateway Pattern | API Gateway como ponto unico de entrada: auth, routing, rate limiting |
+| Circuit Breaker Pattern | MSP | Circuit Breaker Pattern | Protecao contra cascading failures em microsservicos |
 | Saga Pattern | MSP | Saga Pattern | Transacoes distribuidas via sequencia de eventos locais com compensacao |
-| Sync vs async communication | SDA | cap 1, p.2-4 | Modelo mental de comunicacao sincrona e assincrona com diagramas de sequencia |
-| Async communication em detalhe | SDA | cap 6 (livro completo) | Protocolos e mecanismos de comunicacao assincrona na AWS |
+| Async communication em detalhe | SDA | cap 6 | Protocolos e mecanismos de comunicacao assincrona na AWS |
 
 ---
 
@@ -436,6 +1004,10 @@ Antes de avancar para a Fase 2, voce deve saber responder:
 - [ ] Quando uma mensagem deve ir para DLQ em vez de continuar retrying?
 - [ ] O que e backpressure e como voce monitora/previne em producao?
 - [ ] Por que Kafka garante ordem apenas dentro de uma partition e qual o impacto na partition key?
+- [ ] O que sao ISR (In-Sync Replicas) e como afetam a durabilidade das mensagens?
+- [ ] Como funciona o circuit breaker e em que estado ele protege o chamador?
+- [ ] Qual a diferenca entre idempotencia e deduplicacao? Pode ter os dois?
+- [ ] Como o Kafka implementa exactly-once semantics (idempotent producer + transactions)?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 
