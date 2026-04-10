@@ -74,12 +74,45 @@ O circuit breaker e implementado no cliente da chamada, nao no servidor. Em Go, 
 
 O padrao bulkhead separa recursos (thread pools, connection pools) por tipo de chamada. Se o servico de pagamento fica lento e consome todas as threads, o servico de busca nao deve ser impactado.
 
+**Sem Bulkhead**
+
+```mermaid
+flowchart LR
+    Pagamentos --> Pool
+    Busca --> Pool
+
+    subgraph Pool["Thread Pool Global"]
+        P1["P"]
+        P2["P"]
+        P3["P"]
+        P4["P"]
+        P5["P"]
+    end
+
+    Pool --> Resultado["Pagamentos lentos bloqueiam busca"]
 ```
-Sem bulkhead:          Com bulkhead:
-Thread pool global     Pool A: pagamentos (10 threads)
-  [P][P][P]...[P]      Pool B: busca (10 threads)
-  Pagamentos lentos     [P][P][P] | [B][B][B]
-  bloqueiam busca       Pagamentos lentos nao afetam B
+
+**Com Bulkhead**
+
+```mermaid
+flowchart LR
+    Pagamentos --> PoolA
+    Busca --> PoolB
+
+    subgraph PoolA["Pagamentos (Pool A)"]
+        P1["P"]
+        P2["P"]
+        P3["P"]
+    end
+
+    subgraph PoolB["Busca (Pool B)"]
+        B1["B"]
+        B2["B"]
+        B3["B"]
+    end
+
+    PoolA --> R1["Isolado"]
+    PoolB --> R2["Busca continua OK"]
 ```
 
 ### Quando usar sincrono
@@ -281,6 +314,109 @@ Isso e fundamentalmente diferente de uma fila: na fila, mensagem consumida desap
 - Multiplos consumidores para o mesmo evento, sem replay -> **pub/sub**
 - Replay, auditoria, consumer groups independentes, ordering -> **stream**
 - Fan-out com durabilidade por consumidor -> **SNS + SQS**
+
+---
+
+### Limites e Quotas operacionais
+
+Conhecer os limites dos servicos e essencial para dimensionar corretamente e evitar surpresas em producao. Os numeros abaixo sao os limites atuais (2025/2026) documentados oficialmente.
+
+#### AWS SQS
+
+| Parametro | Standard Queue | FIFO Queue |
+|---|---|---|
+| **Tamanho maximo da mensagem** | 256 KB | 256 KB |
+| **Mensagens em-flight (processando)** | ~120.000 | ~20.000 |
+| **Retencao da mensagem** | 4 dias (default) / 60s a 14 dias | 4 dias (default) / 60s a 14 dias |
+| **VisibilityTimeout** | 30s (default) / 0 a 43.200s (12h) | 30s (default) / 0 a 43.200s (12h) |
+| **Delay Queue (entrega atrasada)** | 0s (default) / ate 15 minutos | 0s (default) / ate 15 minutos |
+| **Long polling max wait** | 20 segundos | 20 segundos |
+| **Batch size (send/receive/delete)** | 10 mensagens | 10 mensagens |
+| **Throughput** | Praticamente ilimitado (escala automatica) | 300 TPS / 3.000 msg/s com batch |
+| **FIFO High Throughput Mode** | N/A | 70.000 TPS / 700.000 msg/s com batch |
+| **Filas por conta (default)** | 1.000 (soft limit, pode aumentar) | 1.000 |
+| **Atributos por mensagem** | 10 | 10 |
+
+> **SQS Extended Client**: para mensagens maiores que 256 KB, use o SQS Extended Client Library que armazena o payload no S3 (suporta ate 2 GB). A mensagem na fila contem apenas o ponteiro S3.
+
+> **In-flight limit e critico**: se voce tem 120.000 mensagens visando e seus consumers estao lentos, o SQS para de entregar novas mensagens ate o numero cair. Isso trava o sistema. Monitore `ApproximateNumberOfMessagesNotVisible`.
+
+#### AWS SNS
+
+| Parametro | Standard Topics | FIFO Topics |
+|---|---|---|
+| **Tamanho maximo da mensagem** | 256 KB | 256 KB |
+| **Topicos por conta** | 100.000 | 1.000 |
+| **Assinaturas por topico** | 12.500.000 | 100 |
+| **Throughput (publicacao)** | 30.000 msg/s (us-east-1) / 9.000 msg/s (outras regioes principais) | 30.000 TPS (High Throughput Mode, jan/2025) |
+| **Batch size (PublishBatch)** | 10 mensagens | 10 mensagens |
+| **Retencao** | Nao retem (entrega imediata) | Nao retem |
+| **Subscribe/Unsubscribe** | 100 TPS | 100 TPS |
+
+> **SNS nao retem mensagens**: se todos os assinantes estiverem offline no momento da publicacao, a mensagem e perdida. Por isso o padrao SNS + SQS e essencial para durabilidade.
+
+#### Apache Kafka / AWS MSK
+
+| Parametro | Default | Configuravel |
+|---|---|---|
+| **Tamanho maximo da mensagem** | 1 MB (`message.max.bytes`) | Sim — alinhar com `replica.fetch.max.bytes` e `max.request.size` |
+| **Retencao por tempo** | 7 dias (`log.retention.hours`) | Sim — horas a anos |
+| **Retencao por tamanho** | Ilimitado (`log.retention.bytes=-1`) | Sim — em bytes por particao |
+| **Producer batch size** | 16 KB (`batch.size`) | Sim |
+| **Producer linger.ms** | 5ms (Kafka 4.0+) / 0ms (versoes anteriores) | Sim |
+| **Consumer fetch.max.bytes** | 50 MB | Sim |
+| **Consumer max.partition.fetch.bytes** | 1 MB | Sim |
+| **Fator de replicacao maximo** | 3 (pratica comum) / 32 (max) | Sim |
+
+**Limites AWS MSK por modo**:
+
+| Recurso | Standard/KRaft | Express Brokers | MSK Serverless |
+|---|---|---|---|
+| **Particoes por cluster** | 1.000 (m5.large) | 1.500-32.000 (varia por instancia) | 2.400 |
+| **Brokers por cluster** | 30 (ZK) / 60 (KRaft) | - | N/A (gerenciado) |
+| **Conexoes TCP max** | 3.000 | - | 3.000 |
+| **Throughput max por particao** | Depende da instancia | 15 MB/s | - |
+| **Tamanho max mensagem (Serverless)** | - | - | 8 MB |
+
+> **Tamanho de mensagem no Kafka exige configuracao coordenada**: `message.max.bytes` (broker), `max.request.size` (producer), `replica.fetch.max.bytes` (replicacao), e `fetch.max.bytes` (consumer) precisam ser ajustados juntos. Mudar so um lado causa erros silenciosos ou rejeicao de mensagens.
+
+#### Amazon Kinesis Data Streams
+
+| Parametro | Limite |
+|---|---|
+| **Tamanho maximo do record** | 10 MiB (atualizado em 2025, era 1 MB) |
+| **Records por PutRecords** | 500 records |
+| **Payload maximo por PutRecords** | 10 MiB |
+| **Retencao** | 24h (default) / ate 365 dias |
+| **Shards por conta (us-east-1, us-west-2, eu-west-1)** | 20.000 (atualizado abril/2025) |
+| **Throughput de escrita por shard** | 1 MB/s ou 1.000 records/s |
+| **Throughput de leitura por shard** | 2 MB/s ou 2.000 records/s |
+| **GetRecords max por chamada** | 10 MB ou 10.000 records |
+| **Consumers por stream** | 20 (provisioned) / 50 (on-demand) |
+| **Streams por conta (on-demand)** | 50 (default) |
+
+> **Kinesis e shard-bound**: o throughput total do stream e `N shards * 1 MB/s` para escrita e `N shards * 2 MB/s` para leitura. Se uma partition key concentrar muito volume em um shard (hot shard), voce atinge o limite daquele shard mesmo que o cluster tenha capacidade sobrando.
+
+#### RabbitMQ
+
+| Parametro | Default | Configuravel |
+|---|---|---|
+| **Tamanho maximo da mensagem (v4.0+)** | 16 MiB | Sim — hard limit 512 MiB |
+| **Tamanho maximo da mensagem (v3.x)** | 128 MiB | Sim — hard limit 512 MiB |
+| **Profundidade maxima da fila (mensagens)** | Ilimitada | Sim — via `x-max-length` por fila |
+| **Profundidade maxima da fila (bytes)** | Ilimitada | Sim — via `x-max-length-bytes` por fila |
+| **Canais por conexao** | 2.047 | Sim |
+| **Tentativas de entrega (v4.0+)** | 20 | Sim |
+| **Consumer timeout (ACK wait)** | 30 minutos | Sim |
+
+**Comportamento ao atingir o limite de profundidade**:
+| Modo (`overflow`)| Comportamento |
+|---|---|
+| `drop-head` (default) | Remove mensagens mais antigas para dar lugar as novas |
+| `reject-publish` | Rejeita novas mensagens com `basic.nack` |
+| `reject-publish-dlx` | Rejeita e roteia para dead-letter exchange |
+
+> **RabbitMQ sem limite de fila e perigoso**: sem `x-max-length`, a fila cresce indefinidamente ate esgotar memoria do broker. Configure limites e alarmes no `ApproximateNumberOfMessages` para detectar consumers lentos antes que virem problema.
 
 ---
 
@@ -505,16 +641,61 @@ Ordem importa quando a **sequencia altera o estado final**.
 
 **Partial order** (o que o Kafka faz) garante ordem apenas dentro de um subconjunto (a particao). Diferentes subconjuntos podem processar em paralelo.
 
-```
-Total order (1 particao):
-  [msg1 -> msg2 -> msg3 -> msg4 -> msg5]
-  Ordem global garantida. Throughput: limitado a 1 particao.
 
-Partial order (3 particoes, por order_id):
-  Partition 0: [order-A-evt1 -> order-A-evt2 -> order-A-evt3]
-  Partition 1: [order-B-evt1 -> order-B-evt2]
-  Partition 2: [order-C-evt1 -> order-C-evt3]
-  Ordem por order_id garantida. Throughput: 3x mais.
+**Total order**
+
+Aqui todos os eventos passam por uma única partição.
+
+Existe ordem global forte: tudo acontece exatamente na sequência (msg1 → msg2 → ...).
+Não há concorrência real no consumo (um único fluxo lógico).
+O gargalo é claro: throughput limitado, pois você escala verticalmente, não horizontalmente.
+
+Use quando:
+
+A ordem global é obrigatória (ex: ledger financeiro extremamente sensível).
+
+```mermaid
+flowchart LR
+    subgraph P0["Partition 0"]
+        M1["msg1"] --> M2["msg2"] --> M3["msg3"] --> M4["msg4"] --> M5["msg5"]
+    end
+
+    P0 --> R1["Ordem global garantida"]
+    R1 --> R2["Throughput limitado (1 partição)"]
+```
+
+**Partial order**
+
+Aqui os eventos são distribuídos por chave (ex: order_id) em múltiplas partições.
+
+A ordem é garantida dentro de cada entidade (ex: pedidos A, B, C).
+Não existe ordem global entre entidades diferentes.
+Permite processamento paralelo, aumentando throughput.
+
+Use quando:
+
+A consistência necessária é por entidade, não global.
+Você quer escala horizontal real.
+
+```mermaid
+flowchart LR
+    subgraph P0["Partition 0"]
+        A1["order-A-evt1"] --> A2["order-A-evt2"] --> A3["order-A-evt3"]
+    end
+
+    subgraph P1["Partition 1"]
+        B1["order-B-evt1"] --> B2["order-B-evt2"]
+    end
+
+    subgraph P2["Partition 2"]
+        C1["order-C-evt1"] --> C3["order-C-evt3"]
+    end
+
+    P0 --> R1["Ordem garantida por order_id"]
+    P1 --> R1
+    P2 --> R1
+
+    R1 --> R2["Throughput maior (paralelismo)"]
 ```
 
 ### Trade-off
