@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Espectro de consistencia</title>
+  <desc id="desc">Comparacao entre consistencia forte e eventual mostrando fluxo de escrita, quorum e propagacao.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; }
+      .box { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 2; rx: 12; }
+      .good { fill: #dcfce7; stroke: #10b981; stroke-width: 2; rx: 12; }
+      .warn { fill: #fef3c7; stroke: #f59e0b; stroke-width: 2; rx: 12; }
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .header { font: 700 20px Arial, sans-serif; fill: #0f172a; }
+      .text { font: 400 14px Arial, sans-serif; fill: #334155; }
+      .line { stroke: #10b981; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+      .line2 { stroke: #f59e0b; stroke-width: 4; fill: none; marker-end: url(#arrow2); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#f59e0b"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="760" class="bg"/>
+  <text x="70" y="70" class="title">Consistencia Forte vs Eventual</text>
+
+  <g transform="translate(60 140)">
+    <rect width="500" height="540" rx="22" class="card"/>
+    <text x="30" y="42" class="header">Consistencia Forte</text>
+    <rect x="30" y="90" width="110" height="54" class="box"/>
+    <rect x="190" y="90" width="120" height="54" class="good"/>
+    <rect x="360" y="90" width="110" height="54" class="good"/>
+    <text x="60" y="123" class="text">Cliente</text>
+    <text x="223" y="123" class="text">Leader</text>
+    <text x="387" y="123" class="text">Replica</text>
+    <path d="M145 117 H184" class="line"/>
+    <path d="M315 117 H354" class="line"/>
+    <text x="30" y="205" class="text">1. Escrita so retorna apos quorum ou replica</text>
+    <text x="30" y="230" class="text">confirmar que o novo estado esta duravel.</text>
+    <text x="30" y="280" class="text">2. Leituras seguintes enxergam a mesma versao.</text>
+    <rect x="30" y="340" width="440" height="150" class="good"/>
+    <text x="55" y="380" class="text">Ideal para checkout, saldo, reserva e lock.</text>
+    <text x="55" y="410" class="text">Vantagem: corretude imediata.</text>
+    <text x="55" y="440" class="text">Custo: mais latencia e risco de indisponibilidade</text>
+    <text x="55" y="465" class="text">quando a replica ou o quorum nao respondem.</text>
+  </g>
+
+  <g transform="translate(640 140)">
+    <rect width="500" height="540" rx="22" class="card"/>
+    <text x="30" y="42" class="header">Consistencia Eventual</text>
+    <rect x="30" y="90" width="110" height="54" class="box"/>
+    <rect x="190" y="90" width="120" height="54" class="warn"/>
+    <rect x="360" y="90" width="110" height="54" class="warn"/>
+    <text x="60" y="123" class="text">Cliente</text>
+    <text x="223" y="123" class="text">Node A</text>
+    <text x="387" y="123" class="text">Node B</text>
+    <path d="M145 117 H184" class="line2"/>
+    <path d="M250 150 C250 220 415 180 415 250" class="line2"/>
+    <text x="30" y="205" class="text">1. Escrita confirma rapido no node disponivel.</text>
+    <text x="30" y="230" class="text">2. Replica recebe depois via read repair, hints</text>
+    <text x="30" y="255" class="text">ou anti-entropy.</text>
+    <text x="30" y="305" class="text">3. Durante a janela de propagacao, leituras podem</text>
+    <text x="30" y="330" class="text">retornar valor antigo.</text>
+    <rect x="30" y="390" width="440" height="120" class="warn"/>
+    <text x="55" y="430" class="text">Ideal para feed, catalogo, cache e analytics.</text>
+    <text x="55" y="460" class="text">Vantagem: disponibilidade e baixa latencia.</text>
+    <text x="55" y="490" class="text">Custo: reconciliacao e estado stale temporario.</text>
+  </g>
+</svg>

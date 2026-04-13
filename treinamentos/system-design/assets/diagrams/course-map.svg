@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Mapa visual da jornada do treinamento</title>
+  <desc id="desc">Linha do tempo com as fases do treinamento, do alicerce ate observabilidade e desafio final.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#ecfdf5"/>
+    </linearGradient>
+    <style>
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 16px Arial, sans-serif; fill: #475569; }
+      .phase { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; rx: 18; }
+      .phase-title { font: 700 18px Arial, sans-serif; fill: #0f172a; }
+      .phase-text { font: 400 14px Arial, sans-serif; fill: #334155; }
+      .tag { fill: #dcfce7; stroke: #10b981; stroke-width: 1.5; rx: 14; }
+      .tag-text { font: 700 12px Arial, sans-serif; fill: #047857; }
+      .line { stroke: #10b981; stroke-width: 4; fill: none; stroke-linecap: round; }
+      .dot { fill: #10b981; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="760" fill="url(#bg)"/>
+  <text x="80" y="70" class="title">Mapa da Jornada</text>
+  <text x="80" y="100" class="subtitle">Dos fundamentos ate operacao, com o desafio final como consolidacao</text>
+
+  <path d="M120 180 H1080" class="line"/>
+  <circle cx="120" cy="180" r="8" class="dot"/>
+  <circle cx="285" cy="180" r="8" class="dot"/>
+  <circle cx="450" cy="180" r="8" class="dot"/>
+  <circle cx="615" cy="180" r="8" class="dot"/>
+  <circle cx="780" cy="180" r="8" class="dot"/>
+  <circle cx="945" cy="180" r="8" class="dot"/>
+  <circle cx="1080" cy="180" r="8" class="dot"/>
+
+  <g transform="translate(70 220)">
+    <rect width="150" height="120" class="phase"/>
+    <text x="20" y="32" class="phase-title">Fase 0</text>
+    <text x="20" y="58" class="phase-text">O Alicerce</text>
+    <text x="20" y="82" class="phase-text">linguagem, CAP,</text>
+    <text x="20" y="102" class="phase-text">latencia e pilares</text>
+  </g>
+
+  <g transform="translate(235 80)">
+    <rect width="150" height="120" class="phase"/>
+    <text x="20" y="32" class="phase-title">Fase 1</text>
+    <text x="20" y="58" class="phase-text">A Conversa</text>
+    <text x="20" y="82" class="phase-text">sync, async,</text>
+    <text x="20" y="102" class="phase-text">filas e streams</text>
+  </g>
+
+  <g transform="translate(400 220)">
+    <rect width="150" height="120" class="phase"/>
+    <text x="20" y="32" class="phase-title">Fase 2</text>
+    <text x="20" y="58" class="phase-text">A Promessa</text>
+    <text x="20" y="82" class="phase-text">consistencia,</text>
+    <text x="20" y="102" class="phase-text">replicacao e quorum</text>
+  </g>
+
+  <g transform="translate(565 80)">
+    <rect width="150" height="120" class="phase"/>
+    <text x="20" y="32" class="phase-title">Fase 2.5</text>
+    <text x="20" y="58" class="phase-text">Mapa dos Dados</text>
+    <text x="20" y="82" class="phase-text">access patterns,</text>
+    <text x="20" y="102" class="phase-text">indices e shards</text>
+  </g>
+
+  <g transform="translate(730 220)">
+    <rect width="150" height="120" class="phase"/>
+    <text x="20" y="32" class="phase-title">Fase 3-5</text>
+    <text x="20" y="58" class="phase-text">Arquitetura</text>
+    <text x="20" y="82" class="phase-text">resiliencia, escala</text>
+    <text x="20" y="102" class="phase-text">e trade-offs</text>
+  </g>
+
+  <g transform="translate(895 80)">
+    <rect width="150" height="120" class="phase"/>
+    <text x="20" y="32" class="phase-title">Fase 6-9</text>
+    <text x="20" y="58" class="phase-text">Performance</text>
+    <text x="20" y="82" class="phase-text">cache, rede global,</text>
+    <text x="20" y="102" class="phase-text">seguranca e painel</text>
+  </g>
+
+  <g transform="translate(405 440)">
+    <rect width="390" height="160" class="phase"/>
+    <text x="30" y="40" class="phase-title">Desafio Final: O Arquiteto</text>
+    <text x="30" y="75" class="phase-text">Integra comunicacao, dados, resiliencia, cache, seguranca</text>
+    <text x="30" y="100" class="phase-text">e observabilidade em um sistema completo na AWS.</text>
+    <rect x="30" y="118" width="110" height="28" class="tag"/>
+    <text x="52" y="137" class="tag-text">E-commerce</text>
+    <rect x="155" y="118" width="110" height="28" class="tag"/>
+    <text x="188" y="137" class="tag-text">AWS</text>
+    <rect x="280" y="118" width="80" height="28" class="tag"/>
+    <text x="305" y="137" class="tag-text">Labs</text>
+  </g>
+</svg>

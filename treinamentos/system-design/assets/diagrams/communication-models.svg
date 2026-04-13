@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Comparacao visual de modelos de comunicacao</title>
+  <desc id="desc">Tres colunas mostrando comunicacao sincrona, fila e stream com seus efeitos operacionais.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 15px Arial, sans-serif; fill: #475569; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; }
+      .header { font: 700 20px Arial, sans-serif; fill: #0f172a; }
+      .body { font: 400 14px Arial, sans-serif; fill: #334155; }
+      .box { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 2; rx: 12; }
+      .accent { fill: #dcfce7; stroke: #10b981; stroke-width: 2; rx: 12; }
+      .line { stroke: #10b981; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+      .soft { stroke: #64748b; stroke-width: 3; fill: none; marker-end: url(#arrow-soft); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-soft" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="760" class="bg"/>
+  <text x="70" y="70" class="title">Modelos de Comunicacao</text>
+  <text x="70" y="102" class="sub">O diagrama resume quem espera, quem retem a mensagem e onde mora o desacoplamento</text>
+
+  <g transform="translate(55 150)">
+    <rect width="330" height="520" rx="22" class="card"/>
+    <text x="28" y="42" class="header">1. Sincrono</text>
+    <rect x="30" y="90" width="110" height="56" class="box"/>
+    <text x="61" y="124" class="body">Cliente</text>
+    <rect x="190" y="90" width="110" height="56" class="box"/>
+    <text x="228" y="124" class="body">Servico</text>
+    <path d="M145 118 H184" class="line"/>
+    <path d="M188 138 H149" class="soft"/>
+    <text x="30" y="200" class="body">Cliente bloqueia esperando resposta.</text>
+    <text x="30" y="225" class="body">Latencia e falha do destino voltam</text>
+    <text x="30" y="250" class="body">imediatamente para o chamador.</text>
+    <rect x="30" y="310" width="270" height="120" class="accent"/>
+    <text x="55" y="345" class="body">Use quando a resposta e necessaria</text>
+    <text x="55" y="370" class="body">para continuar: login, saldo, validacao.</text>
+    <text x="55" y="405" class="body">Risco principal: cascading failure.</text>
+  </g>
+
+  <g transform="translate(435 150)">
+    <rect width="330" height="520" rx="22" class="card"/>
+    <text x="28" y="42" class="header">2. Fila / Pub-Sub</text>
+    <rect x="30" y="90" width="110" height="56" class="box"/>
+    <text x="52" y="124" class="body">Producer</text>
+    <rect x="175" y="84" width="120" height="68" class="accent"/>
+    <text x="212" y="122" class="body">Broker</text>
+    <rect x="95" y="210" width="140" height="56" class="box"/>
+    <text x="125" y="244" class="body">Consumer</text>
+    <path d="M145 118 H170" class="line"/>
+    <path d="M235 154 V202" class="line"/>
+    <text x="30" y="320" class="body">Producer entrega e segue em frente.</text>
+    <text x="30" y="345" class="body">Broker absorve pico e desacopla tempo</text>
+    <text x="30" y="370" class="body">de vida de producer e consumer.</text>
+    <rect x="30" y="430" width="270" height="120" class="accent"/>
+    <text x="55" y="465" class="body">Fila: 1 mensagem -> 1 consumidor.</text>
+    <text x="55" y="490" class="body">Pub/Sub: 1 evento -> varios assinantes.</text>
+    <text x="55" y="525" class="body">Riscos: backlog, retries, DLQ.</text>
+  </g>
+
+  <g transform="translate(815 150)">
+    <rect width="330" height="520" rx="22" class="card"/>
+    <text x="28" y="42" class="header">3. Stream</text>
+    <rect x="30" y="90" width="110" height="56" class="box"/>
+    <text x="52" y="124" class="body">Producer</text>
+    <rect x="170" y="78" width="130" height="140" class="accent"/>
+    <text x="203" y="112" class="body">Topico</text>
+    <text x="193" y="138" class="body">particao 0</text>
+    <text x="193" y="162" class="body">particao 1</text>
+    <text x="193" y="186" class="body">particao 2</text>
+    <rect x="40" y="280" width="120" height="64" class="box"/>
+    <text x="70" y="318" class="body">Group A</text>
+    <rect x="180" y="280" width="120" height="64" class="box"/>
+    <text x="210" y="318" class="body">Group B</text>
+    <path d="M145 118 H165" class="line"/>
+    <path d="M230 224 V270" class="line"/>
+    <path d="M230 224 C230 255 100 255 100 270" class="soft"/>
+    <text x="30" y="410" class="body">Evento fica retido e pode ser relido.</text>
+    <text x="30" y="435" class="body">Cada consumer group avanca no proprio</text>
+    <text x="30" y="460" class="body">offset, sem interferir nos demais.</text>
+    <rect x="30" y="510" width="270" height="90" class="accent"/>
+    <text x="55" y="545" class="body">Use para replay, auditoria e pipelines.</text>
+    <text x="55" y="570" class="body">Risco: mais operacao e mais tuning.</text>
+  </g>
+</svg>

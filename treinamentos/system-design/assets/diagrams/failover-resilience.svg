@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Redundancia e failover</title>
+  <desc id="desc">Arquitetura em multiplas zonas com load balancer, primario, secundario e failover automatico.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 15px Arial, sans-serif; fill: #475569; }
+      .zone { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; }
+      .box { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 2; rx: 12; }
+      .good { fill: #dcfce7; stroke: #10b981; stroke-width: 2; rx: 12; }
+      .warn { fill: #fee2e2; stroke: #ef4444; stroke-width: 2; rx: 12; }
+      .text { font: 400 14px Arial, sans-serif; fill: #334155; }
+      .header { font: 700 18px Arial, sans-serif; fill: #0f172a; }
+      .line { stroke: #10b981; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #64748b; stroke-width: 3; fill: none; stroke-dasharray: 8 8; marker-end: url(#arrow-soft); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-soft" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" class="bg"/>
+  <text x="70" y="70" class="title">Redundancia, Blast Radius e Failover</text>
+  <text x="70" y="100" class="sub">A meta nao e evitar falha, e conter falha e trocar rapido para um caminho saudavel</text>
+
+  <rect x="80" y="150" width="1040" height="520" rx="24" class="zone"/>
+  <rect x="150" y="210" width="260" height="390" rx="18" class="zone"/>
+  <rect x="470" y="210" width="260" height="390" rx="18" class="zone"/>
+  <rect x="790" y="210" width="260" height="390" rx="18" class="zone"/>
+
+  <text x="255" y="245" class="header">AZ A</text>
+  <text x="575" y="245" class="header">AZ B</text>
+  <text x="895" y="245" class="header">Controle</text>
+
+  <rect x="470" y="150" width="260" height="52" class="good"/>
+  <text x="553" y="183" class="text">Load Balancer multi-AZ</text>
+
+  <rect x="205" y="290" width="150" height="62" class="good"/>
+  <text x="240" y="327" class="text">App healthy</text>
+  <rect x="205" y="390" width="150" height="62" class="good"/>
+  <text x="242" y="427" class="text">DB primary</text>
+
+  <rect x="525" y="290" width="150" height="62" class="good"/>
+  <text x="560" y="327" class="text">App healthy</text>
+  <rect x="525" y="390" width="150" height="62" class="good"/>
+  <text x="560" y="427" class="text">DB replica</text>
+
+  <rect x="845" y="290" width="150" height="62" class="box"/>
+  <text x="882" y="327" class="text">Health checks</text>
+  <rect x="845" y="390" width="150" height="62" class="box"/>
+  <text x="883" y="427" class="text">Quorum / fence</text>
+  <rect x="845" y="490" width="150" height="62" class="box"/>
+  <text x="892" y="527" class="text">Promocao</text>
+
+  <path d="M600 202 V280" class="line"/>
+  <path d="M600 320 H675" class="line"/>
+  <path d="M600 320 H355" class="line"/>
+  <path d="M430 421 H519" class="dash"/>
+  <path d="M995 421 H684" class="dash"/>
+  <path d="M920 352 V385" class="dash"/>
+  <path d="M920 452 V485" class="dash"/>
+
+  <rect x="150" y="520" width="260" height="60" class="warn"/>
+  <text x="177" y="556" class="text">Falha local nao pode derrubar o sistema inteiro</text>
+  <rect x="470" y="520" width="260" height="60" class="good"/>
+  <text x="500" y="556" class="text">Trafego desvia e replica pode assumir</text>
+</svg>

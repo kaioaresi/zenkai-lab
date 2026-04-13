@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>LLM Por Baixo do Capo</title>
+<style>
+
+@page {
+    size: A4;
+    margin: 1.8cm 1.8cm 2cm 1.8cm;
+    @bottom-center {
+        content: counter(page);
+        font-family: 'Inter', 'Segoe UI', sans-serif;
+        font-size: 9pt;
+        color: #64748b;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.7;
+    color: #1e293b;
+    background: #ffffff;
+}
+
+/* Cover page */
+.cover {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 24cm;
+    background: linear-gradient(160deg, #0f172a 0%, #1e293b 60%, #0f2d4a 100%);
+    color: white;
+    text-align: center;
+    padding: 2cm;
+    border-radius: 8px;
+}
+
+.cover-ascii {
+    font-family: 'Courier New', monospace;
+    font-size: 7pt;
+    color: #38bdf8;
+    white-space: pre;
+    margin-bottom: 1.2cm;
+    line-height: 1.4;
+}
+
+.cover-title {
+    font-size: 28pt;
+    font-weight: 800;
+    color: #f8fafc;
+    letter-spacing: -0.5px;
+    margin-bottom: 0.3cm;
+}
+
+.cover-subtitle {
+    font-size: 14pt;
+    color: #94a3b8;
+    margin-bottom: 0.8cm;
+}
+
+.cover-divider {
+    width: 6cm;
+    height: 3px;
+    background: linear-gradient(90deg, #38bdf8, #6366f1);
+    border-radius: 2px;
+    margin: 0.6cm auto;
+}
+
+.cover-meta {
+    font-size: 10pt;
+    color: #94a3b8;
+    margin-top: 0.6cm;
+}
+
+.cover-tag {
+    display: inline-block;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 8.5pt;
+    margin: 3px;
+}
+
+.page-break {
+    page-break-after: always;
+}
+
+/* Headings */
+h1 {
+    font-size: 18pt;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 0.8cm;
+    margin-bottom: 0.4cm;
+    border-bottom: 3px solid #38bdf8;
+    padding-bottom: 0.2cm;
+    page-break-after: avoid;
+}
+
+h2 {
+    font-size: 14pt;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin-top: 0.7cm;
+    margin-bottom: 0.3cm;
+    border-left: 4px solid #6366f1;
+    padding-left: 0.3cm;
+    page-break-after: avoid;
+}
+
+h3 {
+    font-size: 11.5pt;
+    font-weight: 700;
+    color: #334155;
+    margin-top: 0.5cm;
+    margin-bottom: 0.2cm;
+    page-break-after: avoid;
+}
+
+h4 {
+    font-size: 10.5pt;
+    font-weight: 600;
+    color: #475569;
+    margin-top: 0.35cm;
+    margin-bottom: 0.15cm;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 9pt;
+    page-break-after: avoid;
+}
+
+/* Paragraphs */
+p {
+    margin: 0.2cm 0 0.3cm 0;
+}
+
+/* Blockquote */
+blockquote {
+    border-left: 4px solid #38bdf8;
+    background: #f0f9ff;
+    margin: 0.4cm 0;
+    padding: 0.4cm 0.6cm;
+    border-radius: 0 6px 6px 0;
+    font-style: italic;
+    color: #334155;
+    page-break-inside: avoid;
+}
+
+blockquote p { margin: 0; }
+
+/* Code */
+code {
+    font-family: 'Courier New', 'Fira Code', monospace;
+    font-size: 9pt;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid #e2e8f0;
+}
+
+pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 0.4cm 0.5cm;
+    border-radius: 6px;
+    font-size: 8.5pt;
+    line-height: 1.5;
+    overflow-x: auto;
+    margin: 0.3cm 0;
+    page-break-inside: avoid;
+}
+
+pre code {
+    background: none;
+    border: none;
+    color: #e2e8f0;
+    padding: 0;
+    font-size: 8.5pt;
+}
+
+/* Lists */
+ul, ol {
+    margin: 0.2cm 0 0.3cm 0.6cm;
+    padding-left: 0.4cm;
+}
+
+li {
+    margin-bottom: 0.1cm;
+}
+
+/* Tables */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.4cm 0;
+    font-size: 9.5pt;
+    page-break-inside: avoid;
+}
+
+th {
+    background: #1e3a5f;
+    color: #f8fafc;
+    padding: 0.25cm 0.4cm;
+    text-align: left;
+    font-weight: 600;
+}
+
+td {
+    padding: 0.2cm 0.4cm;
+    border-bottom: 1px solid #e2e8f0;
+    color: #1e293b;
+}
+
+tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+/* SVG images */
+.svg-container {
+    margin: 0.5cm 0;
+    text-align: center;
+    page-break-inside: avoid;
+}
+
+.svg-container svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* HR */
+hr {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 0.5cm 0;
+}
+
+/* Module header style */
+.module-intro {
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    border-radius: 6px;
+    padding: 0.4cm;
+    margin: 0.3cm 0;
+}
+
+/* Checkpoint box: paragraphs after "Checkpoint" heading */
+h3 + p, h4 + p {
+    /* default */
+}
+
+</style>
+</head>
+<body>
+
+<div class="cover">
+    <div class="cover-ascii">  _     _     __  __     ____             ____        _
+ | |   | |   |  \/  |   |  _ \ ___  _ __  | __ )  __ _(_)_  _____
+ | |   | |   | |\/| |   | |_) / _ \| '__| |  _ \ / _` | \ \/ / _ \
+ | |___| |___| |  | |   |  __/ (_) | |    | |_) | (_| | |>  <  __/
+ |_____|_____|_|  |_|   |_|   \___/|_|    |____/ \__,_|_/_/\_\___|</div>
+    <div class="cover-title">LLM Por Baixo do Cap&ocirc;</div>
+    <div class="cover-subtitle">Como um Large Language Model funciona — por dentro</div>
+    <div class="cover-divider"></div>
+    <div class="cover-meta">
+        <div>14 M&oacute;dulos &nbsp;&middot;&nbsp; Profundidade M&eacute;dia-Intermedi&aacute;ria &nbsp;&middot;&nbsp; 4h–6h de Estudo</div>
+        <div style="margin-top: 0.4cm;">
+            <span class="cover-tag">Tokeniza&ccedil;&atilde;o</span>
+            <span class="cover-tag">Transformer</span>
+            <span class="cover-tag">Aten&ccedil;&atilde;o</span>
+            <span class="cover-tag">Fine-tuning</span>
+            <span class="cover-tag">RLHF</span>
+            <span class="cover-tag">RAG</span>
+            <span class="cover-tag">Infer&ecirc;ncia</span>
+        </div>
+        <div style="margin-top: 0.6cm; font-size: 9pt; color: #94a3b8;">
+            Baseado em: Foundation of LLMs &nbsp;&middot;&nbsp; Modelos Pr&aacute;ticos de L&iacute;nguas Grandes &nbsp;&middot;&nbsp; LLM Engineer's Handbook
+        </div>
+    </div>
+</div>
+<div class="page-break"></div>
+
+<h1 id="treinamento-llm-por-baixo-do-capo">Treinamento: LLM Por Baixo do Capo</h1>
+<p>Objetivo: entender como um LLM funciona internamente com profundidade media para intermediaria, focando menos em slogans e mais em causalidade tecnica.</p>
+<p>Princípio deste material:</p>
+<ul>
+<li>todo conceito relevante deve responder a quatro perguntas</li>
+<li><code>por que existe</code></li>
+<li><code>qual problema resolve</code></li>
+<li><code>como funciona</code></li>
+<li><code>onde/quando e utilizado</code></li>
+</ul>
+<p>Base principal usada:</p>
+<ul>
+<li><code>~/Documentos/livros/livros/ia-llms-e-agentes/fundamentos-basicos/modelos-praticos-de-linguas-grandes.pdf</code></li>
+<li><code>~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/foundation-of-large-language-models.pdf</code></li>
+<li><code>~/Documentos/livros/livros/ia-llms-e-agentes/avancado/llm-engineers-handbook.pdf</code></li>
+</ul>
+<p>Base complementar consultada do mesmo acervo:</p>
+<ul>
+<li>materiais de fine-tuning, RAG e agentes do diretório <code>intermediario</code> e <code>avancado</code>, principalmente para conectar treinamento, inferencia e alinhamento em sistemas reais</li>
+</ul>
+<p>Tempo de estudo sugerido: 4h a 6h.</p>
+<p>Modo de uso:</p>
+<ol>
+<li>Leia um modulo por vez.</li>
+<li>No final de cada conceito, valide se voce consegue responder as quatro perguntas sem olhar.</li>
+<li>Use as referencias dos PDFs para aprofundar apenas o bloco que ainda nao ficou claro.</li>
+</ol>
+<div class="svg-container" title="Fluxo de um LLM"><svg width="100%" style="max-width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380">
+  <style>
+    .title { font: 700 28px Arial, sans-serif; fill: #183153; }
+    .label { font: 600 18px Arial, sans-serif; fill: #183153; }
+    .small { font: 500 15px Arial, sans-serif; fill: #32506d; }
+    .box { rx: 18; ry: 18; stroke: #183153; stroke-width: 2.5; }
+    .arrow { stroke: #183153; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#183153"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="380" fill="#f7f3ea"/>
+  <text x="45" y="48" class="title">Fluxo interno de um LLM generativo</text>
+
+  <rect x="45" y="95" width="150" height="95" class="box" fill="#ffe0b2"/>
+  <text x="86" y="132" class="label">Texto</text>
+  <text x="67" y="158" class="small">prompt do usuario</text>
+
+  <rect x="240" y="95" width="180" height="95" class="box" fill="#ffd6d6"/>
+  <text x="282" y="132" class="label">Tokenizer</text>
+  <text x="272" y="158" class="small">quebra em tokens</text>
+
+  <rect x="465" y="95" width="180" height="95" class="box" fill="#fff1b8"/>
+  <text x="504" y="132" class="label">Embeddings</text>
+  <text x="483" y="158" class="small">vetores densos</text>
+
+  <rect x="690" y="75" width="225" height="135" class="box" fill="#d7f0d1"/>
+  <text x="728" y="118" class="label">Blocos Transformer</text>
+  <text x="757" y="146" class="small">self-attention</text>
+  <text x="770" y="168" class="small">+ feedforward</text>
+
+  <rect x="960" y="95" width="180" height="95" class="box" fill="#d4ebff"/>
+  <text x="1020" y="132" class="label">Logits</text>
+  <text x="991" y="158" class="small">scores do proximo token</text>
+
+  <path d="M 195 142 L 240 142" class="arrow"/>
+  <path d="M 420 142 L 465 142" class="arrow"/>
+  <path d="M 645 142 L 690 142" class="arrow"/>
+  <path d="M 915 142 L 960 142" class="arrow"/>
+
+  <rect x="410" y="258" width="190" height="78" class="box" fill="#fce1ff"/>
+  <text x="452" y="290" class="label">Softmax + escolha</text>
+  <text x="463" y="314" class="small">sample / greedy / top-p</text>
+
+  <rect x="650" y="258" width="180" height="78" class="box" fill="#e1f7f1"/>
+  <text x="690" y="290" class="label">Novo token</text>
+  <text x="689" y="314" class="small">entra no contexto</text>
+
+  <path d="M 1050 190 L 1050 235 L 600 235 L 600 275" class="arrow"/>
+  <path d="M 600 297 L 650 297" class="arrow"/>
+  <path d="M 740 258 L 740 225 L 132 225 L 132 190" class="arrow"/>
+
+  <text x="859" y="285" class="small">loop autoregressivo</text>
+</svg></div>
+
+<div class="svg-container" title="Atencao causal"><svg width="100%" style="max-width:100%;height:auto;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520">
+  <style>
+    .title { font: 700 28px Arial, sans-serif; fill: #183153; }
+    .label { font: 600 18px Arial, sans-serif; fill: #183153; }
+    .small { font: 500 15px Arial, sans-serif; fill: #32506d; }
+    .celltext { font: 700 18px Arial, sans-serif; fill: #17324f; }
+    .arrow { stroke: #183153; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#183153"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="520" fill="#f7f3ea"/>
+  <text x="45" y="50" class="title">Atencao causal: cada posicao ve so o passado</text>
+
+  <text x="55" y="104" class="label">Sequencia</text>
+  <rect x="55" y="125" width="85" height="60" fill="#ffe0b2" stroke="#183153" stroke-width="2"/>
+  <rect x="145" y="125" width="85" height="60" fill="#ffd6d6" stroke="#183153" stroke-width="2"/>
+  <rect x="235" y="125" width="85" height="60" fill="#fff1b8" stroke="#183153" stroke-width="2"/>
+  <rect x="325" y="125" width="85" height="60" fill="#d7f0d1" stroke="#183153" stroke-width="2"/>
+  <rect x="415" y="125" width="85" height="60" fill="#d4ebff" stroke="#183153" stroke-width="2"/>
+  <text x="86" y="162" class="celltext">x1</text>
+  <text x="176" y="162" class="celltext">x2</text>
+  <text x="266" y="162" class="celltext">x3</text>
+  <text x="356" y="162" class="celltext">x4</text>
+  <text x="446" y="162" class="celltext">x5</text>
+
+  <text x="55" y="230" class="label">Mascara triangular</text>
+  <g transform="translate(55,250)">
+    <rect x="0" y="0" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="60" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="60" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="60" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="60" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="60" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="120" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="120" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="120" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="120" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="120" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="180" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+
+    <text x="-25" y="38" class="small">x1</text>
+    <text x="-25" y="98" class="small">x2</text>
+    <text x="-25" y="158" class="small">x3</text>
+    <text x="-25" y="218" class="small">x4</text>
+    <text x="-25" y="278" class="small">x5</text>
+
+    <text x="22" y="-12" class="small">x1</text>
+    <text x="82" y="-12" class="small">x2</text>
+    <text x="142" y="-12" class="small">x3</text>
+    <text x="202" y="-12" class="small">x4</text>
+    <text x="262" y="-12" class="small">x5</text>
+  </g>
+
+  <text x="440" y="290" class="small">verde = pode atender</text>
+  <text x="440" y="318" class="small">cinza = bloqueado pelo futuro</text>
+
+  <text x="695" y="110" class="label">Exemplo: ao prever x5</text>
+  <rect x="695" y="135" width="390" height="250" rx="18" ry="18" fill="#fffaf1" stroke="#183153" stroke-width="2.5"/>
+  <text x="730" y="182" class="small">o token atual consulta o contexto anterior</text>
+  <circle cx="880" cy="275" r="28" fill="#d4ebff" stroke="#183153" stroke-width="2.5"/>
+  <text x="868" y="281" class="celltext">x5</text>
+
+  <circle cx="770" cy="235" r="24" fill="#ffe0b2" stroke="#183153" stroke-width="2.5"/>
+  <text x="760" y="241" class="small">x1</text>
+  <circle cx="790" cy="310" r="24" fill="#ffd6d6" stroke="#183153" stroke-width="2.5"/>
+  <text x="780" y="316" class="small">x2</text>
+  <circle cx="860" cy="190" r="24" fill="#fff1b8" stroke="#183153" stroke-width="2.5"/>
+  <text x="850" y="196" class="small">x3</text>
+  <circle cx="970" cy="250" r="24" fill="#d7f0d1" stroke="#183153" stroke-width="2.5"/>
+  <text x="960" y="256" class="small">x4</text>
+
+  <path d="M 790 235 L 852 258" class="arrow"/>
+  <path d="M 812 306 L 852 286" class="arrow"/>
+  <path d="M 876 214 L 879 247" class="arrow"/>
+  <path d="M 946 251 L 908 267" class="arrow"/>
+
+  <text x="724" y="418" class="small">x5 nao consulta x6 porque x6 ainda nao existe</text>
+</svg></div>
+
+<h2 id="tese-central">Tese central</h2>
+<p>Se eu precisasse resumir um LLM em uma frase tecnicamente honesta:</p>
+<blockquote>
+<p>Um LLM e um modelo probabilistico autoregressivo de proximos tokens, implementado principalmente como Transformer decoder, treinado em larga escala para comprimir regularidades da linguagem e depois reutiliza-las durante a inferencia.</p>
+</blockquote>
+<p>Essa frase ja elimina varios mitos:</p>
+<ul>
+<li>ele nao opera diretamente sobre "ideias"; opera sobre sequencias tokenizadas</li>
+<li>ele nao consulta fatos internos como uma tabela; ele usa pesos distribuidos</li>
+<li>ele nao gera um texto inteiro de uma vez; gera um token por passo</li>
+<li>ele nao aprende primeiro "logica" e depois "linguagem"; ele aprende tudo junto via previsao</li>
+</ul>
+<h2 id="visao-geral-do-pipeline">Visao geral do pipeline</h2>
+<p>O pipeline completo de um LLM generativo pode ser pensado assim:</p>
+<p><code>texto -&gt; tokenizer -&gt; ids -&gt; embeddings -&gt; Transformer blocks -&gt; logits -&gt; decodificacao -&gt; novo token -&gt; loop</code></p>
+<p>Cada parte desse fluxo existe por uma razao concreta. O resto do treinamento e basicamente explicar, em profundidade controlada, por que cada uma delas precisou ser inventada.</p>
+<h2 id="modulo-1-antes-do-llm-qual-problema-a-modelagem-de-linguagem-tenta-resolver">Modulo 1. Antes do LLM: qual problema a modelagem de linguagem tenta resolver</h2>
+<h3 id="conceito-modelagem-de-linguagem">Conceito: modelagem de linguagem</h3>
+<h4 id="por-que-existe">Por que existe</h4>
+<p>Computador nao entende linguagem humana como um humano entende. Se queremos que ele gere, classifique, traduza ou responda perguntas, precisamos primeiro de um mecanismo que atribua estrutura probabilistica ao texto.</p>
+<h4 id="qual-problema-resolve">Qual problema resolve</h4>
+<p>Modelagem de linguagem resolve o problema de estimar:</p>
+<ul>
+<li>quao provavel e uma sequencia de tokens</li>
+<li>qual token faz mais sentido dado o contexto anterior</li>
+</ul>
+<p>Sem isso, nao existe uma base unica para gerar texto, completar frases, seguir instrucoes ou raciocinar verbalmente.</p>
+<h4 id="como-funciona">Como funciona</h4>
+<p>Dada uma sequencia <code>x0, x1, ..., xm</code>, o modelo estima:</p>
+<p><code>P(x0, ..., xm) = Π P(xi | x0, ..., x(i-1))</code></p>
+<p>Em linguagem simples:</p>
+<ul>
+<li>em vez de tentar prever a frase inteira de uma vez</li>
+<li>ele quebra o problema em varias previsoes locais</li>
+<li>cada passo depende do prefixo anterior</li>
+</ul>
+<p>Esse truque torna o problema treinavel.</p>
+<h4 id="ondequando-e-utilizado">Onde/quando e utilizado</h4>
+<ul>
+<li>geracao de texto</li>
+<li>autocomplete</li>
+<li>assistentes conversacionais</li>
+<li>traducao generativa</li>
+<li>sumarizacao</li>
+<li>codigo</li>
+<li>modelos multimodais que usam texto como interface final</li>
+</ul>
+<h3 id="insight-importante">Insight importante</h3>
+<p>LLM nao nasce da ideia de "construir um chatbot". Ele nasce da ideia mais basica e mais geral de <code>prever sequencias de linguagem</code>.</p>
+<h2 id="modulo-2-tokenizacao-por-que-o-texto-precisa-ser-quebrado">Modulo 2. Tokenizacao: por que o texto precisa ser quebrado</h2>
+<h3 id="conceito-token">Conceito: token</h3>
+<h4 id="por-que-existe_1">Por que existe</h4>
+<p>Redes neurais nao operam diretamente sobre strings arbitrarias. Elas precisam de unidades discretas que possam ser indexadas, contadas e transformadas em vetores.</p>
+<h4 id="qual-problema-resolve_1">Qual problema resolve</h4>
+<p>Tokenizacao resolve o problema de converter texto bruto em unidades manipulaveis pelo modelo.</p>
+<p>Sem tokenizacao:</p>
+<ul>
+<li>nao existe vocabulario</li>
+<li>nao existe embedding lookup</li>
+<li>nao existe treinamento padronizado</li>
+</ul>
+<h4 id="como-funciona_1">Como funciona</h4>
+<p>O tokenizer pega o texto e o divide em unidades. Essas unidades podem ser:</p>
+<ul>
+<li>palavra</li>
+<li>subpalavra</li>
+<li>caractere</li>
+<li>byte</li>
+</ul>
+<p>Nos LLMs modernos, o mais comum e tokenizacao de subpalavras, via familias como:</p>
+<ul>
+<li><code>BPE</code></li>
+<li><code>WordPiece</code></li>
+<li><code>SentencePiece</code></li>
+</ul>
+<p>O objetivo nao e linguistico no sentido classico. O objetivo e operacional:</p>
+<ul>
+<li>cobrir bem o texto</li>
+<li>manter vocabulario viavel</li>
+<li>nao explodir o numero de tokens</li>
+<li>lidar com palavras raras e composicoes novas</li>
+</ul>
+<h4 id="ondequando-e-utilizado_1">Onde/quando e utilizado</h4>
+<p>Em qualquer entrada e saida do modelo.</p>
+<ul>
+<li>prompt entra tokenizado</li>
+<li>geracao sai como IDs e depois e detokenizada</li>
+</ul>
+<h3 id="conceito-por-que-nao-usar-so-palavras">Conceito: por que nao usar so palavras</h3>
+<h4 id="por-que-existe_2">Por que existe</h4>
+<p>Tokenizar so por palavra parece intuitivo, mas quebra rapido em sistemas reais.</p>
+<h4 id="qual-problema-resolve_2">Qual problema resolve</h4>
+<p>Subpalavras existem para resolver:</p>
+<ul>
+<li>vocabulario gigante demais</li>
+<li>palavras raras</li>
+<li>neologismos</li>
+<li>palavras compostas</li>
+<li>linguas com alta variacao morfologica</li>
+</ul>
+<h4 id="como-funciona_2">Como funciona</h4>
+<p>Se a palavra nao existe inteira no vocabulario, ela pode ser decomposta.
+Exemplo conceitual:</p>
+<ul>
+<li><code>apologizing</code> pode virar <code>apolog</code> + <code>izing</code></li>
+</ul>
+<p>Isso reduz o problema de palavras fora do vocabulario.</p>
+<h4 id="ondequando-e-utilizado_2">Onde/quando e utilizado</h4>
+<ul>
+<li>praticamente todos os LLMs de texto atuais</li>
+<li>modelos multilingues</li>
+<li>modelos de codigo</li>
+</ul>
+<h3 id="conceito-tokenizer-como-fator-de-custo">Conceito: tokenizer como fator de custo</h3>
+<h4 id="por-que-existe_3">Por que existe</h4>
+<p>Muita gente trata tokenizer como detalhe de implementacao, mas ele muda custo e desempenho.</p>
+<h4 id="qual-problema-resolve_3">Qual problema resolve</h4>
+<p>Ele afeta diretamente:</p>
+<ul>
+<li>quantidade de tokens por prompt</li>
+<li>custo por inferencia</li>
+<li>limite efetivo de contexto</li>
+<li>cobertura de linguas e dominios</li>
+</ul>
+<h4 id="como-funciona_3">Como funciona</h4>
+<p>Dois tokenizers diferentes podem decompor o mesmo texto em comprimentos muito diferentes. Isso altera:</p>
+<ul>
+<li>memoria usada</li>
+<li>latencia</li>
+<li>preco de uso</li>
+<li>eficiencia do contexto</li>
+</ul>
+<h4 id="ondequando-e-utilizado_3">Onde/quando e utilizado</h4>
+<ul>
+<li>escolha de modelo</li>
+<li>comparacao entre provedores</li>
+<li>ajuste de pipelines com documentos longos</li>
+</ul>
+<h3 id="checkpoint">Checkpoint</h3>
+<p>Se voce entendeu tokenizacao de verdade, entendeu que "limite de contexto de 128k" so faz sentido quando lembramos que isso e <code>128k tokens</code>, nao <code>128k palavras</code>.</p>
+<h2 id="modulo-3-embeddings-por-que-ids-nao-bastam">Modulo 3. Embeddings: por que IDs nao bastam</h2>
+<h3 id="conceito-embedding-de-token">Conceito: embedding de token</h3>
+<h4 id="por-que-existe_4">Por que existe</h4>
+<p>IDs sao simbolos discretos. O modelo precisa de representacoes continuas para aprender similaridade, padroes e composicoes.</p>
+<h4 id="qual-problema-resolve_4">Qual problema resolve</h4>
+<p>Embedding resolve o problema de transformar uma unidade simbolica em um vetor aprendivel.</p>
+<p>Sem embedding:</p>
+<ul>
+<li>token <code>cachorro</code> e token <code>gato</code> seriam so numeros arbitrarios</li>
+<li>o modelo nao teria um espaco onde proximidade e direcao possam carregar informacao</li>
+</ul>
+<h4 id="como-funciona_4">Como funciona</h4>
+<p>Cada token ID indexa uma linha em uma matriz de embeddings.
+Essa linha vira um vetor denso.</p>
+<p>Esse vetor:</p>
+<ul>
+<li>comeca aleatorio</li>
+<li>e ajustado durante o treino</li>
+<li>passa a carregar regularidades uteis</li>
+</ul>
+<h4 id="ondequando-e-utilizado_4">Onde/quando e utilizado</h4>
+<ul>
+<li>entrada do modelo</li>
+<li>saida intermediaria de varios blocos</li>
+<li>modelos de representacao e de geracao</li>
+</ul>
+<h3 id="conceito-embedding-contextualizado">Conceito: embedding contextualizado</h3>
+<h4 id="por-que-existe_5">Por que existe</h4>
+<p>Embeddings estaticos, como nos modelos antigos tipo word2vec, sao limitados.
+Uma palavra como <code>banco</code> pode significar instituicao financeira ou margem de rio.</p>
+<h4 id="qual-problema-resolve_5">Qual problema resolve</h4>
+<p>Embeddings contextualizados resolvem ambiguidade semantica local.</p>
+<h4 id="como-funciona_5">Como funciona</h4>
+<p>O embedding inicial do token e apenas o ponto de partida.
+Depois que ele passa pelos blocos Transformer, cada posicao ganha uma representacao contextualizada.</p>
+<p>Logo:</p>
+<ul>
+<li>o token de entrada e o mesmo</li>
+<li>a representacao final depende do contexto</li>
+</ul>
+<h4 id="ondequando-e-utilizado_5">Onde/quando e utilizado</h4>
+<ul>
+<li>entendimento semantico</li>
+<li>desambiguacao</li>
+<li>classificacao</li>
+<li>recuperacao semantica</li>
+<li>NER</li>
+<li>geracao de texto melhor condicionada</li>
+</ul>
+<h3 id="conceito-embeddings-posicionais">Conceito: embeddings posicionais</h3>
+<h4 id="por-que-existe_6">Por que existe</h4>
+<p>A atencao pura nao tem nocao natural de ordem.
+Sem um mecanismo adicional, a sequencia <code>A B C</code> e os elementos dela poderiam ser tratados como um conjunto sem posicao clara.</p>
+<h4 id="qual-problema-resolve_6">Qual problema resolve</h4>
+<p>Embeddings posicionais resolvem o problema de informar ao modelo:</p>
+<ul>
+<li>onde cada token esta</li>
+<li>quem vem antes</li>
+<li>distancias relativas</li>
+</ul>
+<h4 id="como-funciona_6">Como funciona</h4>
+<p>O embedding de entrada normalmente combina:</p>
+<ul>
+<li>embedding do token</li>
+<li>embedding posicional</li>
+</ul>
+<p>Em modelos mais modernos, muitas vezes usa-se <code>RoPE</code>.</p>
+<h3 id="conceito-rope">Conceito: RoPE</h3>
+<h4 id="por-que-existe_7">Por que existe</h4>
+<p>Posicionamento absoluto simples funciona, mas apresenta limitacoes em generalizacao para contextos longos e em captura de relacoes relativas.</p>
+<h4 id="qual-problema-resolve_7">Qual problema resolve</h4>
+<p>RoPE foi adotado para melhorar a forma como o modelo representa ordem e relacao posicional, especialmente em cenarios de sequencias maiores.</p>
+<h4 id="como-funciona_7">Como funciona</h4>
+<p>Em termos intuitivos, RoPE aplica uma transformacao rotacional nas componentes das representacoes de atencao, fazendo com que a informacao de posicao seja incorporada de forma mais natural no produto entre queries e keys.</p>
+<p>Nao precisa memorizar a formula para entender a ideia:</p>
+<ul>
+<li>ele codifica posicao no proprio mecanismo de atencao</li>
+<li>favorece melhor tratamento de distancia relativa</li>
+</ul>
+<h4 id="ondequando-e-utilizado_6">Onde/quando e utilizado</h4>
+<ul>
+<li>muitos LLMs modernos</li>
+<li>especialmente quando contexto mais longo e importante</li>
+</ul>
+<h3 id="checkpoint_1">Checkpoint</h3>
+<p>Se voce entendeu embeddings, voce entendeu por que o modelo nao manipula texto diretamente, mas tambem por que ele consegue capturar semantica em vez de so simbolos.</p>
+<h2 id="modulo-4-transformer-decoder-por-que-essa-arquitetura-venceu">Modulo 4. Transformer decoder: por que essa arquitetura venceu</h2>
+<h3 id="conceito-por-que-saiu-se-de-rnn-para-transformer">Conceito: por que saiu-se de RNN para Transformer</h3>
+<h4 id="por-que-existe_8">Por que existe</h4>
+<p>Antes do Transformer, sequencias eram modeladas principalmente com RNNs e variantes como LSTM.</p>
+<h4 id="qual-problema-resolve_8">Qual problema resolve</h4>
+<p>Transformer surge para atacar gargalos graves das arquiteturas recorrentes:</p>
+<ul>
+<li>dificuldade em paralelizar treino</li>
+<li>perda de eficiencia em dependencias longas</li>
+<li>caminho longo entre tokens distantes</li>
+</ul>
+<h4 id="como-funciona_8">Como funciona</h4>
+<p>Em vez de processar token por token de forma estritamente recorrente, o Transformer usa camadas baseadas em atencao e feedforward, permitindo:</p>
+<ul>
+<li>processamento paralelo no treino</li>
+<li>interacao mais direta entre posicoes</li>
+</ul>
+<h4 id="ondequando-e-utilizado_7">Onde/quando e utilizado</h4>
+<ul>
+<li>praticamente todo LLM generativo dominante</li>
+<li>texto, codigo, multimodal e sistemas foundation model em geral</li>
+</ul>
+<h3 id="conceito-decoder-only">Conceito: decoder-only</h3>
+<h4 id="por-que-existe_9">Por que existe</h4>
+<p>Para geracao autoregressiva, nao precisamos necessariamente de um encoder-decoder completo.</p>
+<h4 id="qual-problema-resolve_9">Qual problema resolve</h4>
+<p>Arquitetura decoder-only simplifica a modelagem de geracao do proximo token em fluxo unico.</p>
+<h4 id="como-funciona_9">Como funciona</h4>
+<p>Cada posicao:</p>
+<ul>
+<li>recebe representacoes do prefixo</li>
+<li>nao olha para o futuro</li>
+<li>produz distribuicao sobre o proximo token</li>
+</ul>
+<h4 id="ondequando-e-utilizado_8">Onde/quando e utilizado</h4>
+<ul>
+<li>GPT e familia</li>
+<li>Llama</li>
+<li>Mistral</li>
+<li>varios chat models atuais</li>
+</ul>
+<h3 id="conceito-bloco-transformer">Conceito: bloco Transformer</h3>
+<h4 id="por-que-existe_10">Por que existe</h4>
+<p>Precisamos de uma unidade repetivel que:</p>
+<ul>
+<li>misture contexto entre tokens</li>
+<li>refina a representacao local de cada posicao</li>
+</ul>
+<h4 id="qual-problema-resolve_10">Qual problema resolve</h4>
+<p>O bloco resolve dois problemas complementares:</p>
+<ul>
+<li><code>self-attention</code>: acesso ao contexto relevante</li>
+<li><code>feedforward</code>: transformacao nao linear rica na representacao de cada posicao</li>
+</ul>
+<h4 id="como-funciona_10">Como funciona</h4>
+<p>Cada bloco tem, em alto nivel:</p>
+<ol>
+<li>normalizacao</li>
+<li>self-attention</li>
+<li>conexao residual</li>
+<li>nova normalizacao</li>
+<li>feedforward</li>
+<li>nova conexao residual</li>
+</ol>
+<p>O residual existe para facilitar treino profundo e preservar fluxo de gradiente.</p>
+<h4 id="ondequando-e-utilizado_9">Onde/quando e utilizado</h4>
+<ul>
+<li>em pilhas profundas de dezenas ou centenas de blocos</li>
+</ul>
+<h3 id="conceito-layernorm-rmsnorm-gelu-e-swiglu">Conceito: LayerNorm, RMSNorm, GeLU e SwiGLU</h3>
+<h4 id="por-que-existem">Por que existem</h4>
+<p>Quando o modelo cresce, treinar fica instavel e caro.
+Esses componentes existem para melhorar estabilidade, capacidade e eficiencia.</p>
+<h4 id="qual-problema-resolvem">Qual problema resolvem</h4>
+<ul>
+<li><code>LayerNorm</code> e <code>RMSNorm</code>: estabilizam magnitudes e treinamento</li>
+<li><code>GeLU</code> e <code>SwiGLU</code>: tornam a parte feedforward mais expressiva</li>
+</ul>
+<h4 id="como-funcionam">Como funcionam</h4>
+<ul>
+<li><code>RMSNorm</code> simplifica a normalizacao e e muito usada em LLMs recentes</li>
+<li><code>GeLU</code> e uma ativacao suave</li>
+<li><code>SwiGLU</code> usa mecanismo gated, geralmente mais forte que MLP simples em varios modelos modernos</li>
+</ul>
+<h4 id="ondequando-e-utilizados">Onde/quando e utilizados</h4>
+<ul>
+<li><code>RMSNorm</code>: LLaMA e varios derivados</li>
+<li><code>SwiGLU</code>: PaLM, LLaMA e familia</li>
+<li><code>GeLU</code>: GPT-3, BERT, BLOOM e outros</li>
+</ul>
+<h3 id="checkpoint_2">Checkpoint</h3>
+<p>Se voce entendeu este modulo, voce ja entende por que o Transformer nao e apenas "uma rede com atencao", mas uma arquitetura deliberadamente montada para escalar.</p>
+<h2 id="modulo-5-atencao-por-que-ela-existe-e-o-que-realmente-faz">Modulo 5. Atencao: por que ela existe e o que realmente faz</h2>
+<h3 id="conceito-self-attention">Conceito: self-attention</h3>
+<h4 id="por-que-existe_11">Por que existe</h4>
+<p>Uma representacao local do token atual muitas vezes nao basta.
+Para prever o proximo token ou interpretar um token atual, o modelo precisa consultar outras partes da sequencia.</p>
+<h4 id="qual-problema-resolve_11">Qual problema resolve</h4>
+<p>Self-attention resolve o problema de dependencias contextuais:</p>
+<ul>
+<li>referencia pronominal</li>
+<li>concordancia</li>
+<li>estrutura sintatica</li>
+<li>dependencias semanticas distantes</li>
+</ul>
+<h4 id="como-funciona_11">Como funciona</h4>
+<p>Cada token gera:</p>
+<ul>
+<li><code>Q</code>: o que procura</li>
+<li><code>K</code>: como pode ser encontrado</li>
+<li><code>V</code>: o conteudo que oferece</li>
+</ul>
+<p>O mecanismo compara queries com keys para medir relevancia e usa values para transferir informacao.</p>
+<p>Forma compacta:</p>
+<p><code>Attention(Q,K,V) = softmax(QK^T / sqrt(d) + mask) V</code></p>
+<p>Leitura intuitiva:</p>
+<ul>
+<li>score alto -&gt; esta posicao e relevante para a outra</li>
+<li>score baixo -&gt; pouca influencia</li>
+</ul>
+<h4 id="ondequando-e-utilizado_10">Onde/quando e utilizado</h4>
+<ul>
+<li>em todo bloco Transformer</li>
+<li>em encoder-only, decoder-only e encoder-decoder</li>
+</ul>
+<h3 id="conceito-multi-head-attention">Conceito: multi-head attention</h3>
+<h4 id="por-que-existe_12">Por que existe</h4>
+<p>Uma unica forma de atencao tende a ser limitada demais.</p>
+<h4 id="qual-problema-resolve_12">Qual problema resolve</h4>
+<p>Permite que o modelo observe diferentes tipos de relacao em paralelo.</p>
+<h4 id="como-funciona_12">Como funciona</h4>
+<p>O espaco de representacao e dividido em cabecas diferentes.
+Cada cabeca aprende um padrao de atencao diferente e depois os resultados sao combinados.</p>
+<h4 id="ondequando-e-utilizado_11">Onde/quando e utilizado</h4>
+<ul>
+<li>todo Transformer moderno</li>
+</ul>
+<h3 id="conceito-causal-mask">Conceito: causal mask</h3>
+<h4 id="por-que-existe_13">Por que existe</h4>
+<p>No treino autoregressivo, seria trapaça deixar uma posicao ver o token futuro que ela deveria prever.</p>
+<h4 id="qual-problema-resolve_13">Qual problema resolve</h4>
+<p>Evita vazamento de informacao do futuro.</p>
+<h4 id="como-funciona_13">Como funciona</h4>
+<p>Ao calcular atencao na posicao <code>t</code>, o mask bloqueia acesso a posicoes <code>&gt; t</code>.</p>
+<h4 id="ondequando-e-utilizado_12">Onde/quando e utilizado</h4>
+<ul>
+<li>decoder-only generativo</li>
+<li>qualquer treinamento de causal language modeling</li>
+</ul>
+<h3 id="conceito-por-que-treino-paraleliza-mas-inferencia-nao">Conceito: por que treino paraleliza mas inferencia nao</h3>
+<h4 id="por-que-existe_14">Por que existe</h4>
+<p>E uma das perguntas mais importantes em sistemas LLM.</p>
+<h4 id="qual-problema-resolve_14">Qual problema resolve</h4>
+<p>Explica por que treinar e uma coisa e servir modelo e outra.</p>
+<h4 id="como-funciona_14">Como funciona</h4>
+<p>No treino:</p>
+<ul>
+<li>conhecemos toda a sequencia</li>
+<li>calculamos muitas posicoes ao mesmo tempo</li>
+<li>a mascara causal garante legitimidade estatistica</li>
+</ul>
+<p>Na inferencia:</p>
+<ul>
+<li>o token seguinte ainda nao existe</li>
+<li>entao o modelo precisa esperar o resultado atual para seguir</li>
+</ul>
+<h4 id="ondequando-e-utilizado_13">Onde/quando e utilizado</h4>
+<ul>
+<li>entendimento de custos</li>
+<li>planejamento de latencia</li>
+<li>engenharia de serving</li>
+</ul>
+<h3 id="checkpoint_3">Checkpoint</h3>
+<p>Se voce entendeu atencao, entendeu o principal mecanismo que fez o Transformer escalar melhor para linguagem.</p>
+<h2 id="modulo-6-feedforward-a-parte-menos-glamourosa-e-mais-importante-do-que-parece">Modulo 6. Feedforward: a parte menos glamourosa e mais importante do que parece</h2>
+<h3 id="conceito-ffn">Conceito: FFN</h3>
+<h4 id="por-que-existe_15">Por que existe</h4>
+<p>Se a atencao so mistura informacao, ainda falta uma parte que transforme profundamente a representacao.</p>
+<h4 id="qual-problema-resolve_15">Qual problema resolve</h4>
+<p>A FFN resolve o problema de aumentar capacidade de transformacao por posicao, introduzindo nao linearidade e espaco de computacao interna.</p>
+<h4 id="como-funciona_15">Como funciona</h4>
+<p>Depois da atencao, cada posicao passa por uma pequena rede neural independente por token.
+Ela normalmente:</p>
+<ul>
+<li>expande dimensionalidade</li>
+<li>aplica ativacao</li>
+<li>projeta de volta</li>
+</ul>
+<p>Intuicao util:</p>
+<ul>
+<li>attention escolhe de onde puxar contexto</li>
+<li>FFN decide como reescrever e consolidar esse contexto</li>
+</ul>
+<h4 id="ondequando-e-utilizado_14">Onde/quando e utilizado</h4>
+<ul>
+<li>em todos os blocos Transformer</li>
+</ul>
+<h3 id="checkpoint_4">Checkpoint</h3>
+<p>Se voce ignorar a FFN, vai superestimar atencao e subestimar a capacidade real do modelo.</p>
+<h2 id="modulo-7-pre-treino-como-o-modelo-aprende-de-verdade">Modulo 7. Pre-treino: como o modelo aprende de verdade</h2>
+<h3 id="conceito-causal-language-modeling">Conceito: causal language modeling</h3>
+<h4 id="por-que-existe_16">Por que existe</h4>
+<p>Precisamos de um objetivo de treino simples, geral e escalavel.</p>
+<h4 id="qual-problema-resolve_16">Qual problema resolve</h4>
+<p>Ele permite usar texto bruto em escala massiva sem rotulacao manual detalhada.</p>
+<h4 id="como-funciona_16">Como funciona</h4>
+<p>Para cada posicao, o modelo tenta prever o proximo token correto.
+O erro entre distribuicao prevista e token gold atualiza os pesos.</p>
+<h4 id="ondequando-e-utilizado_15">Onde/quando e utilizado</h4>
+<ul>
+<li>pre-treino de GPT-like models</li>
+<li>base de muitos LLMs generativos</li>
+</ul>
+<h3 id="conceito-por-que-esse-objetivo-funciona-tao-bem">Conceito: por que esse objetivo funciona tao bem</h3>
+<h4 id="por-que-existe_17">Por que existe</h4>
+<p>Parece simples demais para produzir comportamento sofisticado.</p>
+<h4 id="qual-problema-resolve_17">Qual problema resolve</h4>
+<p>Mostra como um objetivo local produz conhecimento global.</p>
+<h4 id="como-funciona_17">Como funciona</h4>
+<p>Para prever bem o proximo token em escala, o modelo precisa internalizar:</p>
+<ul>
+<li>sintaxe</li>
+<li>relacoes semanticas</li>
+<li>fatos recorrentes</li>
+<li>estilos de escrita</li>
+<li>padroes de resolucao textual de problemas</li>
+</ul>
+<p>Ou seja: o objetivo nao manda "aprenda logica".
+Mas muitas regularidades necessarias para prever texto obrigam o modelo a aprender estruturas que se parecem com raciocinio.</p>
+<h4 id="ondequando-e-utilizado_16">Onde/quando e utilizado</h4>
+<ul>
+<li>foundation models</li>
+<li>modelos base antes de alinhamento</li>
+</ul>
+<h3 id="conceito-dados-de-treino">Conceito: dados de treino</h3>
+<h4 id="por-que-existe_18">Por que existe</h4>
+<p>Modelo bom nao sai apenas de arquitetura boa.</p>
+<h4 id="qual-problema-resolve_18">Qual problema resolve</h4>
+<p>Dados resolvem a fonte da experiencia estatistica do modelo.</p>
+<h4 id="como-funciona_18">Como funciona</h4>
+<p>LLMs usam massas enormes de:</p>
+<ul>
+<li>webpages</li>
+<li>livros</li>
+<li>Wikipedia</li>
+<li>papers</li>
+<li>codigo</li>
+<li>dialogos</li>
+</ul>
+<p>Mas quantidade sem curadoria nao basta.
+Qualidade, diversidade, vies e privacidade entram forte aqui.</p>
+<h4 id="ondequando-e-utilizado_17">Onde/quando e utilizado</h4>
+<ul>
+<li>desenho de foundation model</li>
+<li>decisao de benchmark</li>
+<li>discussoes de vies, seguranca e generalizacao</li>
+</ul>
+<h3 id="conceito-scaling-laws">Conceito: scaling laws</h3>
+<h4 id="por-que-existe_19">Por que existe</h4>
+<p>Treinar LLM em escala custa muito caro. Precisamos saber como investir melhor computacao.</p>
+<h4 id="qual-problema-resolve_19">Qual problema resolve</h4>
+<p>Scaling laws ajudam a responder:</p>
+<ul>
+<li>aumentar dados ajuda quanto</li>
+<li>aumentar parametros ajuda quando</li>
+<li>qual combinacao e mais eficiente</li>
+</ul>
+<h4 id="como-funciona_19">Como funciona</h4>
+<p>Empiricamente, certas relacoes entre tamanho do modelo, dados e compute seguem curvas previsiveis de melhoria, ao menos em determinadas faixas.</p>
+<h4 id="ondequando-e-utilizado_18">Onde/quando e utilizado</h4>
+<ul>
+<li>planejamento de treino</li>
+<li>estimativa de custo-beneficio</li>
+<li>estrategia de pesquisa e produto</li>
+</ul>
+<h3 id="checkpoint_5">Checkpoint</h3>
+<p>Se voce entendeu pre-treino, entendeu que o poder do LLM nao vem de "regras inseridas", mas de compressoes estatisticas massivas.</p>
+<h2 id="modulo-8-decodificacao-por-que-logits-nao-viram-resposta-automaticamente">Modulo 8. Decodificacao: por que logits nao viram resposta automaticamente</h2>
+<h3 id="conceito-logits">Conceito: logits</h3>
+<h4 id="por-que-existe_20">Por que existe</h4>
+<p>A saida crua do modelo nao e uma palavra pronta.</p>
+<h4 id="qual-problema-resolve_20">Qual problema resolve</h4>
+<p>Logits representam os scores internos para cada token do vocabulario.</p>
+<h4 id="como-funciona_20">Como funciona</h4>
+<p>Depois dos blocos Transformer, a ultima representacao relevante e projetada para o tamanho do vocabulario.
+Resultado:</p>
+<ul>
+<li>um score por token candidato</li>
+</ul>
+<p>Depois aplicamos <code>softmax</code> para obter probabilidades.</p>
+<h4 id="ondequando-e-utilizado_19">Onde/quando e utilizado</h4>
+<ul>
+<li>em cada passo de geracao</li>
+</ul>
+<h3 id="conceito-decodificacao">Conceito: decodificacao</h3>
+<h4 id="por-que-existe_21">Por que existe</h4>
+<p>Mesmo com distribuicao de probabilidade, ainda precisamos decidir qual token sai.</p>
+<h4 id="qual-problema-resolve_21">Qual problema resolve</h4>
+<p>Traduz distribuicao em escolha concreta.</p>
+<h4 id="como-funciona_21">Como funciona</h4>
+<p>As estrategias mais comuns sao:</p>
+<ul>
+<li><code>greedy</code>: escolhe o mais provavel</li>
+<li><code>sampling</code>: amostra da distribuicao</li>
+<li><code>top-k</code>: restringe aos k mais provaveis</li>
+<li><code>top-p</code>: restringe ao menor conjunto que soma probabilidade p</li>
+<li><code>temperature</code>: achata ou afia a distribuicao</li>
+</ul>
+<h4 id="ondequando-e-utilizado_20">Onde/quando e utilizado</h4>
+<ul>
+<li>criatividade alta: sampling com temperatura e top-p</li>
+<li>respostas deterministicas: greedy ou temperatura baixa</li>
+<li>codigo e formatacao rigida: geralmente menor aleatoriedade</li>
+</ul>
+<h3 id="checkpoint_6">Checkpoint</h3>
+<p>O comportamento do modelo em producao depende nao apenas do modelo em si, mas tambem do algoritmo de decodificacao.</p>
+<h2 id="modulo-9-inferencia-por-que-servir-llm-e-um-problema-de-sistemas">Modulo 9. Inferencia: por que servir LLM e um problema de sistemas</h2>
+<h3 id="conceito-kv-cache">Conceito: KV cache</h3>
+<h4 id="por-que-existe_22">Por que existe</h4>
+<p>Na geracao token a token, sem cache o modelo recalcularia repetidamente o historico inteiro.</p>
+<h4 id="qual-problema-resolve_22">Qual problema resolve</h4>
+<p>Reduz custo computacional repetido durante a inferencia autoregressiva.</p>
+<h4 id="como-funciona_22">Como funciona</h4>
+<p>O modelo armazena <code>Keys</code> e <code>Values</code> de tokens ja processados.
+Quando chega o proximo passo:</p>
+<ul>
+<li>recalcula apenas o necessario do token novo</li>
+<li>reutiliza estados antigos</li>
+</ul>
+<h4 id="ondequando-e-utilizado_21">Onde/quando e utilizado</h4>
+<ul>
+<li>qualquer inferencia autoregressiva de LLM</li>
+<li>especialmente contextos longos</li>
+</ul>
+<h3 id="conceito-long-context">Conceito: long context</h3>
+<h4 id="por-que-existe_23">Por que existe</h4>
+<p>Aplicacoes reais frequentemente precisam de:</p>
+<ul>
+<li>documentos longos</li>
+<li>historico conversacional</li>
+<li>contexto de ferramentas</li>
+<li>bases recuperadas via RAG</li>
+</ul>
+<h4 id="qual-problema-resolve_23">Qual problema resolve</h4>
+<p>Permite condicionar o modelo em mais informacao.</p>
+<h4 id="como-funciona_23">Como funciona</h4>
+<p>Mais tokens entram no prefixo, mas isso aumenta:</p>
+<ul>
+<li>consumo de memoria</li>
+<li>latencia</li>
+<li>custo de atencao</li>
+</ul>
+<h4 id="ondequando-e-utilizado_22">Onde/quando e utilizado</h4>
+<ul>
+<li>analise documental</li>
+<li>copilots</li>
+<li>atendimento</li>
+<li>RAG</li>
+</ul>
+<h3 id="conceito-flashattention">Conceito: FlashAttention</h3>
+<h4 id="por-que-existe_24">Por que existe</h4>
+<p>A atencao padrao e cara em memoria e IO.</p>
+<h4 id="qual-problema-resolve_24">Qual problema resolve</h4>
+<p>Melhora eficiencia de calculo da atencao reduzindo movimentacao entre memoria lenta e memoria rapida.</p>
+<h4 id="como-funciona_24">Como funciona</h4>
+<p>Implementa a atencao em blocos otimizados, explorando melhor SRAM/GPU e evitando materializar tudo de forma ineficiente.</p>
+<h4 id="ondequando-e-utilizado_23">Onde/quando e utilizado</h4>
+<ul>
+<li>treino e inferencia otimizados em GPU</li>
+<li>stacks modernos de serving</li>
+</ul>
+<h3 id="conceito-mqa-e-gqa">Conceito: MQA e GQA</h3>
+<h4 id="por-que-existem_1">Por que existem</h4>
+<p>Multi-head attention completa e poderosa, mas cara, especialmente para cache e inferencia.</p>
+<h4 id="qual-problema-resolvem_1">Qual problema resolvem</h4>
+<p>Reduzem custo de memoria e throughput associado a armazenar e manipular muitas chaves/valores por cabeca.</p>
+<h4 id="como-funcionam_1">Como funcionam</h4>
+<ul>
+<li><code>MQA</code>: varias queries compartilham um conjunto menor de keys/values</li>
+<li><code>GQA</code>: compromisso intermediario entre MHA e MQA</li>
+</ul>
+<h4 id="ondequando-e-utilizados_1">Onde/quando e utilizados</h4>
+<ul>
+<li>modelos voltados a serving eficiente</li>
+<li>inferencia com contexto grande</li>
+</ul>
+<h3 id="conceito-quantizacao">Conceito: quantizacao</h3>
+<h4 id="por-que-existe_25">Por que existe</h4>
+<p>Modelos grandes ocupam muita memoria e exigem muito hardware.</p>
+<h4 id="qual-problema-resolve_25">Qual problema resolve</h4>
+<p>Quantizacao reduz representacao numerica de pesos e, as vezes, ativacoes.</p>
+<h4 id="como-funciona_25">Como funciona</h4>
+<p>Em vez de manter tudo em FP16/BF16/FP32, convertemos para formatos menores:</p>
+<ul>
+<li>INT8</li>
+<li>4-bit</li>
+<li>variantes especializadas</li>
+</ul>
+<p>Isso pode:</p>
+<ul>
+<li>reduzir VRAM</li>
+<li>permitir deploy em hardware menor</li>
+<li>aumentar throughput</li>
+</ul>
+<p>Mas existe trade-off:</p>
+<ul>
+<li>possivel perda de qualidade</li>
+<li>necessidade de esquemas melhores para lidar com outliers</li>
+</ul>
+<h4 id="ondequando-e-utilizado_24">Onde/quando e utilizado</h4>
+<ul>
+<li>inferencia edge</li>
+<li>laboratorio local</li>
+<li>serving custo-eficiente</li>
+<li>fine-tuning eficiente via QLoRA</li>
+</ul>
+<h3 id="checkpoint_7">Checkpoint</h3>
+<p>Se voce entendeu inferencia, voce entende por que "modelo bom" e so metade do problema. A outra metade e <code>como fazer esse modelo responder rapido, barato e de forma estavel</code>.</p>
+<h2 id="modulo-10-fine-tuning-por-que-o-modelo-base-nao-basta">Modulo 10. Fine-tuning: por que o modelo base nao basta</h2>
+<h3 id="conceito-instruction-fine-tuning-ou-sft">Conceito: instruction fine-tuning ou SFT</h3>
+<h4 id="por-que-existe_26">Por que existe</h4>
+<p>Pre-treino ensina o modelo a continuar texto. Isso nao garante que ele siga instrucoes do jeito esperado por usuarios.</p>
+<h4 id="qual-problema-resolve_26">Qual problema resolve</h4>
+<p>SFT ajusta o comportamento do modelo para:</p>
+<ul>
+<li>responder no formato desejado</li>
+<li>seguir instrucoes</li>
+<li>dialogar</li>
+<li>se especializar em dominio</li>
+</ul>
+<h4 id="como-funciona_26">Como funciona</h4>
+<p>Treinamos em pares:</p>
+<ul>
+<li>entrada</li>
+<li>saida desejada</li>
+</ul>
+<p>Na formulacao de LLM, concatenamos prompt e resposta e computamos perda apenas na parte da resposta.</p>
+<h4 id="ondequando-e-utilizado_25">Onde/quando e utilizado</h4>
+<ul>
+<li>chat models</li>
+<li>copilots especializados</li>
+<li>ajuste de estilo</li>
+<li>tasks específicas</li>
+</ul>
+<h3 id="conceito-peft-lora-e-qlora">Conceito: PEFT, LoRA e QLoRA</h3>
+<h4 id="por-que-existem_2">Por que existem</h4>
+<p>Fazer full fine-tuning de um LLM grande custa caro demais para a maioria dos times.</p>
+<h4 id="qual-problema-resolvem_2">Qual problema resolvem</h4>
+<p>Permitem ajustar o modelo sem atualizar todos os parametros.</p>
+<h4 id="como-funcionam_2">Como funcionam</h4>
+<ul>
+<li><code>LoRA</code>: injeta matrizes de baixa rank em pontos especificos, tipicamente projeções lineares</li>
+<li><code>QLoRA</code>: combina LoRA com modelo quantizado para caber em menos VRAM</li>
+</ul>
+<h4 id="ondequando-e-utilizados_2">Onde/quando e utilizados</h4>
+<ul>
+<li>fine-tuning acessivel</li>
+<li>laboratorios pequenos</li>
+<li>adaptacoes rapidas de dominio</li>
+</ul>
+<h3 id="conceito-quando-usar-sft">Conceito: quando usar SFT</h3>
+<h4 id="quando-faz-sentido">Quando faz sentido</h4>
+<ul>
+<li>formato de resposta importa muito</li>
+<li>dominio e estilo sao consistentes</li>
+<li>voce tem bons pares entrada-saida</li>
+</ul>
+<h4 id="quando-nao-e-suficiente">Quando nao e suficiente</h4>
+<ul>
+<li>quando o problema principal e falta de conhecimento atualizado</li>
+<li>quando a resposta deve se apoiar em fonte externa especifica</li>
+</ul>
+<p>Nesse caso, muitas vezes <code>RAG</code> e melhor do que tentar "ensinar tudo por fine-tuning".</p>
+<h3 id="checkpoint_8">Checkpoint</h3>
+<p>SFT muda comportamento observavel muito mais facilmente do que muda profundamente a base de conhecimento do modelo.</p>
+<h2 id="modulo-11-alinhamento-por-que-um-chat-model-e-diferente-de-um-modelo-base">Modulo 11. Alinhamento: por que um chat model e diferente de um modelo base</h2>
+<h3 id="conceito-alinhamento">Conceito: alinhamento</h3>
+<h4 id="por-que-existe_27">Por que existe</h4>
+<p>Mesmo depois do SFT, o modelo pode:</p>
+<ul>
+<li>responder de forma pouco util</li>
+<li>ser inseguro</li>
+<li>ignorar preferencia humana</li>
+<li>escolher respostas tecnicamente corretas mas mal calibradas para uso humano</li>
+</ul>
+<h4 id="qual-problema-resolve_27">Qual problema resolve</h4>
+<p>Alinhamento busca aproximar comportamento do modelo de preferências humanas desejadas.</p>
+<h4 id="como-funciona_27">Como funciona</h4>
+<p>Existem varias rotas, mas a principal historicamente foi:</p>
+<ul>
+<li>SFT</li>
+<li>coleta de preferencias humanas</li>
+<li>ajuste por RLHF</li>
+</ul>
+<h4 id="ondequando-e-utilizado_26">Onde/quando e utilizado</h4>
+<ul>
+<li>chat assistants</li>
+<li>produtos consumer</li>
+<li>enterprise assistants</li>
+<li>sistemas com exigencia de comportamento controlado</li>
+</ul>
+<h3 id="conceito-rlhf">Conceito: RLHF</h3>
+<h4 id="por-que-existe_28">Por que existe</h4>
+<p>Para muitos problemas, humanos nao conseguem escrever facilmente a resposta ideal, mas conseguem reconhecer qual de duas respostas e melhor.</p>
+<h4 id="qual-problema-resolve_28">Qual problema resolve</h4>
+<p>Transforma preferencia humana comparativa em sinal de treino.</p>
+<h4 id="como-funciona_28">Como funciona</h4>
+<p>Pipeline simplificado:</p>
+<ol>
+<li>treina-se uma policy inicial com pre-treino + SFT</li>
+<li>o modelo gera varias respostas candidatas</li>
+<li>humanos ranqueiam ou escolhem melhores respostas</li>
+<li>treina-se um <code>reward model</code></li>
+<li>ajusta-se a policy para maximizar recompensa</li>
+</ol>
+<h3 id="conceito-reward-model">Conceito: reward model</h3>
+<h4 id="por-que-existe_29">Por que existe</h4>
+<p>Nao queremos depender de humanos avaliando cada passo de cada nova resposta em tempo real.</p>
+<h4 id="qual-problema-resolve_29">Qual problema resolve</h4>
+<p>O reward model aprende a imitar o criterio de preferencia humana e fornecer um score automatico.</p>
+<h4 id="como-funciona_29">Como funciona</h4>
+<p>Recebe tipicamente um par:</p>
+<ul>
+<li>entrada</li>
+<li>resposta</li>
+</ul>
+<p>e devolve um score escalar.
+Frequentemente e treinado com ranking pairwise.</p>
+<h4 id="ondequando-e-utilizado_27">Onde/quando e utilizado</h4>
+<ul>
+<li>pipelines RLHF classicos</li>
+</ul>
+<h3 id="conceito-ppo-e-por-que-rlhf-e-caro">Conceito: PPO e por que RLHF e caro</h3>
+<h4 id="por-que-existe_30">Por que existe</h4>
+<p>Uma vez que temos uma policy e um reward model, precisamos atualizar a policy sem destruir comportamento anterior.</p>
+<h4 id="qual-problema-resolve_30">Qual problema resolve</h4>
+<p>Algoritmos como <code>PPO</code> tentam melhorar a policy de forma controlada e mais estavel.</p>
+<h4 id="como-funciona_30">Como funciona</h4>
+<p>Sem entrar pesado em RL:</p>
+<ul>
+<li>a policy atual gera respostas</li>
+<li>o reward model avalia</li>
+<li>o treinamento empurra a policy para respostas de maior recompensa</li>
+<li>penalidades evitam que a policy se afaste demais da referencia</li>
+</ul>
+<h4 id="ondequando-e-utilizado_28">Onde/quando e utilizado</h4>
+<ul>
+<li>RLHF tradicional</li>
+</ul>
+<h3 id="conceito-dpo">Conceito: DPO</h3>
+<h4 id="por-que-existe_31">Por que existe</h4>
+<p>RLHF classico e poderoso, mas complexo, caro e dificil de operar.</p>
+<h4 id="qual-problema-resolve_31">Qual problema resolve</h4>
+<p>DPO simplifica alinhamento por preferencia, evitando treinar explicitamente um reward model separado e evitando boa parte da complexidade de RL.</p>
+<h4 id="como-funciona_31">Como funciona</h4>
+<p>Em termos práticos:</p>
+<ul>
+<li>usa pares preferidos vs rejeitados</li>
+<li>otimiza diretamente a policy para favorecer respostas preferidas</li>
+</ul>
+<h4 id="ondequando-e-utilizado_29">Onde/quando e utilizado</h4>
+<ul>
+<li>pipelines modernos de preferencia</li>
+<li>equipes pequenas e médias</li>
+<li>casos em que simplicidade operacional importa</li>
+</ul>
+<h3 id="checkpoint_9">Checkpoint</h3>
+<p>Alinhamento nao e "dar moral ao modelo". E <code>otimizar comportamento observavel segundo um criterio de preferencia</code>.</p>
+<h2 id="modulo-12-prompting-e-in-context-learning-por-que-o-modelo-parece-aprender-sem-treinar">Modulo 12. Prompting e in-context learning: por que o modelo parece aprender sem treinar</h2>
+<h3 id="conceito-prompting">Conceito: prompting</h3>
+<h4 id="por-que-existe_32">Por que existe</h4>
+<p>Uma vez treinado, o modelo pode ser adaptado por contexto sem reabrir o processo de treino.</p>
+<h4 id="qual-problema-resolve_32">Qual problema resolve</h4>
+<p>Reduz custo de adaptacao para novas tarefas.</p>
+<h4 id="como-funciona_32">Como funciona</h4>
+<p>O prompt funciona como contexto condicional que altera a distribuicao do proximo token.</p>
+<h4 id="ondequando-e-utilizado_30">Onde/quando e utilizado</h4>
+<ul>
+<li>praticamente toda interação com LLM</li>
+</ul>
+<h3 id="conceito-in-context-learning">Conceito: in-context learning</h3>
+<h4 id="por-que-existe_33">Por que existe</h4>
+<p>As vezes o modelo nao responde bem apenas com instrução abstrata.</p>
+<h4 id="qual-problema-resolve_33">Qual problema resolve</h4>
+<p>Permite ensinar o formato ou padrao da tarefa dentro do proprio prompt.</p>
+<h4 id="como-funciona_33">Como funciona</h4>
+<p>Mostramos exemplos no contexto:</p>
+<ul>
+<li>zero-shot</li>
+<li>one-shot</li>
+<li>few-shot</li>
+</ul>
+<p>O modelo nao esta atualizando pesos nesse processo.
+Ele esta condicionando a geracao com base no contexto presente.</p>
+<h4 id="ondequando-e-utilizado_31">Onde/quando e utilizado</h4>
+<ul>
+<li>tarefas novas</li>
+<li>formatos de saida</li>
+<li>classificacao prompt-based</li>
+<li>traducao simples</li>
+<li>raciocinio guiado</li>
+</ul>
+<h3 id="conceito-chain-of-thought">Conceito: chain-of-thought</h3>
+<h4 id="por-que-existe_34">Por que existe</h4>
+<p>Problemas com varios passos muitas vezes falham quando o modelo tenta pular direto para a resposta final.</p>
+<h4 id="qual-problema-resolve_34">Qual problema resolve</h4>
+<p>Incentiva decomposicao de raciocinio em passos intermediarios.</p>
+<h4 id="como-funciona_34">Como funciona</h4>
+<p>O prompt demonstra ou solicita raciocinio por etapas, aumentando a chance de o modelo produzir trajetorias mais coerentes em tarefas composicionais.</p>
+<h4 id="ondequando-e-utilizado_32">Onde/quando e utilizado</h4>
+<ul>
+<li>matematica textual</li>
+<li>raciocinio estruturado</li>
+<li>planejamento</li>
+</ul>
+<h3 id="checkpoint_10">Checkpoint</h3>
+<p>Prompting nao adiciona conhecimento aos pesos, mas muda dramaticamente como o conhecimento latente e acessado.</p>
+<h2 id="modulo-13-rag-quando-o-problema-nao-e-comportamento-e-sim-falta-de-contexto-externo">Modulo 13. RAG: quando o problema nao e comportamento, e sim falta de contexto externo</h2>
+<h3 id="conceito-rag">Conceito: RAG</h3>
+<h4 id="por-que-existe_35">Por que existe</h4>
+<p>Mesmo um bom LLM alinhado continua limitado por:</p>
+<ul>
+<li>conhecimento desatualizado</li>
+<li>risco de alucinacao factual</li>
+<li>incapacidade de citar base privada por conta propria</li>
+</ul>
+<h4 id="qual-problema-resolve_35">Qual problema resolve</h4>
+<p>RAG injeta contexto recuperado externamente para melhorar factualidade e grounding.</p>
+<h4 id="como-funciona_35">Como funciona</h4>
+<p>Pipeline conceitual:</p>
+<ol>
+<li>consulta do usuario</li>
+<li>recuperacao de trechos relevantes</li>
+<li>augmentacao do prompt</li>
+<li>geracao com base no contexto recuperado</li>
+</ol>
+<h4 id="ondequando-e-utilizado_33">Onde/quando e utilizado</h4>
+<ul>
+<li>bases privadas</li>
+<li>documentos corporativos</li>
+<li>manuais</li>
+<li>politicas internas</li>
+<li>FAQs dinâmicos</li>
+</ul>
+<h3 id="relacao-com-fine-tuning">Relação com fine-tuning</h3>
+<ul>
+<li><code>SFT</code> e melhor para comportamento e formato</li>
+<li><code>RAG</code> e melhor para conhecimento externo, mutável e auditável</li>
+</ul>
+<p>Na pratica, muitos sistemas bons usam os dois.</p>
+<h2 id="modulo-14-o-que-um-llm-e-o-que-ele-nao-e-e-por-que-isso-importa">Modulo 14. O que um LLM e, o que ele nao e, e por que isso importa</h2>
+<h3 id="o-que-ele-e">O que ele e</h3>
+<ul>
+<li>um aproximador de distribuicoes sobre sequencias</li>
+<li>um sistema de representacao vetorial contextual</li>
+<li>uma arquitetura otimizada para escalar treino e inferencia</li>
+<li>uma memoria distribuida em pesos</li>
+<li>um motor de geracao condicional muito flexivel</li>
+</ul>
+<h3 id="o-que-ele-nao-e">O que ele nao e</h3>
+<ul>
+<li>um banco de dados relacional de fatos</li>
+<li>um verificador nativo de verdade</li>
+<li>um sistema formal de prova</li>
+<li>um agente confiavel sem arquitetura adicional</li>
+</ul>
+<h3 id="consequencia-pratica">Consequencia pratica</h3>
+<p>Quando um LLM erra, o erro pode vir de camadas muito diferentes:</p>
+<ul>
+<li>tokenizer ruim para o caso</li>
+<li>contexto insuficiente</li>
+<li>decodificacao inadequada</li>
+<li>falta de grounding</li>
+<li>problema de alinhamento</li>
+<li>limitação do modelo base</li>
+</ul>
+<p>Ou seja: "o modelo errou" quase sempre e diagnostico ruim demais.</p>
+<h2 id="sintese-executiva-em-90-segundos">Sintese executiva em 90 segundos</h2>
+<ol>
+<li>texto bruto vira tokens</li>
+<li>tokens viram vetores via embeddings</li>
+<li>posicao e injetada para preservar ordem</li>
+<li>blocos Transformer aplicam atencao causal e FFN</li>
+<li>o modelo gera logits sobre o vocabulario</li>
+<li>um algoritmo de decodificacao escolhe o proximo token</li>
+<li>esse token volta ao contexto e o ciclo se repete</li>
+<li>tudo isso foi aprendido por pre-treino em larga escala</li>
+<li>depois o comportamento foi refinado via SFT e, possivelmente, RLHF ou DPO</li>
+<li>em sistemas reais, RAG, cache, FlashAttention, quantizacao e serving importam tanto quanto o modelo em si</li>
+</ol>
+<h2 id="perguntas-de-fixacao">Perguntas de fixacao</h2>
+<ol>
+<li>Por que tokenizer de subpalavra venceu tokenizer por palavra em LLMs?</li>
+<li>Por que embeddings sao necessarios se o modelo ja tem IDs?</li>
+<li>O que exatamente a atencao faz que um n-gram nao faz bem?</li>
+<li>Por que o treino autoregressivo pode ser paralelo, mas a inferencia nao?</li>
+<li>Qual a diferença funcional entre atencao e feedforward?</li>
+<li>Por que KV cache melhora latencia?</li>
+<li>Quando usar SFT e quando usar RAG?</li>
+<li>Por que RLHF existe se ja existe SFT?</li>
+<li>O que DPO simplifica em relacao ao RLHF classico?</li>
+<li>Por que um LLM pode soar confiante e ainda assim estar errado?</li>
+</ol>
+<h2 id="fechamento">Fechamento</h2>
+<p>O melhor modelo mental para nao se perder e este:</p>
+<blockquote>
+<p>LLM nao e um oraculo nem uma base de fatos ambulante. E uma maquina de representacao e predicao sequencial que usa tokenizacao, embeddings, atencao e treino em escala para produzir texto condicionalmente plausivel, util e muitas vezes impressionante, mas ainda sujeito a limites claros de contexto, objetivo de treino e arquitetura.</p>
+</blockquote>
+<p>Se esse modelo mental estiver estavel, voce consegue avaliar quase qualquer nova tecnica de LLM sem cair em hype.</p>
+
+</body>
+</html>
