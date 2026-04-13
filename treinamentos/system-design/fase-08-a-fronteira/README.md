@@ -71,12 +71,37 @@ Papeis:
 
 Flows principais:
 - **Authorization Code**: para apps server-side. Mais seguro. Troca code por token no backend.
-- **Authorization Code + PKCE**: para SPAs e mobile. Code challenge previne interceptacao.
+- **Authorization Code + PKCE**: para SPAs e mobile. Code challenge previne interceptacao (veja abaixo).
 - **Client Credentials**: service-to-service. Sem usuario envolvido.
 
 ### OIDC (OpenID Connect)
 
 Camada de identidade sobre OAuth 2.0. Adiciona o **ID Token** (JWT) com claims sobre o usuario (sub, email, name). Diferenca pratica: OAuth te da acesso a recursos; OIDC te diz quem e o usuario.
+
+#### PKCE: por que SPAs precisam de protecao extra
+
+**Por que existe**: no Authorization Code flow, o servidor de autorizacao emite um `code` temporario que e trocado por um token. Em aplicacoes server-side, essa troca acontece no backend -- segura. Em SPAs e apps mobile, nao existe "backend seguro" para guardar um client secret. Um atacante poderia interceptar o `code` e troca-lo por um token.
+
+**Como funciona**: PKCE (Proof Key for Code Exchange) adiciona um desafio criptografico:
+```
+1. SPA gera um valor aleatorio: code_verifier = "abc123..."
+2. SPA calcula: code_challenge = SHA256(code_verifier) em Base64URL
+3. SPA redireciona para o Authorization Server com code_challenge
+4. Authorization Server armazena code_challenge
+5. Servidor retorna authorization code
+6. SPA troca code por token, enviando o code_verifier original
+7. Authorization Server verifica: SHA256(code_verifier) == code_challenge stored
+8. Se validar, emite token
+
+Atacante intercepta o code no passo 5:
+  Atacante nao tem o code_verifier (nunca foi transmitido)
+  Nao pode calcular SHA256 sem o verifier
+  Troca por token falha
+```
+
+**Onde usar**: qualquer SPA (React, Vue, Angular) ou app mobile que usa OAuth 2.0 deve usar PKCE. E obrigatorio no OAuth 2.1 (rascunho atual do proximo padrao).
+
+**Para SRE**: em flows com PKCE, o `code` tem validade muito curta (30-60 segundos tipico). Se voce ver erros `invalid_grant` ou `code expired` em logs, pode ser latencia de rede alta entre o redirect e a troca. Aumente o `code_lifetime` no Authorization Server se necessario.
 
 **Para SRE**: em ambientes com muitos microservicos, Client Credentials e o flow mais comum para comunicacao service-to-service. Monitore expiracoes de client secrets e rotacione antes do vencimento. Token expirado entre servicos causa cascading failures silenciosas.
 
@@ -94,13 +119,64 @@ Toda comunicacao em producao deve ser criptografada em transito. HTTPS = HTTP so
 4. **Key exchange**: cliente e servidor negociam uma chave simetrica de sessao (via ECDHE)
 5. **Comunicacao criptografada**: todo trafego subsequente usa criptografia simetrica (AES-GCM)
 
+#### ECDHE: por que a troca de chaves funciona assim
+
+**Por que existe**: a criptografia simetrica (AES) e rapida mas exige que ambos os lados tenham a mesma chave. Como trocar essa chave com segurança se o canal ainda nao e seguro? E se um atacante estiver observando todo o trafego?
+
+**Como funciona**: ECDHE (Elliptic Curve Diffie-Hellman Ephemeral) permite que duas partes gerem uma chave compartilhada **sem transmiti-la** -- mesmo que um atacante observe todos os pacotes, nao consegue derivar a chave.
+
+```
+Analogia (sem matematica):
+  Alice e Bob querem uma cor secreta compartilhada.
+  Todos podem ver o canal.
+
+  1. Combinam uma cor publica: amarelo
+  2. Alice escolhe uma cor secreta (vermelho) e mistura: laranja
+  3. Bob escolhe uma cor secreta (azul) e mistura: verde
+  4. Alice envia "laranja" para Bob (publico, atacante ve)
+  5. Bob envia "verde" para Alice (publico, atacante ve)
+  6. Alice pega "verde" e mistura com seu segredo vermelho: marrom
+  7. Bob pega "laranja" e mistura com seu segredo azul: marrom
+  8. Ambos tem marrom (chave compartilhada). Atacante so tem laranja e verde.
+```
+
+**O "E" de Ephemeral**: a chave gerada e **efemera** -- descartada apos a sessao. Isso garante **Perfect Forward Secrecy (PFS)**: se a chave privada do servidor vazar no futuro, sessoes passadas nao podem ser decifradas (cada sessao teve uma chave efemera diferente).
+
+**Para SRE**: verifique que seu TLS usa ECDHE (nao RSA key exchange). `openssl s_client -connect seu-servico:443 | grep Cipher` deve mostrar `ECDHE-RSA-*` ou `ECDHE-ECDSA-*`. Cipher suites sem ECDHE nao tem Forward Secrecy -- um vazamento de chave no futuro expoe todo trafego historico que foi capturado.
+
 ### Chain of Trust
 
 O certificado do servidor e assinado por uma CA intermediaria, que e assinada por uma CA raiz. O cliente confia na CA raiz (pre-instalada no OS/browser). Se qualquer elo da cadeia for invalido, a conexao e rejeitada.
 
-### TLS Termination
+### TLS Termination e mTLS
 
 Em producao, TLS normalmente termina no load balancer ou API Gateway, nao na aplicacao. Trafego interno pode ser HTTP plain (dentro da VPC) ou mTLS (zero-trust).
+
+#### mTLS (Mutual TLS): autenticacao bilateral
+
+**Por que existe**: TLS normal autentica apenas o **servidor** para o cliente (o cliente verifica o certificado do servidor). Dentro de uma VPC, qualquer servico pode chamar qualquer outro -- sem autenticacao do chamador. Em arquiteturas zero-trust, isso nao e aceitavel. mTLS exige que **ambos** os lados apresentem certificados validos.
+
+**Como funciona**:
+```
+TLS normal:
+  Cliente -> "Quem e voce?" -> Servidor apresenta certificado
+  Cliente valida: "OK, voce e o servidor-A"
+  Servidor: "Nao sei quem e voce, mas nao importa, pode entrar"
+
+mTLS:
+  Cliente -> Servidor apresenta certificado -> Cliente valida: "OK, e o servidor-A"
+  Servidor -> "Quem e voce?" -> Cliente apresenta certificado
+  Servidor valida: "Certificado assinado pela CA interna, e o servico-checkout"
+  Comunicacao estabelecida -- ambos autenticados
+
+CA interna:
+  Cada servico tem um certificado assinado por uma CA interna (ex: Vault PKI)
+  A CA valida identidade sem precisar de checagem centralizada em cada request
+```
+
+**Onde usar**: service mesh (Istio, Linkerd) provisiona mTLS automaticamente entre todos os pods. Sem service mesh, pode ser implementado com sidecar (Envoy) ou diretamente na aplicacao.
+
+**Para SRE**: o desafio operacional do mTLS e rotacao de certificados. Certificados de servico tipicamente tem validade curta (24h a 7 dias) para limitar o impacto de um vazamento. Ferramentas como Vault PKI ou cert-manager automatizam a rotacao. Monitore expiracoes de certificados de servico com alerta em 24h antes do vencimento.
 
 **Para SRE**: monitore expiracao de certificados. Certificado expirado e a causa mais previsivel e mais evitavel de outage. Automatize renovacao com cert-manager, ACM ou Let's Encrypt. Monitore `ssl_certificate_expiry_days` como metrica com alerta em 30, 14 e 7 dias.
 

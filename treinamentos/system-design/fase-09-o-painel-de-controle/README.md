@@ -102,6 +102,45 @@ Trace: checkout-request (total: 1200ms)
 
 **Para SRE**: traces sao essenciais para diagnosticar latencia em arquiteturas distribuidas. Sem traces, voce fica comparando timestamps de logs entre servicos -- lento, impreciso e fragil.
 
+#### Sampling: como coletar traces sem quebrar o banco
+
+**Por que existe**: um sistema com 10.000 req/s geraria 10.000 traces por segundo. Coletar, transferir e armazenar todos os traces seria proibitivamente caro. Sampling decide **quais traces coletar** de forma a manter visibilidade sem custo linear.
+
+**Head-based sampling** (decisao no inicio do trace):
+
+```
+Request chega -> Decide AGORA se vai coletar (ex: 1% de probabilidade)
+  SIM: instrumenta todos os spans, transmite para o backend
+  NAO: descarta, sem overhead de instrumentacao
+
+Vantagem: overhead minimo, sem necessidade de buffer
+Problema: erros ocorrem em 0.01% das requests -- se sample rate e 1%,
+          voce provavelmente NAO vai capturar o trace do erro
+```
+
+**Tail-based sampling** (decisao ao final do trace):
+
+```
+Request chega -> Coleta TODOS os spans em buffer temporario
+Trace completa -> Avalia criterios para manter:
+  - Houve erro em qualquer span? -> Manter (100%)
+  - Latencia > threshold? -> Manter (100%)
+  - Request normal? -> Descartar (exceto X% aleatorio)
+
+Vantagem: garante captura de traces interessantes (erros, latencia alta)
+Problema: requer buffer em memoria para spans incompletos, mais complexo
+```
+
+**Onde cada um e adequado**:
+| Cenario | Head-based | Tail-based |
+|---|---|---|
+| Debugging de latencia e erros | Ruim (pode nao capturar) | Ideal |
+| Volume muito alto (> 100k req/s) | Necessario (overhead menor) | Caro (buffer enorme) |
+| Implementacao simples | Facil (flag no inicio) | Complexa (requer collector) |
+| Erros sao criticos | Nao recomendado | Obrigatorio |
+
+**Para SRE**: OpenTelemetry Collector suporta tail-based sampling com filtros configuráveis. Uma configuracao tipica: manter 100% dos traces com erro, 100% dos traces com latencia > 2s, e 1% dos traces normais. Isso captura problemas sem custo proibitivo.
+
 #### OpenTelemetry
 
 OpenTelemetry (OTel) e o padrao aberto para instrumentacao de traces, metrics e logs. Ele unifica a coleta dos tres pilares com SDKs para todas as linguagens relevantes e exporters para backends diversos (Jaeger, Zipkin, Grafana Tempo, Datadog, etc).
@@ -141,6 +180,65 @@ Modelo pull: o Prometheus faz scrape de endpoints `/metrics` dos servicos em int
 | Service discovery | Kubernetes, Consul, DNS, static config |
 
 **Para SRE**: Prometheus e o padrao de facto para metricas em ambientes Kubernetes. Mas o storage local tem limitacoes de retencao e alta disponibilidade. Para long-term storage, use Thanos ou Cortex como camada de agregacao.
+
+#### PromQL: como consultar metricas no Prometheus
+
+**Por que existe**: time-series data tem uma natureza diferente de SQL -- voce precisa calcular taxas, agregar ao longo do tempo, e comparar janelas temporais. PromQL e a linguagem desenhada especificamente para isso.
+
+**Como funciona**: PromQL opera sobre **series temporais** identificadas por nome de metrica + labels.
+
+```
+Exemplos praticos:
+
+# Taxa de requests por segundo (rate calcula a derivada no tempo)
+rate(http_requests_total[5m])
+
+# Taxa de erros (requests 5xx)
+rate(http_requests_total{status=~"5.."}[5m])
+
+# Error rate percentual
+rate(http_requests_total{status=~"5.."}[5m]) /
+rate(http_requests_total[5m]) * 100
+
+# p99 de latencia
+histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m]))
+
+# Metrica por servico (agregando por label)
+sum by (service) (rate(http_requests_total[5m]))
+
+# Alertar se error rate > 1% nos ultimos 5 min
+rate(http_requests_total{status=~"5.."}[5m]) /
+rate(http_requests_total[5m]) > 0.01
+```
+
+**Conceitos fundamentais**:
+- `rate()`: taxa de crescimento por segundo de um counter (requer janela de tempo `[5m]`)
+- `sum by (label)`: agrega multiplas series em uma, agrupando por label
+- `histogram_quantile()`: calcula percentis a partir de histogramas
+- `[5m]` (range vector): janela de tempo para calcular taxas
+
+**Para SRE**: counters so sobem -- `rate()` calcula o quanto subiram por segundo. Se voce ver `http_requests_total` diretamente, vai ver um numero enorme e crescente. O que importa e `rate(http_requests_total[5m])` -- requests por segundo nos ultimos 5 minutos. Confundir gauge com counter e um erro comum que gera metricas sem sentido.
+
+#### TSDB: por que bancos de dados de time-series existem
+
+**Por que existe**: bancos de dados relacionais sao otimizados para acessos por ID, com atualizacoes e deletes frequentes. Time-series data e radicalmente diferente: timestamp ordenado, append-only, queries focadas em ranges de tempo. Usar PostgreSQL para guardar 1 bilhao de pontos de metrica seria inviavel.
+
+**Como funciona**: o Prometheus TSDB organiza dados em **blocos** de 2 horas, cada bloco sendo um mini-banco imutavel. Dentro de cada bloco, series temporais sao comprimidas com algoritmos especializados (Gorilla compression):
+
+```
+Caracteristicas do TSDB:
+  - Timestamps: delta-delta encoding (economiza bytes em intervalos regulares)
+  - Values: XOR-based encoding (valores similares consecutivos sao muito comprimidos)
+  - Resultado: ~1.3 bytes por ponto de dado (vs 16 bytes em formato raw)
+
+Bloco de 2h:
+  1000 series x 720 pontos (a cada 10s) x 1.3 bytes = ~936 KB
+  vs sem compressao: 1000 x 720 x 16 bytes = ~11.5 MB
+```
+
+**Thanos e Cortex**: o TSDB local do Prometheus tem limitacoes -- sem HA, retencao tipica de 15 dias, sem federation multi-cluster. Thanos e Cortex adicionam uma camada de object storage (S3, GCS) como long-term storage, permitindo retencao de meses ou anos com query unificada.
+
+**Para SRE**: configure retencao do Prometheus com base no custo de disco vs necessidade de historico. `--storage.tsdb.retention.time=15d` e um ponto de partida razoavel. Para compliance ou capacity planning de longo prazo, adicione Thanos com regras de compactacao (block compaction) para reduzir o numero de pontos historicos.
 
 ### InfluxDB e TimescaleDB
 
@@ -391,7 +489,7 @@ Pod
 | SLO copiado de outro time | Nao reflete o servico real | Definir SLI a partir da experiencia do usuario |
 | Monitorar so o happy path | Erros silenciosos nao sao detectados | Monitore error rate, DLQ size, consumer lag, timeout rate |
 | Metricas sem retencao adequada | Nao consegue comparar com semana passada | Defina retencao por tipo: 15s resolution 2 semanas, 1min resolution 90 dias |
-| Traces em 100% sem sampling | Custo proibitivo em alta escala | Head-based ou tail-based sampling, 1-10% para endpoints de alto volume |
+| Traces em 100% sem sampling | Custo proibitivo em alta escala | Head-based ou tail-based sampling (veja abaixo), 1-10% para endpoints de alto volume |
 | Health check que retorna 200 sempre | Orquestrador acha que esta saudavel quando nao esta | Health check verifica dependencias criticas (DB, cache, filas) |
 
 ---

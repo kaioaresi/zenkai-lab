@@ -142,10 +142,45 @@ Invalidacao e o processo de garantir que dados no cache reflitam o estado real d
 |---|---|---|---|
 | **TTL (Time-To-Live)** | Dado expira apos N segundos | Eventual (janela de stale = TTL) | Baixa |
 | **On Modification** | Ao escrever no banco, deleta/atualiza cache | Alta | Media |
-| **Active Push** | Banco notifica cache via evento/CDC | Alta | Alta |
+| **Active Push** | Banco notifica cache via evento/CDC (veja abaixo) | Alta | Alta |
 | **Versioning** | Key inclui versao; nova versao = nova key | Alta | Media |
 
 **Para SRE**: TTL e o mecanismo mais simples e mais usado. O risco e o window of staleness. Para dados criticos (preco, saldo, permissao), TTL curto (segundos) ou invalidacao ativa. Para dados tolerantes (perfil, avatar, config nao-critica), TTL longo (minutos/horas).
+
+#### CDC (Change Data Capture): invalidacao ativa
+
+**Por que existe**: invalidar o cache no momento exato em que o banco muda requer que a aplicacao notifique o cache em cada escrita. Mas isso acopla codigo de aplicacao ao cache -- e se houver multiplos servicos escrevendo no mesmo banco? E se a escrita for feita diretamente no banco (migracao, backoffice)?
+
+CDC resolve isso capturando mudancas **diretamente do banco de dados**, sem modificar a aplicacao.
+
+**Como funciona**: bancos relacionais modernos mantêm um log de todas as mudancas (WAL no PostgreSQL, binlog no MySQL). CDC le esse log e emite eventos para cada mudanca.
+
+```
+Fluxo com CDC:
+  Aplicacao A -> UPDATE accounts SET balance=4000 WHERE id=1
+  Aplicacao B -> UPDATE accounts SET balance=4500 WHERE id=1 (via backoffice)
+  
+  PostgreSQL WAL:
+    [LSN 100]: UPDATE accounts id=1 balance=4000
+    [LSN 101]: UPDATE accounts id=1 balance=4500
+  
+  CDC (Debezium le o WAL):
+    Emite evento: {table: accounts, id: 1, old: {balance: 5000}, new: {balance: 4500}}
+  
+  Consumer do evento:
+    Deleta chave "account:1" do Redis
+    Proximo read vai ao banco (dado fresco)
+```
+
+**Ferramentas**: Debezium (open-source, suporta PostgreSQL, MySQL, MongoDB), AWS DMS, GCP Datastream, Maxwell.
+
+**Onde usar**:
+- Cache invalidation (invalidar exatamente o que mudou, sem polling)
+- Sincronizacao banco -> Elasticsearch/Solr para busca
+- Audit trail imutavel de todas as mudancas
+- Replicacao para data warehouse sem impactar o banco de producao
+
+**Para SRE**: CDC adiciona carga no banco (ler o WAL) e requer configuracao especifica (`wal_level = logical` no PostgreSQL). Monitore o lag do CDC -- se o consumer nao acompanha, o cache fica stale. Debezium expoe metricas via JMX/Prometheus.
 
 ### Delete vs Update no cache
 
@@ -164,6 +199,42 @@ Requests para keys que **nunca existem** no banco. O cache sempre da miss, e tod
 - **Mitigacao**: cache de resultado negativo (key -> null com TTL curto), Bloom filter na frente do cache para rejeitar keys que certamente nao existem
 
 **Para SRE**: se voce ve hit ratio caindo sem mudanca no workload, investigue se ha um padrao de keys inexistentes. Bloom filter com 1% de false positive rate e ~10 bits por elemento -- para 1M keys, ~1.2MB de memoria.
+
+#### Bloom Filter em Detalhe
+
+**Por que existe**: verificar se uma chave existe no banco antes de buscar evitaria o cache miss. Mas consultar o banco para saber se algo existe e tao caro quanto buscar -- derrota o proposito. Precisamos de uma estrutura que responda "esse elemento certamente NAO existe" em O(1) com uso minimo de memoria.
+
+**Como funciona**: um Bloom filter e um **array de bits** (inicialmente todos 0) combinado com **k funcoes de hash**.
+
+```
+Inserindo "user:123":
+  hash1("user:123") = 42  -> bit[42] = 1
+  hash2("user:123") = 157 -> bit[157] = 1
+  hash3("user:123") = 89  -> bit[89] = 1
+
+Consultando "user:999" (nunca inserido):
+  hash1("user:999") = 42  -> bit[42] = 1 (coincidencia!)
+  hash2("user:999") = 200 -> bit[200] = 0 (!)
+  Resultado: "DEFINITIVAMENTE NAO EXISTE"
+
+Consultando "user:123" (inserido):
+  hash1 = 42  -> 1
+  hash2 = 157 -> 1
+  hash3 = 89  -> 1
+  Resultado: "PROVAVELMENTE EXISTE" (pode ser false positive)
+```
+
+**A propriedade critica**: falsos negativos sao **impossíveis** -- se o Bloom filter diz "nao existe", com certeza absoluta o elemento nao foi inserido. Falsos positivos existem com probabilidade configuravel (0.1% a 5% tipico).
+
+**Trade-off**: mais bits por elemento = menor false positive rate, mas mais memoria. Com ~10 bits/elemento e 7 funcoes de hash, a taxa de false positive e ~1%.
+
+**Onde usar**:
+- Cache: Bloom filter na frente rejeita IDs invalidos antes de ir ao banco
+- Cassandra: cada SSTable tem um Bloom filter para evitar disk reads desnecessarios em SSTables que nao contem a chave
+- HBase, RocksDB: mesmo padrao -- Bloom filter por arquivo de dados
+- Chrome: Bloom filter para URLs maliciosas (antes de consultar lista completa)
+
+**Para SRE**: em Cassandra, o Bloom filter por SSTable e a razao pela qual leituras de chaves inexistentes sao baratas -- sem o Bloom filter, cada leitura precisaria verificar todas as SSTables em disco. `nodetool cfstats` mostra bloom filter false positive ratio por tabela.
 
 ### Cache Avalanche
 
@@ -246,6 +317,81 @@ Quatro fatores explicam a performance do Redis:
 3. **I/O multiplexing (epoll/kqueue)**: um unico thread monitora milhares de conexoes simultaneamente via syscalls nao-bloqueantes. Quando um socket tem dados, processa. Quando nao tem, segue para o proximo. Nao cria um thread por conexao.
 
 4. **Protocolo eficiente (RESP)**: protocolo text-based simples, parsing rapido, sem overhead de serializacao complexa.
+
+#### I/O Multiplexing: por que epoll/kqueue existem
+
+**Por que existe**: o modelo tradicional de servidores era "um thread por conexao" -- cada cliente conectado occupava um thread. Com 10.000 clientes, voce tem 10.000 threads -- consumo de memoria enorme e context switching constante. Precisamos de uma forma de um unico thread monitorar milhares de sockets.
+
+**Como funciona**:
+```
+Modelo tradicional (1 thread por conexao):
+  Thread 1 -> Cliente 1 (bloqueado esperando dados)
+  Thread 2 -> Cliente 2 (bloqueado esperando dados)
+  ...
+  Thread 10000 -> Cliente 10000 (bloqueado esperando dados)
+  99% das threads ficam ociosas, consumindo memoria e CPU em context switches
+
+Modelo epoll (Redis, Nginx, Node.js):
+  1 thread registra TODOS os sockets no epoll
+  epoll_wait() bloqueia ate QUALQUER socket ter dados
+  Kernel notifica: "socket 42 tem dados, socket 157 tem dados"
+  Thread processa socket 42, depois socket 157, volta a esperar
+  Zero threads ociosas, zero context switches desnecessarios
+```
+
+**epoll vs kqueue**: `epoll` e a syscall Linux. `kqueue` e a equivalente em macOS/FreeBSD. Ambas fazem a mesma coisa -- notificacao eficiente de eventos em multiplos file descriptors.
+
+**Por que e 10.000x mais eficiente**: sem epoll, para saber se um socket tem dados, o kernel precisa verificar cada socket individualmente (O(n)). Com epoll, o kernel mantém uma lista de sockets "prontos" e notifica em O(1) -- nao importa quantos sockets estao registrados.
+
+**Onde usar**: Redis, Nginx, Node.js, libuv, Netty -- todos usam I/O multiplexing. E a base de qualquer servidor de alta concorrencia em linguagens com event loop.
+
+#### AOF e RDB: como o Redis persiste dados
+
+**Por que existe**: Redis e in-memory -- se o processo reiniciar, todos os dados somem. Para casos onde dados precisam sobreviver a restarts (cache que demora horas para aquecer, filas, sessoes), Redis oferece dois mecanismos de persistencia.
+
+**RDB (Redis Database Backup)**:
+
+**Como funciona**: snapshot pontual de todos os dados em um arquivo binario compacto.
+```
+Configuracao tipica:
+  save 900 1    # snapshot se pelo menos 1 chave mudou em 900s
+  save 300 10   # snapshot se 10 chaves mudaram em 300s
+  save 60 10000 # snapshot se 10000 chaves mudaram em 60s
+
+Processo:
+  Redis faz fork() -> processo filho escreve RDB em background
+  Processo pai continua respondendo comandos
+  RDB e atomico -- snapshot consistente de um ponto no tempo
+```
+
+**Trade-off**: snapshot a cada 5 minutos significa que um crash pode perder 5 minutos de dados (RPO = 5min). Bom para backups, ruim para durabilidade alta.
+
+**AOF (Append-Only File)**:
+
+**Como funciona**: cada comando de escrita e appendado a um arquivo de log. Na recovery, Redis re-executa os comandos do AOF.
+```
+Arquivo AOF:
+  *3\r\n$3\r\nSET\r\n$6\r\nuser:1\r\n$5\r\nAlice\r\n
+  *3\r\n$3\r\nSET\r\n$6\r\nuser:2\r\n$3\r\nBob\r\n
+  ...
+
+Modos de sync:
+  appendfsync always   -> fsync a cada comando (duravel, mas lento)
+  appendfsync everysec -> fsync a cada segundo (RPO = 1s, recomendado)
+  appendfsync no       -> OS decide quando flushar (mais rapido, menos seguro)
+```
+
+**AOF rewrite**: o AOF cresce indefinidamente. Redis periodicamente reescreve o AOF com o estado atual compactado (elimina operacoes redundantes como SET seguido de DEL na mesma chave).
+
+| Caracteristica | RDB | AOF |
+|---|---|---|
+| RPO tipico | Minutos (intervalo entre snapshots) | 1 segundo (everysec) |
+| Tamanho do arquivo | Compacto (binario) | Grande (texto, todos os comandos) |
+| Impacto em performance | Fork overhead periodico | Pequeno overhead constante |
+| Recovery speed | Rapido (carrega binario) | Lento (re-executa comandos) |
+| Uso tipico | Backups, cache que pode ser perdido | Dados criticos, filas |
+
+**Para SRE**: em producao, use AOF + RDB juntos (`aof-use-rdb-preamble yes`). O AOF garante durabilidade, o RDB acelera o startup. Monitore `aof_pending_rewrite` e o tamanho do arquivo AOF -- um AOF que nao e reescrito cresce indefinidamente.
 
 **Para SRE**: single-threaded significa que um comando lento (KEYS *, SORT em set grande, Lua script longo) **bloqueia todos os outros clientes**. Monitore slow log (`SLOWLOG GET`). Em producao, nunca use KEYS -- use SCAN. Configure `rename-command KEYS ""` para prevenir uso acidental.
 

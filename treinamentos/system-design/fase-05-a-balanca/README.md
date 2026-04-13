@@ -115,6 +115,40 @@ Em entrevistas de system design e revisoes de arquitetura, a habilidade mais val
 4. **Declare a recomendacao e o motivo**: "Recomendo X porque o criterio dominante e Z"
 5. **Explicite o que voce esta abrindo mao**: "Estamos aceitando [custo] em troca de [beneficio]"
 
+### PACELC: a extensao pratica do CAP
+
+**Por que existe**: o CAP theorem descreve o que acontece **durante uma partition de rede**. Mas partitions sao eventos raros. O que o sistema faz na operacao **normal** (sem partition)? PACELC responde essa pergunta.
+
+**Como funciona**: PACELC divide o comportamento em dois casos:
+
+```
+P (Partition ocorre):
+  Sistema escolhe entre:
+  A (Availability) -- continua respondendo, pode ter dados stale
+  C (Consistency)  -- para ou rejeita ate partition resolver
+
+E (Else -- operacao normal, sem partition):
+  Sistema escolhe entre:
+  L (Latency)     -- responde rapido, pode relaxar consistencia
+  C (Consistency) -- garante consistencia, aceita latencia maior
+```
+
+**Sistemas reais no modelo PACELC**:
+
+| Sistema | P: A ou C? | E: L ou C? | Descricao |
+|---|---|---|---|
+| DynamoDB (default) | A | L | AP durante partition, eventual consistency no normal |
+| DynamoDB (ConsistentRead) | A | C | AP durante partition, forte no normal (custo 2x) |
+| PostgreSQL sync replication | C | C | CP durante partition, forte no normal (espera replica) |
+| Cassandra (ONE) | A | L | AP e baixa latencia em tudo |
+| Cassandra (QUORUM) | C | C | CP e latencia maior em tudo |
+| etcd/ZooKeeper | C | C | Sempre CP, sempre espera consenso |
+| MongoDB (primario) | C | L | CP durante partition, leitura local no normal |
+
+**Por que PACELC importa mais que CAP para SRE**: na pratica, voce opera o sistema 99.99% do tempo **sem partition** (no "E" do PACELC). A latencia vs consistencia do caso normal e o que define a experiencia do usuario diariamente. CAP e um cenario de emergencia. PACELC e o comportamento do dia a dia.
+
+**Para SRE**: ao escolher consistencia tunavel (DynamoDB, Cassandra), o PACELC te ajuda a decidir: use L (latencia baixa) para operacoes de leitura que toleram stale (feed, catalogo), use C (consistencia forte) para operacoes criticas (checkout, saldo). Misturar os dois dentro do mesmo servico e uma habilidade de staff-level.
+
 ### Exemplo: escolher entre polling e push para dashboard real-time
 
 | Criterio | Polling (pull) | WebSocket (push) |
@@ -358,6 +392,7 @@ O objetivo e **sentir** o trade-off CAP na pratica. Nao e teoria -- e o que acon
 
 Antes de avancar para a Fase 6, voce deve saber responder:
 
+- [ ] Qual a diferenca entre CAP theorem e PACELC? Por que PACELC e mais relevante para o dia a dia operacional?
 - [ ] Cite as 8 falacias da computacao distribuida e explique como 3 delas ja causaram problemas em sistemas que voce operou
 - [ ] Dado um sistema com 10M usuarios e 20 requests/dia, estime QPS medio, pico, storage anual e cache necessario
 - [ ] Qual a diferenca entre pull e push? Quando voce escolhe cada um? Por que Prometheus escolheu pull?

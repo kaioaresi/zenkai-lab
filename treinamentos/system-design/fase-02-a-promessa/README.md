@@ -150,6 +150,114 @@ O sistema garante que, se nenhuma nova escrita ocorrer, todas as replicas eventu
 - **Hinted handoff**: se uma replica esta offline, outra guarda as escritas e entrega quando ela voltar
 - **Last Writer Wins (LWW)**: conflito resolvido por timestamp. Simples, mas perde escritas.
 
+### Mecanismos de Convergencia em Detalhe
+
+Cada mecanismo acima e uma solucao para um problema especifico de sincronizacao. Entender por que cada um existe evita escolha errada de estrategia.
+
+#### Merkle Tree (Anti-Entropy)
+
+**Por que existe**: em sistemas com milhoes de chaves espalhadas por multiplas replicas, comparar cada par de chaves para detectar divergencias seria O(n) -- impossivel em larga escala. Precisamos de uma forma de detectar divergencias em O(log n).
+
+**Como funciona**: uma Merkle tree e uma arvore de hashes onde cada folha contem o hash de um bloco de dados, e cada no interno e o hash dos seus filhos. Para comparar dois nodes:
+```
+Node A (Merkle Tree):         Node B (Merkle Tree):
+        [H(H1+H2)]                    [H(H1+H2')]
+       /           \                 /            \
+    [H1]          [H2]           [H1]            [H2']
+    /   \         /   \          /   \            /   \
+[k1] [k2]  [k3] [k4]        [k1] [k2]  [k3'] [k4]
+
+1. Compara raiz: diferente (H2 != H2')
+2. Vai para subarvore direita: compara H2 vs H2' (diferente)
+3. Compara filhos: H3 vs H3' (diferente), H4 vs H4 (igual)
+4. Sincroniza apenas k3 -- o resto esta em sync
+```
+
+Sem Merkle tree, A precisaria transferir todas as chaves para B comparar. Com Merkle tree, A encontra a divergencia em O(log n) passos e transfere apenas os dados diferentes.
+
+**Onde/quando usar**: Cassandra usa Merkle trees para anti-entropy repair (`nodetool repair`). DynamoDB usa internamente. Git tambem e baseado em Merkle trees -- o que permite `git diff` ser eficiente.
+
+**Para SRE**: `nodetool repair` no Cassandra e o processo que dispara anti-entropy. Se nao rodar periodicamente, replicas divergem silenciosamente. Em clusters grandes, `repair` consome I/O significativo -- agende fora do horario de pico.
+
+---
+
+#### Read Repair
+
+**Por que existe**: repair em background (anti-entropy) e periodico. Mas em sistemas eventualmente consistentes, leituras podem retornar dados stale entre dois ciclos de repair. Read repair resolve divergencias de forma "lazy" -- no momento em que o dado e lido.
+
+**Como funciona**:
+```
+Cliente faz leitura (quorum read):
+  Replica A: {saldo: 5000, versao: 8}
+  Replica B: {saldo: 4000, versao: 9}  <-- versao mais recente
+  Replica C: {saldo: 5000, versao: 8}
+
+Coordinator compara versoes:
+  B tem versao mais recente (9)
+  A e C estao stale (versao 8)
+
+Read repair (assincrono):
+  Coordinator envia versao 9 para A e C
+  Cliente recebe {saldo: 4000} (correto)
+  A e C sao atualizados em background
+```
+
+O repair pode ser **sincrono** (cliente espera) ou **assincrono** (cliente recebe e repair acontece em background). Assincrono e o default na maioria dos sistemas -- menos latencia para o cliente.
+
+**Onde/quando usar**: Cassandra, DynamoDB, Riak. Em Cassandra, configuravel via `read_repair_chance` (0 a 1, probabilidade de disparar read repair em cada leitura).
+
+**Para SRE**: read repair tem custo. Se `read_repair_chance = 1.0`, cada leitura faz write nas replicas stale -- multiplica o I/O de escrita. Em sistemas com escrita intensa, reduza `read_repair_chance` e confie mais no `nodetool repair` periodico.
+
+---
+
+#### Hinted Handoff
+
+**Por que existe**: quando uma replica esta offline, escritas para ela seriam perdidas. Hinted handoff preserva essas escritas temporariamente em outro node para entrega posterior -- sem bloquear o cliente.
+
+**Como funciona**:
+```
+Escrita para chave K (quorum: 2 de 3 replicas):
+  Replica A: DISPONIVEL -> grava K
+  Replica B: DISPONIVEL -> grava K  (quorum atingido, cliente recebe sucesso)
+  Replica C: OFFLINE
+
+  Node B guarda um "hint": {
+    destino: Replica C,
+    dado: K,
+    timestamp: agora
+  }
+
+  Quando Replica C volta online:
+    Node B detecta (via gossip ou health check)
+    Node B entrega o hint para Replica C
+    Replica C processa e fica em sync
+```
+
+**Onde/quando usar**: Cassandra, Riak, DynamoDB. Em Cassandra, hints ficam em disco por `max_hint_window_in_ms` (default: 3 horas). Se Replica C ficar offline por mais tempo, o hint e descartado e `nodetool repair` deve sincronizar.
+
+**Para SRE**: hints em disco crescem quando replicas ficam offline. Monitore `HintsInProgress` e `HintedHandoffPendingTasks`. Um backlog alto indica que replicas estao ficando offline frequentemente ou o throughput de hints esta abaixo do rate de escrita.
+
+---
+
+#### Last Writer Wins (LWW)
+
+**Por que existe**: quando duas escritas concorrentes chegam a uma replica leaderless sem coordenacao, alguma regra de resolucao e necessaria. LWW e a mais simples: vence a escrita com o timestamp mais recente.
+
+**Como funciona**:
+```
+Escrita concorrente (sem coordenacao):
+  Node A (clock: 10:00:01.000): {saldo: 4000}
+  Node B (clock: 10:00:01.002): {saldo: 5000}
+
+  Quando A e B sincronizam:
+  B tem timestamp maior --> {saldo: 5000} vence
+  {saldo: 4000} e descartado silenciosamente
+```
+
+**O problema**: LWW depende de relogios sincronizados. Com clock skew de 100ms entre nodes, o "mais recente" pode na verdade ser o que chegou primeiro. Isso causa **perda silenciosa de escrita** -- sem erro, sem aviso, dado simplesmente desaparece.
+
+**Para SRE**: sistemas que usam LWW (Cassandra com TIMESTAMP, DynamoDB streams) precisam de NTP configurado e monitorado. Drift acima de 10ms entre nodes e sinal de problema. `clockdiff` e `chronyc tracking` sao ferramentas para monitorar skew.
+
 **Failure modes**:
 
 | Falha | O que acontece | Impacto |

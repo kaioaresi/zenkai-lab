@@ -97,7 +97,53 @@ Quando um unico banco nao aguenta o volume de dados ou a carga de queries, voce 
 
 ### O problema do resharding
 
-Quando voce tem 4 shards e precisa de 8, mover dados entre shards e um pesadelo operacional. Consistent hashing ameniza isso -- em vez de `hash(key) % N`, voce mapeia para um anel, e ao adicionar um no, apenas uma fracao dos dados migra. Mesmo assim, e complexo. Sharding e uma decisao que voce evita ate nao ter escolha.
+Quando voce tem 4 shards e precisa de 8, mover dados entre shards e um pesadelo operacional. Consistent hashing ameniza isso. Mesmo assim, e complexo. Sharding e uma decisao que voce evita ate nao ter escolha.
+
+### Consistent Hashing
+
+**Por que existe**: o problema do resharding com hash simples (`hash(key) % N`) e que ao mudar N (adicionar ou remover um shard), **quase todos** os dados precisam migrar. Se voce tem 4 shards e adiciona 1 (total 5), `hash(key) % 4` e diferente de `hash(key) % 5` para a maioria das chaves -- voce move ~80% dos dados.
+
+**Como funciona**: em vez de mapear chaves diretamente para shards, voce mapeia **tanto chaves quanto shards para um anel circular de valores hash** (ex: 0 a 2^32).
+
+```
+Anel (simplificado, valores 0-100):
+
+        0/100
+          |
+    N3(90)|
+          |
+  N2(60)  |  N1(30)
+          |
+        N4(75)
+
+Regra: uma chave pertence ao primeiro no encontrado
+       no sentido horario a partir de hash(key)
+
+hash("user:1") = 20  --> pertence ao N1 (30, proximo no sentido horario)
+hash("user:2") = 50  --> pertence ao N2 (60)
+hash("user:3") = 70  --> pertence ao N4 (75)
+hash("user:4") = 80  --> pertence ao N3 (90)
+
+Adicionando N5 no ponto 40:
+  Apenas chaves entre 30 e 40 migram de N2 para N5
+  Todo o resto permanece no mesmo no
+  Migracao: ~1/N dos dados (1/5 = 20%), nao ~80%
+```
+
+**Virtual nodes**: um refinamento importante -- em vez de cada no fisico ter 1 ponto no anel, tem **N pontos** (virtual nodes). Isso distribui a carga de forma mais uniforme e facilita a adicao de nos com capacidades diferentes.
+
+```
+N1 fisico = virtual nodes: N1a(10), N1b(45), N1c(80)
+N2 fisico = virtual nodes: N2a(25), N2b(55), N2c(90)
+
+Com 150 virtual nodes por no fisico (padrao Cassandra):
+  Distribuicao e muito mais uniforme
+  Adicionar N3 move apenas 1/3 dos vnodes, nao um bloco contiguous
+```
+
+**Onde usar**: Cassandra usa consistent hashing com virtual nodes. DynamoDB usa internamente. Amazon ElastiCache Cluster usa. CDNs para distribuir conteudo entre edge nodes.
+
+**Para SRE**: quando um no e adicionado ao Cassandra, o rebalanceamento de dados pode saturar disco e rede. Monitore `load` e `stream` progress durante adicionamento de nos. Cassandra permite limitar o throughput de streaming com `stream_throughput_outbound_megabits_per_sec`.
 
 ---
 
@@ -165,6 +211,56 @@ Escolha de hardware nao e sobre pegar o maior -- e sobre alinhar o perfil do rec
 | Network-bound (proxy, LB, streaming) | Bandwidth | instancias com enhanced networking |
 
 Para Kafka especificamente: disco e a prioridade numero um. Kafka e um log distribuido -- sequential write e read dominam. SSD nao e necessario se o throughput sequencial do HDD atende. CPU e pouco relevante (compressao/descompressao e o maior custo). Memoria importa para page cache do OS -- quanto mais RAM, mais dados ficam em cache e menos disk I/O.
+
+#### Page Cache: por que RAM importa para o Kafka
+
+**Por que existe**: toda vez que um programa le um arquivo, o OS le mais do que o necessario e armazena o excesso em uma area de RAM chamada **page cache**. Se o mesmo dado for lido novamente, o OS serve da RAM em vez de ir ao disco.
+
+**Como funciona**:
+```
+Consumer le mensagem do offset 1000:
+  1. Kafka faz read() do arquivo de segmento
+  2. OS verifica: esses blocos estao no page cache?
+     SIM -> serve da RAM (~100ns)
+     NAO -> le do disco (~10ms), armazena no page cache, serve
+  3. Proximo consumer que ler offset 1000:
+     -> page cache hit, sem disk I/O
+
+Kafka com 64GB RAM:
+  O SO pode manter ~60GB de dados de topico em page cache
+  Consumers que leem dados recentes (lag pequeno) nunca tocam o disco
+  Apenas consumers com lag grande (horas atras) vao ao disco
+```
+
+**Por que Kafka usa page cache em vez de cache proprio**: Kafka delega o cache ao OS intencionalmente. Isso significa que um restart do processo Kafka **nao esvazia o cache** -- o page cache persiste enquanto o OS estiver rodando. Aplicacoes com cache proprio perdem o cache no restart.
+
+**Para SRE**: em brokers Kafka, monitore `page_cache_hit_ratio` e `kafkaServer_BrokerTopicMetrics_BytesOutPerSec` vs `kafkaServer_BrokerTopicMetrics_BytesInPerSec`. Se consumers estao lendo data antiga, o disco vai ao limite. A solucao e aumentar RAM (mais page cache) ou separar consumers de replay em brokers dedicados.
+
+#### WAL (Write-Ahead Log)
+
+**Por que existe**: como um banco de dados garante que uma escrita confirmada nao seja perdida se o servidor cair no meio de uma operacao? Modificar dados diretamente em disco e lento (requer random I/O) e perigoso (crash no meio deixa dado corrompido).
+
+**Como funciona**: antes de modificar qualquer dado na tabela, o banco escreve a **intencao da modificacao** em um arquivo sequencial (WAL). So apos o WAL ser persistido (fsync), o banco confirma a transacao. A modificacao real na tabela pode acontecer depois, em background.
+
+```
+Transaction COMMIT:
+  1. Escreve no WAL (sequential write, muito rapido):
+     [LSN 12345] UPDATE accounts SET balance=4000 WHERE id=1
+  2. fsync() -- garante que WAL esta no disco
+  3. Retorna sucesso para o cliente
+  4. Em background: aplica mudanca nas paginas da tabela (data files)
+
+Crash antes do passo 4:
+  Na recovery, banco le o WAL
+  Reenaplica [LSN 12345] nas paginas da tabela
+  Banco fica consistente
+```
+
+**Por que sequential write e rapido**: WAL sempre escreve no final do arquivo (append). Disco (HDD ou SSD) e muito mais rapido para escrita sequencial do que para escrita aleatoria. Isso torna o WAL de baixa latencia.
+
+**Onde usar**: PostgreSQL (pg_wal), MySQL/InnoDB (redo log), Kafka (o proprio log e um WAL), RocksDB (WAL), SQLite (journal).
+
+**Para SRE**: o WAL e o mecanismo de recovery. Em PostgreSQL, `archive_mode` copia WAL segments para backup. `pg_basebackup` + WAL archives = point-in-time recovery (PITR). Se o diretorio WAL encher o disco, o banco trava -- monitore `pg_wal` com alerta em 70% do disco.
 
 ---
 

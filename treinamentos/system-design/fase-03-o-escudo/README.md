@@ -103,7 +103,34 @@ Failover automatico e o ideal, mas tem riscos:
 - **Flapping**: failover vai e volta rapidamente porque a deteccao e instavel. Cada troca causa disrupcao.
 - **False positive**: health check detecta falha que nao existe (network blip), promove o secundario desnecessariamente.
 
-**Para SRE**: failover automatico precisa de health checks confiaveis, quorum para decisao de promocao, e fencing do no antigo (STONITH -- Shoot The Other Node In The Head) para evitar split brain.
+**Para SRE**: failover automatico precisa de health checks confiaveis, quorum para decisao de promocao, e fencing do no antigo (STONITH) para evitar split brain.
+
+#### STONITH (Shoot The Other Node In The Head)
+
+**Por que existe**: quando o health check detecta que o primario pode ter falhado e um secundario e promovido, existe uma janela perigosa: e se o primario **nao** falhou de verdade? Ele pode estar apenas lento (GC pause, rede instavel), e agora temos dois nodes acreditando ser o primario -- split brain. Os dois aceitam escritas, dados divergem. Isso e pior que downtime.
+
+**Como funciona**: fencing e o mecanismo de garantir que o no suspeito **realmente para** antes de o secundario assumir. STONITH e a forma mais agressiva -- literalmente desligar o no fisico ou virtual:
+
+```
+Health check detecta: Node A nao responde por 30s
+Quorum de 3 sentinels vota: promover Node B
+
+Antes de promover B:
+  Sistema envia comando STONITH para Node A:
+  - IPMI/BMC: desliga o servidor fisicamente
+  - AWS: `ec2:StopInstances` via API
+  - VMware: desliga a VM
+  - SAN: revoga acesso ao storage de A
+
+Apenas APOS confirmacao de que A foi isolado:
+  Node B e promovido a primario
+```
+
+**Por que e necesario**: sem fencing, voce pode ter dois primarios gravando dados diferentes. Com fencing, mesmo que A ainda esteja "vivo" mas lento, ele foi isolado do storage/rede antes de B assumir.
+
+**Onde usar**: Redis Sentinel, Patroni (PostgreSQL), Pacemaker/Corosync (Linux HA). Em Kubernetes, o controller manager usa lease locks como forma de fencing logico.
+
+**Para SRE**: sistemas sem fencing nao devem ter failover automatico -- so manual. Se voce opera um banco com failover automatico sem fencing configurado, voce tem split brain latente esperando acontecer. Teste o STONITH periodicamente -- um fence que nao funciona quando precisa e tao ruim quanto nao ter.
 
 ---
 
@@ -118,6 +145,85 @@ Em sistemas distribuidos, muitas vezes um unico no precisa ser o **lider** -- qu
 3. O lider envia heartbeats periodicos para provar que esta vivo
 4. Se os followers nao recebem heartbeat em N segundos, iniciam nova eleicao
 5. Novo lider e eleito; sistema continua
+
+### Protocolos de Consenso: Raft, Paxos e ZooKeeper
+
+Esses tres nomes aparecem constantemente em sistemas distribuidos. Cada um resolve o mesmo problema fundamental de formas diferentes.
+
+#### Por que protocolos de consenso existem
+
+O problema: como fazer N nodes concordarem sobre **um unico valor** (quem e o lider, qual e o proximo offset, qual e a configuracao atual) quando nodes podem falhar e a rede pode particionar?
+
+Sem um protocolo formal, dois nodes podem acreditar simultaneamente que sao lideres -- o famoso **split brain**. Isso resulta em dados corrompidos ou divergentes.
+
+#### Raft
+
+**Por que existe**: Paxos (o algoritmo original de consenso) e notoriamente dificil de entender e implementar corretamente. Raft foi desenhado em 2014 especificamente para ser **compreensivel** -- mesmas garantias, design mais explicito.
+
+**Como funciona**:
+```
+3 nos: A, B, C. A e o lider atual.
+
+Operacao normal:
+  Cliente escreve para A
+  A propoe a B e C ("vamos gravar X no offset 42?")
+  B e C respondem OK (maioria = 2 de 3 = quorum)
+  A confirma a escrita para o cliente
+  A notifica B e C para commitar
+
+A falha:
+  B e C param de receber heartbeat de A (timeout: 150-300ms)
+  B incrementa seu term (era term 1, agora term 2)
+  B se candidata e pede votos para B e C
+  C vota em B (nao votou ainda no term 2)
+  B vira lider do term 2
+  B retoma operacao
+```
+
+**Garantia**: em qualquer momento, so um lider por term. Qualquer no com term antigo que receber mensagem do lider atual descarta suas proprias propostas.
+
+**Onde usar**: etcd usa Raft. CockroachDB usa Raft. Kafka usa Raft (via KRaft desde 3.x). Consul usa Raft.
+
+#### ZooKeeper e Zab
+
+**Por que existe**: ZooKeeper foi criado para resolver um problema especifico em sistemas distribuidos do Yahoo em 2007: como manter configuracao e coordenacao de forma confiavel para clusters grandes (Hadoop, HBase)?
+
+**Como funciona**: ZooKeeper usa o protocolo **Zab** (ZooKeeper Atomic Broadcast) -- similar ao Raft mas desenvolvido independentemente. Mantem um registro hierarquico de nodes (znodes) que podem ser criados, lidos e deletados atomicamente.
+
+```
+Znode criado atomicamente:
+  /kafka/controller  -> {broker_id: 3, epoch: 7}
+
+Kafka controller election:
+  Todos os brokers tentam criar /kafka/controller
+  Apenas um ganha (operacao atomica no ZooKeeper)
+  Os outros ficam assistindo (watcher)
+  Se /kafka/controller desaparece, nova eleicao
+```
+
+**Para SRE**: ZooKeeper precisa de maioria para funcionar (cluster de 3 tolera 1 falha, cluster de 5 tolera 2). Se mais da metade dos nos ZooKeeper caem, o cluster Kafka fica sem controller e para de aceitar novos producers. Monitore `zookeeper_avg_latency` e o numero de connections.
+
+#### KRaft: Kafka sem ZooKeeper
+
+**Por que existe**: ZooKeeper era uma dependencia externa que o Kafka precisava operar separadamente. Isso complicava o deployment, criava outro sistema para monitorar e limitar a escalabilidade (ZooKeeper tem limite pratico de ~100k znodes). A proposta **KIP-500** (2019) iniciou a migracao para Raft nativo no Kafka.
+
+**Como funciona**: em vez de delegar eleicao ao ZooKeeper, os proprios brokers Kafka implementam o protocolo Raft internamente. O metadata (topicos, particoes, replicas, configuracoes) e armazenado em um topico interno `__cluster_metadata` replicado entre os nos do quorum de controllers.
+
+```
+Kafka com ZooKeeper (legado):
+  [Broker 1] [Broker 2] [Broker 3]
+       |           |           |
+       +-----[ZooKeeper]-------+
+       Controller eleito via ZK
+
+Kafka com KRaft (moderno):
+  [Broker 1 - controller] [Broker 2] [Broker 3]
+  Raft interno entre brokers -- sem ZooKeeper
+```
+
+**Vantagens do KRaft**: deployment simplificado, suporte a clusters com 1M+ particoes (vs ~200k com ZooKeeper), metadata mais rapido (log em vez de ZK znodes).
+
+**Para SRE**: Kafka 3.3+ suporta KRaft em producao. Kafka 4.0 removeu suporte a ZooKeeper. Se voce opera Kafka 2.x/3.x com ZooKeeper, planeje a migracao. A ferramenta `kafka-storage.sh` gerencia a inicializacao do cluster KRaft.
 
 ### Exemplos reais
 

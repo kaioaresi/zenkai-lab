@@ -206,10 +206,11 @@ Na pratica, partitions acontecem. Entao a escolha real e entre **CP** (consisten
 
 **Para SRE**: a maioria dos sistemas nao e puramente CP ou AP. Eles sao AP por default e CP em pontos criticos. Saber identificar onde exigir CP e onde aceitar AP e o que separa um design maduro de um design ingenuo.
 
-| Uma analogia que facilitar o etendimento é usando termos da musculação: grande, seco e natural, vc só pode ser 2 dos 3:
-- Grande e seco != natual
-- Grande e natural != seco
-- Seco e natural != grande
+> **Analogia**: pense em musculacao -- grande, seco e natural, voce so pode ser 2 dos 3. Grande e seco exige anabolizante (nao natural). Grande e natural significa que vai ter gordura (nao seco). Seco e natural e possivel, mas sem tamanho. CAP e igual: escolha dois.
+>
+> - C + A = sem Partition Tolerance (rede sempre confiavel -- impossivel em producao)
+> - C + P = sem Availability (dados corretos mas sistema pode ficar indisponivel)
+> - A + P = sem Consistency (sistema disponivel mas dados podem estar stale)
 
 ---
 

@@ -80,6 +80,109 @@ Substitui TCP por QUIC (baseado em UDP). Cada stream e independente -- perda de 
 
 ---
 
+## QUIC 0-RTT em Detalhe
+
+### Por que existe
+
+Em HTTP/2 sobre TCP+TLS 1.3, uma nova conexao requer:
+- 1 RTT para TCP handshake (SYN/SYN-ACK/ACK)
+- 1 RTT para TLS handshake (ClientHello/ServerHello/Finished)
+
+Total: 2 RTTs antes do primeiro byte de dados. Para um usuario em Sao Paulo acessando uma origem em Virginia (~150ms RTT), isso significa 300ms **antes** de qualquer dado trafegar. O QUIC 0-RTT foi criado para eliminar esse custo em reconexoes.
+
+### Como funciona
+
+Na **primeira conexao** QUIC, o handshake leva 1 RTT (TCP+TLS integrados no mesmo protocolo):
+
+```
+Cliente                             Servidor
+   |---[Initial: ClientHello]--------->|  (inclui parametros TLS)
+   |<--[Initial: ServerHello]---------|  (retorna certificado + session ticket)
+   |---[Handshake: Finished + Data]-->|  (1 RTT total, dados ja viajam)
+```
+
+O servidor envia um **session ticket** (token criptografado com estado da sessao). O cliente armazena esse ticket.
+
+Na **reconexao (0-RTT)**, o cliente usa o session ticket para enviar dados imediatamente no primeiro pacote, sem esperar resposta do servidor:
+
+```
+Cliente                             Servidor
+   |---[0-RTT Data + session ticket]-->|  (dados no primeiro pacote!)
+   |<--[Resposta]---------------------|
+```
+
+O servidor decripta o session ticket, valida as credenciais da sessao anterior, e processa os dados -- tudo sem nenhum round trip adicional.
+
+### O trade-off de seguranca: Replay Attacks
+
+O 0-RTT tem uma vulnerabilidade inerente: **replay attacks**. Como o cliente envia dados sem confirmacao do servidor, um atacante que capturou o pacote 0-RTT pode reenvia-lo para o servidor mais tarde.
+
+```
+Atacante captura: [0-RTT: POST /pagamento]
+Reenvia horas depois: [0-RTT: POST /pagamento]  <-- executa novamente!
+```
+
+**Como mitigar**: 0-RTT e seguro apenas para requisicoes **idempotentes** (GET, HEAD). Nunca use 0-RTT para operacoes que mudam estado (POST /pagamento, DELETE /recurso). Servidores bem configurados rejeitam 0-RTT para metodos nao-idempotentes ou usam single-use tokens para cada sessao.
+
+**Para SRE**: CloudFlare e Fastly habilitam 0-RTT por padrao no edge. Verifique se suas APIs aceitam POST em 0-RTT -- se sim, adicione idempotency keys ou desabilite 0-RTT para endpoints sensiveis. O ganho de performance de 0-RTT e mais significativo em aplicacoes mobile com muitas reconexoes (celular alternando entre WiFi e dados).
+
+---
+
+## HPACK: Header Compression em HTTP/2
+
+### Por que existe
+
+Em HTTP/1.1, headers sao enviados como texto plano **em toda requisicao**, sem compressao. Um browser moderno faz dezenas de requisicoes por pagina, e muitos headers se repetem identicamente:
+
+```http
+GET /api/users HTTP/1.1
+Host: api.exemplo.com
+Authorization: Bearer eyJhbGc...  (512 bytes)
+Accept: application/json
+Accept-Encoding: gzip, deflate, br
+User-Agent: Mozilla/5.0 (Linux; Android 12)...  (120 bytes)
+Cookie: session=abc123; preferences=dark-mode...  (200+ bytes)
+```
+
+Esses ~1KB de headers repetidos a cada requisicao representam overhead significativo em paginas com 50-100 recursos. HPACK foi criado para eliminar essa redundancia.
+
+### Como funciona
+
+HPACK usa duas tabelas compartilhadas entre cliente e servidor:
+
+**Tabela Estatica**: 61 entradas pre-definidas com os headers HTTP mais comuns.
+
+| Indice | Header | Valor |
+|---|---|---|
+| 1 | `:authority` | - |
+| 2 | `:method` | `GET` |
+| 3 | `:method` | `POST` |
+| 7 | `:scheme` | `https` |
+| 31 | `content-type` | `application/json` |
+| 53 | `user-agent` | - |
+
+**Tabela Dinamica**: entradas adicionadas durante a sessao. Quando o servidor ve um header pela primeira vez, ele o adiciona a tabela dinamica com um indice.
+
+Na pratica, em vez de enviar `Authorization: Bearer eyJhbGc...` (512 bytes), o cliente envia apenas o **indice** da tabela dinamica (1-3 bytes). A primeira vez que um header aparece, ele e transmitido completo; todas as vezes subsequentes, apenas o indice.
+
+```
+Requisicao 1:  Authorization: Bearer eyJhbGc...  [512 bytes, adiciona ao indice 62]
+Requisicao 2:  [62]                               [1 byte -- referencia o indice]
+```
+
+Alem disso, HPACK usa **codificacao Huffman** para comprimir strings de headers novos, reduzindo o tamanho em ~30% comparado ao texto plano.
+
+### Onde e quando usar
+
+HPACK e automatico em HTTP/2 -- nao ha configuracao. O ganho e maior quando:
+- Muitas requisicoes com headers grandes repetidos (Authorization, Cookie)
+- APIs com rate limiting que verificam headers em cada request
+- Conexoes de longa duracao onde a tabela dinamica fica bem populada
+
+**Para SRE**: monitorar o **ratio de compressao de headers** em HTTP/2 e possivel via ferramentas como Wireshark ou `nghttp` (cliente HTTP/2 CLI). Uma API com headers de autenticacao grandes e muitas sub-requisicoes pode ver reducao de 60-70% no overhead de headers. Isso e especialmente relevante em microservicos que fazem dezenas de chamadas internas por request de usuario.
+
+---
+
 ## CDN: Push vs Pull
 
 CDN e uma rede de servidores (edge nodes/PoPs) distribuidos geograficamente que armazenam copias de conteudo perto dos usuarios.
@@ -110,6 +213,41 @@ O edge node busca o conteudo na origem **apenas quando um usuario requisita pela
 
 **Para SRE**: cache miss storm acontece quando TTL expira simultaneamente para conteudo popular. Milhares de edge nodes buscam o mesmo conteudo na origem ao mesmo tempo. Mitigacoes: **stale-while-revalidate** (serve conteudo expirado enquanto busca novo em background), **request coalescing** (edge agrupa requests identicos e faz apenas um fetch na origem), **TTL com jitter** (adiciona variacao aleatoria ao TTL para evitar expiracao simultanea).
 
+### Request Coalescing em Detalhe
+
+#### Por que existe
+
+Imagine um edge node que recebe 10.000 requisicoes por segundo para `/api/products/bestsellers`. O TTL expira. Sem coalescing, os proximos 100-1000 requests que chegam antes da resposta da origem **todos** vao para a origem simultaneamente -- um thundering herd localizado no edge node.
+
+#### Como funciona
+
+O edge node mantem um **registro de requisicoes em voo** (in-flight requests). Quando o primeiro request chega para um recurso com cache miss, o edge:
+
+1. Inicia um fetch para a origem
+2. Registra internamente: "fetch em andamento para `/api/products/bestsellers`"
+3. Para cada request subsequente com a mesma cache key, **suspende a requisicao** em vez de iniciar novo fetch
+4. Quando a resposta da origem chega, o edge **replica a resposta para todos os requests suspensos**
+
+```
+t=0ms:  Request A -> cache miss -> inicia fetch na origem
+t=1ms:  Request B -> cache miss -> suspende (fetch em andamento)
+t=2ms:  Request C -> cache miss -> suspende (fetch em andamento)
+...
+t=50ms: Origem responde -> edge serve resposta para A, B, C simultaneamente
+        -> popula cache
+t=51ms: Request D -> cache hit (resposta disponivel)
+```
+
+**Resultado**: a origem recebe exatamente **1 request** em vez de potencialmente milhares.
+
+#### Onde e quando usar
+
+Coalescing e habilitado por padrao em Nginx (com `proxy_cache_lock on`), Varnish e a maioria das CDNs comerciais. Nao requer configuracao na aplicacao -- e transparente. E particularmente eficaz para:
+- Endpoints de alta leitura com TTL curto (feeds, rankings, preco de produto)
+- Picos de trafego imprevistos (viral content, evento ao vivo)
+
+**Para SRE**: verifique se seu reverse proxy/CDN tem coalescing habilitado. Em Nginx, `proxy_cache_lock` e desabilitado por padrao. Em Varnish, o comportamento padrao ja inclui coalescing (grace). Monitore o numero de requisicoes que chegam na origem por URL -- se voce ver picos que correlacionam com expiracao de TTL, coalescing pode nao estar funcionando.
+
 ---
 
 ## Cache Invalidation at Edge
@@ -123,8 +261,65 @@ O edge node busca o conteudo na origem **apenas quando um usuario requisita pela
 | **TTL-based** | Conteudo expira apos tempo definido | Ate TTL inteiro | Baixa |
 | **Purge via API** | Operador envia comando de purge para edge nodes | Segundos a minutos | Media |
 | **Versioned URLs** | Muda o path/query string (`style.v2.css`, `?hash=abc123`) | Imediata (novo URL = cache miss) | Baixa |
-| **Surrogate keys/tags** | Edge nodes tagueiam conteudo; purge por tag | Segundos | Alta |
+| **Surrogate keys/tags** | Edge nodes tagueiam conteudo; purge por tag invalida todos simultaneamente | Segundos | Alta |
 | **Stale-while-revalidate** | Serve stale enquanto revalida em background | Zero (para o usuario) | Media |
+
+### Surrogate Keys / Cache Tags em Detalhe
+
+#### Por que existe
+
+TTL-based expiration tem um problema: voce invalida pelo **tempo**, nao pelo **conteudo**. Se um produto muda de preco, voce nao quer esperar o TTL expirar -- mas invalidar a URL `/api/products/123` nao invalida automaticamente paginas de categoria que listam esse produto.
+
+Purge via API resolve isso parcialmente, mas requer que a aplicacao saiba **quais URLs exatamente foram afetadas** -- em um e-commerce com milhares de paginas que referenciam um produto, isso e impraticavel.
+
+Surrogate keys resolvem o problema inverso: **marque o conteudo com tags logicas na origem e invalide por tag**.
+
+#### Como funciona
+
+A aplicacao retorna um header especial (nome varia por CDN) com as tags relevantes para aquela resposta:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Surrogate-Key: product-123 category-electronics brand-samsung
+Cache-Control: public, max-age=3600
+```
+
+O edge node **armazena o mapeamento** `tag -> lista de URLs cacheadas`:
+
+```
+produto-123   -> [/api/products/123, /pages/electronics, /pages/homepage, /pages/deals]
+category-electronics -> [/pages/electronics, /pages/search?cat=electronics, ...]
+brand-samsung -> [/pages/samsung, /pages/search?brand=samsung, ...]
+```
+
+Quando o produto 123 muda de preco, a aplicacao envia um unico comando de purge:
+
+```
+POST /purge?tag=product-123
+```
+
+O edge identifica todas as URLs tagueadas com `product-123` e invalida **todas simultaneamente** -- sem que a aplicacao precise conhecer quais URLs existem no cache.
+
+#### Suporte por CDN
+
+| CDN | Header | Purge API |
+|---|---|---|
+| Fastly | `Surrogate-Key` | `POST /service/{id}/purge/{tag}` |
+| CloudFlare | `Cache-Tag` | `POST /zones/{id}/purge_cache` com `{"tags":["product-123"]}` |
+| Varnish | `X-Cache-Tags` (customizavel) | `PURGE` com `X-Cache-Tags` |
+| Akamai | `Edge-Cache-Tag` | API de purge por tag |
+
+#### Onde e quando usar
+
+Surrogate keys sao ideais quando:
+- **Conteudo composto**: paginas que agregam dados de varios recursos (homepage que mostra produtos, banners, destaques)
+- **Dados com dependencias**: quando atualizar X invalida paginas Y e Z
+- **Alto volume de URLs**: e-commerce com milhoes de SKUs onde purge URL-by-URL e inviavel
+
+**Para SRE**: o custo operacional de surrogate keys e o mapeamento de tags na aplicacao -- cada endpoint precisa retornar os headers corretos. Em deployments grandes, use um middleware centralizado que adiciona os headers automaticamente baseado no tipo de resposta. Monitore o tamanho dos mappings no edge -- muitas tags por URL podem consumir memoria significativa nos edge nodes.
+
+---
 
 ### Cache-Control headers que importam
 
@@ -314,6 +509,10 @@ Antes de avancar para a Fase 8, voce deve saber responder:
 - [ ] O que e erasure coding e qual o trade-off comparado com replicacao simples?
 - [ ] Por que `stale-if-error` e um mecanismo de resiliencia e nao apenas uma otimizacao de performance?
 - [ ] Dado um sistema global com usuarios em 3 continentes, como voce estruturaria DNS + CDN para failover em <60s?
+- [ ] Como funciona o QUIC 0-RTT? Por que e inseguro usar 0-RTT com POST/DELETE? O que e um replay attack nesse contexto?
+- [ ] Como o HPACK reduz overhead de headers em HTTP/2? Qual a diferenca entre a tabela estatica e a tabela dinamica?
+- [ ] Como o request coalescing funciona mecanicamente no edge node? O que acontece com as requisicoes que chegam enquanto o fetch da origem ainda esta em andamento?
+- [ ] O que sao surrogate keys e como elas resolvem o problema de invalidar paginas compostas em e-commerce?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

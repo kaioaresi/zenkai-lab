@@ -219,6 +219,68 @@ Transacao existe para agrupar operacoes e preservar consistencia. Mas transacao 
 | Transacao distribuida (2PC) | Consistencia entre multiplos bancos | Latencia alta, bloqueio de recursos, ponto de falha |
 | Saga (compensacao) | Escala, sem lock distribuido | Complexidade de implementacao, consistencia eventual |
 
+### 2PC (Two-Phase Commit): transacao distribuida classica
+
+**Por que existe**: quando uma operacao precisa modificar dados em dois bancos diferentes de forma atomica (ambos commitam ou ambos rollback), voce precisa de um protocolo de coordenacao. O problema: banco A nao sabe o que banco B vai fazer, e vice-versa.
+
+**Como funciona**: um coordenador (geralmente o servico que inicia a transacao) orquestra em duas fases:
+
+```
+Fase 1 - Prepare (Voting):
+  Coordenador -> Banco A: "Prepare para commitar X"
+  Coordenador -> Banco B: "Prepare para commitar Y"
+  Banco A: reserva recursos, grava em WAL, responde "READY"
+  Banco B: reserva recursos, grava em WAL, responde "READY"
+
+Fase 2 - Commit:
+  Se ambos disseram READY:
+    Coordenador -> Banco A: "Commit"
+    Coordenador -> Banco B: "Commit"
+  Se qualquer um disse ABORT:
+    Coordenador -> Banco A: "Rollback"
+    Coordenador -> Banco B: "Rollback"
+```
+
+**O problema critico**: entre a Fase 1 e a Fase 2, os bancos ficam com recursos **bloqueados** esperando o commit. Se o coordenador cair nesse intervalo, os bancos ficam em estado incerto indefinidamente -- nem commitam, nem rollback. Um DBA precisa intervir.
+
+**Onde usar**: usado em bancos relacionais (XA transactions), algumas implementacoes de microservicos quando consistencia forte e absolutamente necessaria, sistemas legados.
+
+**Para SRE**: evite 2PC em sistemas de alta disponibilidade. O bloqueio distribuido cria janelas de indisponibilidade proporcional ao numero de participantes. Um banco lento bloqueia todos os outros. Na pratica, a maioria dos sistemas modernos substitui 2PC por Saga.
+
+### Saga: consistencia eventual por compensacao
+
+**Por que existe**: o problema do 2PC e o lock distribuido. Saga elimina os locks dividindo uma transacao distribuida em uma sequencia de **transacoes locais** com **compensacoes** em caso de falha.
+
+**Como funciona**: cada passo e uma transacao local independente. Se um passo falha, saga executa compensacoes nos passos anteriores.
+
+```
+Saga: criar pedido com debito de estoque e cobranca
+
+Passo 1: Criar pedido (DB de pedidos)
+  sucesso -> prossegue para Passo 2
+  
+Passo 2: Reservar estoque (DB de estoque)
+  sucesso -> prossegue para Passo 3
+  falha -> Compensacao 1: cancelar pedido (Passo 1 revertido)
+
+Passo 3: Processar pagamento (servico externo)
+  sucesso -> fim, tudo commitado
+  falha -> Compensacao 2: liberar reserva de estoque
+          Compensacao 1: cancelar pedido
+
+Estado final: ou todos os 3 passos sucederam, ou todos foram compensados
+```
+
+**Dois estilos de Saga**:
+- **Coreografado (choreography)**: cada servico publica eventos e outros reagem. Sem coordenador central. Mais simples de implementar, mas mais dificil de debugar o fluxo completo.
+- **Orquestrado (orchestration)**: um servico central (saga orchestrator) coordena os passos e compensacoes. Mais facil de entender e monitorar, mais acoplamento.
+
+**O que Saga NAO garante**: consistencia forte durante a execucao. Entre o Passo 1 e o Passo 3, o sistema esta em estado intermediario visivel. Se um usuario consultar o estoque entre o Passo 2 e a Compensacao 2, vera o estoque reservado mesmo que a saga va falhar. Isso e consistencia eventual -- aceitavel para a maioria dos dominios, mas nao para financeiro critico.
+
+**Onde usar**: checkout e-commerce (criar pedido + reservar estoque + cobrar), onboarding de usuario (criar conta + enviar email + criar workspace), qualquer fluxo multi-servico que pode ser compensado.
+
+**Para SRE**: sagas precisam de observabilidade. Monitore sagas em estado intermediario por mais tempo que o esperado -- indica step com problema. Implemente timeout por step e compensacao automatica. Sem isso, sagas "pendentes" acumulam e corrompem o estado do sistema.
+
 ### Principio de design
 
 Reduza o escopo da transacao ao minimo necessario. Se voce tem um fluxo de 5 etapas e apenas 2 precisam ser atomicas, coloque transacao apenas nessas 2. As outras 3 podem ser async com compensacao em caso de falha.
