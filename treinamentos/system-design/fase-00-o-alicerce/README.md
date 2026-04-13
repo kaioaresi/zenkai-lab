@@ -33,6 +33,8 @@ Para SRE/Platform, system design e o que determina se o sistema que voce opera v
 
 Qualquer sistema distribuido em producao precisa resolver estes 7 problemas. A arte esta em saber **onde colocar o peso** -- nenhum sistema resolve todos perfeitamente.
 
+![Diagrama dos 7 pilares fundamentais de system design](../assets/diagrams/system-design-pillars.svg)
+
 ### 1. Comunicacao
 
 Como os componentes trocam informacao.

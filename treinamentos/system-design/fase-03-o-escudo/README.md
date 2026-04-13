@@ -22,6 +22,8 @@ A maioria dos incidentes graves em producao nao e causada por falha de um compon
 
 Redundancia e ter **componentes duplicados** prontos para assumir quando o primario falha. Parece simples, mas a implementacao tem nuances criticas.
 
+![Diagrama de redundancia, blast radius e failover](../assets/diagrams/failover-resilience.svg)
+
 ### Tipos de redundancia
 
 | Tipo | Como funciona | Exemplo | Trade-off |

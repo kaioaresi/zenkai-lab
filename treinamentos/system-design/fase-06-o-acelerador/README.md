@@ -23,6 +23,8 @@ Entender a hierarquia de memoria do hardware, as estrategias de cache, os modos 
 
 Antes de pensar em Redis ou Memcached, entenda que cache e um conceito que existe em todas as camadas -- do transistor ao CDN. A hierarquia de memoria e a base fisica de toda decisao de caching.
 
+![Piramide visual da hierarquia de cache](../assets/diagrams/cache-layers.svg)
+
 ### A Piramide de Latencia
 
 | Camada | Latencia | Tamanho tipico | Custo/GB | Volatilidade |

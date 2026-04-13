@@ -22,6 +22,8 @@ A maioria dos incidentes em producao envolve comunicacao entre servicos -- timeo
 
 O emissor envia uma requisicao e **bloqueia ate receber resposta**. Se o receptor demorar, o emissor fica travado. Se o receptor cair, o emissor recebe erro.
 
+![Comparacao visual entre comunicacao sincrona, fila/pub-sub e stream](../assets/diagrams/communication-models.svg)
+
 ### Protocolos
 
 | Protocolo | Caracteristica | Quando usar |

@@ -26,6 +26,8 @@ do mundo real**, e termina com voce **construindo infraestrutura real na AWS**.
 
 ## Mapa da Jornada
 
+![Mapa visual da jornada do treinamento](assets/diagrams/course-map.svg)
+
 ```
     FASE 0                FASE 1              FASE 2
  "O Alicerce"          "A Conversa"       "A Promessa"

@@ -122,6 +122,8 @@ A maioria dos sistemas modernos nao e puramente CP ou AP. Eles permitem **tunnin
 
 ## Consistencia Forte vs Eventual: Mecanismos e Failure Modes
 
+![Comparacao visual entre consistencia forte e consistencia eventual](../assets/diagrams/consistency-spectrum.svg)
+
 ### Consistencia Forte
 
 O sistema garante que, apos uma escrita bem-sucedida, qualquer leitura subsequente retorna o valor atualizado. Mecanismos:

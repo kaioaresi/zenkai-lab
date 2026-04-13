@@ -410,6 +410,18 @@ a {
     text-decoration: none;
 }
 
+/* -- Images ----------------------------------------------- */
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0.35cm auto 0.55cm auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: white;
+    page-break-inside: avoid;
+}
+
 /* -- File section separators ------------------------------ */
 .file-separator {
     page-break-before: always;

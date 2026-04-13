@@ -97,6 +97,8 @@ NoSQL nao e desculpa para modelagem ruim. Se a consulta nao foi pensada antes, o
 
 Quando os dados crescem alem do que uma maquina suporta, a pergunta muda de "onde esta a linha" para "em qual particao isso vive". A partition key (ou shard key) e a decisao mais importante em qualquer sistema distribuido de dados.
 
+![Diagrama de distribuicao de carga entre particoes](../assets/diagrams/data-partitioning.svg)
+
 ### O que uma boa partition key precisa ter
 
 - **Alta cardinalidade**: muitos valores distintos para distribuir entre partitions
