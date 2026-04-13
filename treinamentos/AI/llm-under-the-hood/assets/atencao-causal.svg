@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520">
+  <style>
+    .title { font: 700 28px Arial, sans-serif; fill: #183153; }
+    .label { font: 600 18px Arial, sans-serif; fill: #183153; }
+    .small { font: 500 15px Arial, sans-serif; fill: #32506d; }
+    .celltext { font: 700 18px Arial, sans-serif; fill: #17324f; }
+    .arrow { stroke: #183153; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#183153"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="520" fill="#f7f3ea"/>
+  <text x="45" y="50" class="title">Atencao causal: cada posicao ve so o passado</text>
+
+  <text x="55" y="104" class="label">Sequencia</text>
+  <rect x="55" y="125" width="85" height="60" fill="#ffe0b2" stroke="#183153" stroke-width="2"/>
+  <rect x="145" y="125" width="85" height="60" fill="#ffd6d6" stroke="#183153" stroke-width="2"/>
+  <rect x="235" y="125" width="85" height="60" fill="#fff1b8" stroke="#183153" stroke-width="2"/>
+  <rect x="325" y="125" width="85" height="60" fill="#d7f0d1" stroke="#183153" stroke-width="2"/>
+  <rect x="415" y="125" width="85" height="60" fill="#d4ebff" stroke="#183153" stroke-width="2"/>
+  <text x="86" y="162" class="celltext">x1</text>
+  <text x="176" y="162" class="celltext">x2</text>
+  <text x="266" y="162" class="celltext">x3</text>
+  <text x="356" y="162" class="celltext">x4</text>
+  <text x="446" y="162" class="celltext">x5</text>
+
+  <text x="55" y="230" class="label">Mascara triangular</text>
+  <g transform="translate(55,250)">
+    <rect x="0" y="0" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="0" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="60" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="60" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="60" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="60" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="60" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="120" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="120" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="120" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="120" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="120" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="180" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="180" width="60" height="60" fill="#d9dde3" stroke="#183153" stroke-width="2"/>
+
+    <rect x="0" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="60" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="120" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="180" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+    <rect x="240" y="240" width="60" height="60" fill="#8fd19e" stroke="#183153" stroke-width="2"/>
+
+    <text x="-25" y="38" class="small">x1</text>
+    <text x="-25" y="98" class="small">x2</text>
+    <text x="-25" y="158" class="small">x3</text>
+    <text x="-25" y="218" class="small">x4</text>
+    <text x="-25" y="278" class="small">x5</text>
+
+    <text x="22" y="-12" class="small">x1</text>
+    <text x="82" y="-12" class="small">x2</text>
+    <text x="142" y="-12" class="small">x3</text>
+    <text x="202" y="-12" class="small">x4</text>
+    <text x="262" y="-12" class="small">x5</text>
+  </g>
+
+  <text x="440" y="290" class="small">verde = pode atender</text>
+  <text x="440" y="318" class="small">cinza = bloqueado pelo futuro</text>
+
+  <text x="695" y="110" class="label">Exemplo: ao prever x5</text>
+  <rect x="695" y="135" width="390" height="250" rx="18" ry="18" fill="#fffaf1" stroke="#183153" stroke-width="2.5"/>
+  <text x="730" y="182" class="small">o token atual consulta o contexto anterior</text>
+  <circle cx="880" cy="275" r="28" fill="#d4ebff" stroke="#183153" stroke-width="2.5"/>
+  <text x="868" y="281" class="celltext">x5</text>
+
+  <circle cx="770" cy="235" r="24" fill="#ffe0b2" stroke="#183153" stroke-width="2.5"/>
+  <text x="760" y="241" class="small">x1</text>
+  <circle cx="790" cy="310" r="24" fill="#ffd6d6" stroke="#183153" stroke-width="2.5"/>
+  <text x="780" y="316" class="small">x2</text>
+  <circle cx="860" cy="190" r="24" fill="#fff1b8" stroke="#183153" stroke-width="2.5"/>
+  <text x="850" y="196" class="small">x3</text>
+  <circle cx="970" cy="250" r="24" fill="#d7f0d1" stroke="#183153" stroke-width="2.5"/>
+  <text x="960" y="256" class="small">x4</text>
+
+  <path d="M 790 235 L 852 258" class="arrow"/>
+  <path d="M 812 306 L 852 286" class="arrow"/>
+  <path d="M 876 214 L 879 247" class="arrow"/>
+  <path d="M 946 251 L 908 267" class="arrow"/>
+
+  <text x="724" y="418" class="small">x5 nao consulta x6 porque x6 ainda nao existe</text>
+</svg>
