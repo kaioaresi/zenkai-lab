@@ -8,6 +8,35 @@ Este modulo existe para separar memoria como dado arquitetural de memoria como s
 
 ## Conceitos
 
+### Stateless vs stateful: a primeira decisao de design
+
+Antes de definir como o agente vai armazenar estado, e preciso decidir se ele vai armazenar estado.
+
+**Agente stateless:**
+- nao mantem estado entre chamadas
+- cada invocacao e independente
+- escala horizontalmente sem sincronizacao
+- mais simples de testar e de depurar
+- adequado para tarefas que comecam e terminam em uma unica interacao
+
+**Agente stateful:**
+- mantem contexto entre chamadas
+- pode retomar trabalho interrompido
+- pode acumular observacoes ao longo do tempo
+- exige decisao sobre onde e como persistir o estado
+- adequado para tarefas longas, multi-turno ou com memoria de usuario
+
+**Criterio de decisao:**
+
+| Pergunta | Stateless | Stateful |
+|---------|-----------|---------|
+| A tarefa termina em uma chamada? | sim | nao |
+| O agente precisa de historico de interacoes? | nao | sim |
+| O sistema escala com multiplas instancias? | sim (mais facil) | sim (mais complexo) |
+| O erro parcial pode ser retomado? | nao | sim |
+
+A escolha errada aqui gera complexidade desnecessaria (stateful quando stateless bastava) ou perda de contexto em tarefas longas (stateless quando o agente precisava de memoria).
+
 ### Tipos de memoria
 
 - memoria curta
