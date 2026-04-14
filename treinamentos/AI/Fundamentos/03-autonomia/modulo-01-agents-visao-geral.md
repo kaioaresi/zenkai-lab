@@ -49,6 +49,37 @@ Nao use agente quando:
 - criterio de parada
 - observacao
 
+### Tool calling: como ferramentas funcionam na pratica
+
+Nas APIs modernas (Anthropic, OpenAI, Google), o agente acessa ferramentas por meio de **tool calling** (tambem chamado de function calling).
+
+O fluxo e:
+
+```text
+sistema define as ferramentas disponiveis (nome, descricao, schema de input)
+  -> LLM decide qual ferramenta chamar e com quais parametros
+  -> sistema executa a ferramenta
+  -> resultado entra no contexto do LLM
+  -> LLM continua ou conclui
+```
+
+Por que isso e central para agentes:
+
+- ferramentas sao a interface entre o LLM e o mundo real
+- o LLM nao executa codigo — ele decide qual ferramenta chamar e com quais argumentos
+- a execucao e sempre do lado do sistema que hospeda o agente
+
+Erros comuns nesse mecanismo:
+
+- dar ferramentas demais ao agente (aumenta ambiguidade de escolha)
+- descrever ferramentas de forma vaga (o LLM escolhe errado)
+- nao validar os argumentos antes de executar a ferramenta
+
+Referencias:
+
+- Anthropic tool use: https://docs.anthropic.com/en/docs/build-with-claude/tool-use
+- OpenAI function calling: https://platform.openai.com/docs/guides/function-calling
+
 ## Mapa mental do fluxo
 
 ```text
