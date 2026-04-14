@@ -58,14 +58,14 @@ Multi-agent nao e a resposta padrao. A pergunta correta e:
 
 ## Mapa mental do fluxo
 
-```text
-pedido
-  -> classificacao
-  -> roteamento ou decomposicao
-  -> agentes especialistas
-  -> consolidacao
-  -> verificacao
-  -> resposta final
+```mermaid
+flowchart TD
+    A[pedido] --> B[classificacao]
+    B --> C[roteamento ou decomposicao]
+    C --> D[agentes especialistas]
+    D --> E[consolidacao]
+    E --> F[verificacao]
+    F --> G[resposta final]
 ```
 
 ## Pratica
