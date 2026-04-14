@@ -36,6 +36,29 @@ RAG e um padrao em que o sistema:
 - permite fontes e contexto mais controlados
 - permite medir retrieval separadamente de geracao
 
+### Hybrid search: busca densa + esparsa
+
+Busca semantica (densa) e busca lexical (esparsa) nao sao concorrentes — sistemas de producao usam as duas.
+
+**Busca esparsa (BM25):**
+- baseada em frequencia de termos
+- boa para nomes proprios, siglas, termos tecnicos, queries exatas
+- nao entende sinonimos ou parafrase
+
+**Busca densa (vetorial):**
+- baseada em similaridade semantica
+- boa para queries com parafrase, contexto implicito
+- pode falhar em termos raros ou muito especificos
+
+**Hybrid search:**
+- combina os dois scores com um fator de ponderacao (ex: RRF — Reciprocal Rank Fusion)
+- reduz falhas que cada abordagem tem separadamente
+- padrao em sistemas como Elasticsearch, Weaviate, Qdrant e Pinecone
+
+Referencia:
+- Paper RRF: https://dl.acm.org/doi/10.1145/1236.1257
+- Documentacao Weaviate sobre hybrid search: https://weaviate.io/developers/weaviate/search/hybrid
+
 ## Mapa mental do fluxo
 
 ```text
