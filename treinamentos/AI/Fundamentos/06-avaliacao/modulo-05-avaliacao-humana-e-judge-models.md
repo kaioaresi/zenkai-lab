@@ -53,6 +53,34 @@ Todos esses frameworks dependem de um LLM como juiz. O juiz nao e neutro:
 
 Antes de usar um judge em producao, calibre em uma amostra humana para medir o quanto o juiz concorda com humanos no seu dominio especifico.
 
+### Calibracao do avaliador: por que o numero nao basta
+
+**Length bias:**
+O LLM juiz tende a dar nota maior para respostas mais longas, mesmo quando a resposta curta e mais correta e util.
+
+Evidencia: https://arxiv.org/abs/2305.17926
+
+Consequencia pratica: um sistema que gera respostas verbosas pode parecer melhor que um sistema preciso e conciso — se o juiz for o unico avaliador.
+
+**Outros vieses documentados:**
+
+| Vies | Descricao |
+|------|-----------|
+| Posicao | Prefere a resposta apresentada primeiro quando compara pares |
+| Self-enhancement | Prefere respostas do mesmo modelo ou familia |
+| Formatacao | Pontua melhor respostas com markdown, listas e cabecalhos |
+| Verbosidade | Confunde tamanho com profundidade |
+
+**Como calibrar:**
+
+1. Selecione uma amostra representativa do seu caso de uso (50-100 exemplos)
+2. Avalie a amostra com humanos e com o judge
+3. Calcule a correlacao entre os dois
+4. Identifique onde o judge sistematicamente diverge
+5. Ajuste o prompt do judge ou os pesos de cada metrica
+
+Sem calibracao, o score do judge e uma metrica interna — nao uma medida de qualidade real para o usuario.
+
 ## Mapa mental do fluxo
 
 ```text
