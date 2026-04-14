@@ -55,14 +55,14 @@ Limites tipicos:
 
 ## Mapa mental do fluxo
 
-```text
-entrada em texto
-  -> tokenizacao
-  -> representacao numerica
-  -> processamento por camadas do modelo
-  -> distribuicao de probabilidade do proximo token
-  -> escolha do token
-  -> repeticao
+```mermaid
+flowchart TD
+    A[entrada em texto] --> B[tokenizacao]
+    B --> C[representacao numerica]
+    C --> D[processamento por camadas do modelo]
+    D --> E[distribuicao de probabilidade do proximo token]
+    E --> F[escolha do token]
+    F --> G[repeticao]
 ```
 
 ## Pratica
