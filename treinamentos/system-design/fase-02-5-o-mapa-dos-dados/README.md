@@ -17,7 +17,7 @@ A forma como dados sao modelados e armazenados determina diretamente:
 - **Custo operacional**: modelo errado gera workarounds que viram debt permanente -- scans noturnos, cache layers desnecessarios, replicas de leitura que mascaram o problema
 - **Resiliencia**: transacao mal delimitada segura locks por tempo demais e cria contenção que escala para outage
 
-A maioria dos problemas de performance em producao nao e de infra. E de modelagem. Entender access patterns, partition key design e trade-offs de normalizacao e o que te permite debugar a causa raiz em vez de ficar adicionando cache na frente de um modelo quebrado.
+A maioria dos problemas de performance em producao nao e de infra. E de modelagem. Entender `access patterns`, `partition key design` e trade-offs de normalizacao e o que te permite debugar a causa raiz em vez de ficar adicionando cache na frente de um modelo quebrado.
 
 ---
 
