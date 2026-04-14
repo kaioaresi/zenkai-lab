@@ -44,17 +44,15 @@ Memoria e o que o sistema escolhe reter, resumir ou recuperar ao longo do tempo.
 
 ## Mapa mental do fluxo
 
-```text
-instrucoes
-  + historico
-  + documentos
-  + tool outputs
-  = contexto total enviado ao modelo
-
-quanto maior esse pacote:
-  -> maior custo
-  -> maior latencia
-  -> maior risco de ruido
+```mermaid
+flowchart TD
+    A[instrucoes] --> E[contexto total enviado ao modelo]
+    B[historico] --> E
+    C[documentos] --> E
+    D[tool outputs] --> E
+    E --> F[maior custo]
+    E --> G[maior latencia]
+    E --> H[maior risco de ruido]
 ```
 
 ## Pratica
