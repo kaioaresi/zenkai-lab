@@ -68,6 +68,39 @@ Depois teste:
 - consigo pensar em idempotencia e validacao
 - consigo separar evento, processamento e resposta
 
+### Streaming de tokens: SSE em APIs de LLM
+
+APIs de LLM como Anthropic e OpenAI entregam respostas via streaming usando **Server-Sent Events (SSE)**.
+
+Por que isso importa em arquitetura event-driven:
+
+- o cliente nao espera a resposta completa — recebe token a token
+- reduz percepcao de latencia para o usuario
+- permite interrupcao antecipada da geracao
+- muda o design do frontend e do backend que consome a API
+
+**Fluxo tipico:**
+
+```text
+cliente -> POST /v1/messages (stream: true)
+  <- HTTP 200 com Content-Type: text/event-stream
+  <- data: {"type": "content_block_delta", "delta": {"text": "Ola"}}
+  <- data: {"type": "content_block_delta", "delta": {"text": " mundo"}}
+  <- data: {"type": "message_stop"}
+```
+
+**Implicacoes de design:**
+
+- backends que consomem streaming precisam de clientes assincronos
+- buffers e timeouts precisam ser ajustados para streams longos
+- logs de streaming precisam de logica especial para capturar a resposta completa
+
+Referencia oficial:
+
+- Anthropic streaming: https://docs.anthropic.com/en/api/streaming
+- OpenAI streaming: https://platform.openai.com/docs/api-reference/streaming
+- MDN SSE: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events
+
 ## Referencia do acervo
 
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
