@@ -25,6 +25,34 @@ Nem toda qualidade pode ser medida de forma automatica. Em muitos casos, avaliac
 - dificuldade em julgar fatos ou dominio especifico
 - falsa confianca em notas automaticas
 
+### Benchmarks e frameworks de avaliacao com judge
+
+**G-Eval:**
+- framework que usa GPT-4 como juiz com chain-of-thought antes do score
+- melhora consistencia do juiz forcando raciocinio antes da nota
+- metricas: coherence, consistency, fluency, relevance
+- Paper: https://arxiv.org/abs/2303.16634
+
+**MT-Bench:**
+- benchmark de conversacao multi-turno para avaliar assistentes
+- usa GPT-4 como juiz em 80 perguntas de 8 categorias
+- referencia para comparar modelos instruidos
+- Paper: https://arxiv.org/abs/2306.05685
+- Leaderboard: https://huggingface.co/spaces/lmsys/chatbot-arena-leaderboard
+
+**AlpacaEval:**
+- avalia instrucoes simples vs referencia (GPT-4 ou text-davinci-003)
+- win rate como metrica principal
+- Documentacao: https://github.com/tatsu-lab/alpaca_eval
+
+**Ponto critico sobre judge models:**
+Todos esses frameworks dependem de um LLM como juiz. O juiz nao e neutro:
+- prefere respostas mais longas (length bias)
+- prefere respostas com estrutura visual (markdown, listas)
+- pode ter vies em favor de modelos com estilo parecido ao seu
+
+Antes de usar um judge em producao, calibre em uma amostra humana para medir o quanto o juiz concorda com humanos no seu dominio especifico.
+
 ## Mapa mental do fluxo
 
 ```text
