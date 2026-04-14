@@ -28,6 +28,42 @@ Este modulo existe para ensinar quando o ajuste fino faz sentido e como avaliar 
 - LoRA e similares reduzem custo e facilitam iteracao
 - fine-tuning nao substitui avaliacao, governanca ou dados de qualidade
 
+### LoRA e QLoRA: ajuste fino eficiente
+
+Fine-tuning completo exige atualizar todos os bilhoes de parametros do modelo — impraticavel na maioria dos contextos.
+
+**LoRA (Low-Rank Adaptation):**
+- congela os parametros originais do modelo
+- adiciona matrizes de rank baixo treinaveis em camadas especificas de atencao
+- reduz o numero de parametros treinaveis em ordens de magnitude
+- Paper: https://arxiv.org/abs/2106.09685
+
+**QLoRA:**
+- combina LoRA com quantizacao do modelo base (4-bit)
+- permite fine-tuning de modelos grandes em GPUs menores
+- viabilizou fine-tuning de modelos 7B-70B em hardware acessivel
+- Paper: https://arxiv.org/abs/2305.14314
+
+**Comparacao pratica:**
+
+| Tecnica | Parametros treinaveis | VRAM necessaria | Qualidade vs full FT |
+|---------|----------------------|-----------------|----------------------|
+| Full fine-tuning | 100% | alta | referencia |
+| LoRA | ~0.1-1% | media | proxima |
+| QLoRA | ~0.1-1% | baixa | levemente inferior |
+
+**Quando LoRA/QLoRA fazem sentido:**
+- especializacao de dominio com dataset proprio
+- ajuste de estilo ou formato de resposta
+- quando prompt engineering e RAG nao sao suficientes
+
+**Quando nao fazem sentido:**
+- quando o comportamento desejado pode ser obtido via prompt
+- quando o dataset de ajuste e pequeno demais (risco de overfitting)
+- quando a tarefa muda frequentemente (fine-tuning congela o comportamento)
+
+Referencia do acervo: `avancado/a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`
+
 ## Mapa mental do fluxo
 
 ```text
