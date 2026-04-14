@@ -50,13 +50,13 @@ Sem padrao, cada integracao vira excecao:
 
 ## Mapa mental do fluxo
 
-```text
-aplicacao
-  -> servidor MCP
-  -> recurso ou ferramenta
-  -> contexto estruturado
-  -> LLM
-  -> resposta ou tool call
+```mermaid
+flowchart TD
+    A[aplicacao] --> B[servidor MCP]
+    B --> C[recurso ou ferramenta]
+    C --> D[contexto estruturado]
+    D --> E[LLM]
+    E --> F[resposta ou tool call]
 ```
 
 ## Pratica

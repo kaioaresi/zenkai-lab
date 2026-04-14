@@ -54,12 +54,12 @@ Observabilidade nao corrige o problema. Ela reduz o tempo para:
 ## Mapa mental do fluxo
 
 ```mermaid
-flowchart TD
-    A[entrada] --> B[execucao do sistema]
-    B --> C[eventos observados]
-    C --> D[logs / traces / metricas]
-    D --> E[analise de causa]
-    E --> F[ajuste tecnico]
+flowchart LR
+    A["Entrada"] --> B["Execucao do sistema"]
+    B --> C["Eventos observados"]
+    C --> D["Logs, traces e metricas"]
+    D --> E["Analise de causa"]
+    E --> F["Ajuste tecnico"]
 ```
 
 ## Pratica

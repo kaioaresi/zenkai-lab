@@ -36,13 +36,13 @@ Controle de prompt nao e apenas escrever melhor texto. Envolve:
 
 ## Mapa mental do fluxo
 
-```text
-aplicacao
-  -> prompt estruturado
-  -> API de LLM
-  -> resposta bruta
-  -> validacao
-  -> parse ou fallback
+```mermaid
+flowchart TD
+    A[aplicacao] --> B[prompt estruturado]
+    B --> C[API de LLM]
+    C --> D[resposta bruta]
+    D --> E[validacao]
+    E --> F[parse ou fallback]
 ```
 
 ## Pratica

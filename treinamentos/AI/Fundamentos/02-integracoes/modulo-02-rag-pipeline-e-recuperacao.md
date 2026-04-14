@@ -67,11 +67,11 @@ O reranking usa **cross-encoders**: query e documento sao processados juntos em 
 
 Fluxo tipico:
 
-```text
-query
-  -> bi-encoder retrieval (top 50-100 candidatos)
-  -> cross-encoder reranker (reordena, retorna top 5-10)
-  -> LLM com contexto enxuto e mais relevante
+```mermaid
+flowchart LR
+    A["Query"] --> B["Bi-encoder retrieval<br/>top 50-100 candidatos"]
+    B --> C["Cross-encoder reranker<br/>top 5-10"]
+    C --> D["LLM com contexto enxuto"]
 ```
 
 Por que isso importa:
@@ -89,16 +89,16 @@ Modelos de reranking disponiveis:
 
 ## Mapa mental do fluxo
 
-```text
-documentos
-  -> chunking
-  -> embeddings
-  -> indice
-  -> consulta
-  -> retrieval
-  -> contexto recuperado
-  -> LLM
-  -> resposta
+```mermaid
+flowchart LR
+    A["Documentos"] --> B["Chunking"]
+    B --> C["Embeddings"]
+    C --> D["Indice vetorial"]
+    E["Consulta"] --> F["Retrieval"]
+    D --> F
+    F --> G["Contexto recuperado"]
+    G --> H["LLM"]
+    H --> I["Resposta"]
 ```
 
 ## Pratica

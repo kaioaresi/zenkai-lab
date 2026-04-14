@@ -56,13 +56,13 @@ Nas APIs modernas (Anthropic, OpenAI, Google), o agente acessa ferramentas por m
 O fluxo e:
 
 ```mermaid
-flowchart TD
-    A[sistema define ferramentas disponíveis] --> B[LLM decide ferramenta e parâmetros]
-    B --> C[sistema executa a ferramenta]
-    C --> D[resultado entra no contexto do LLM]
-    D --> E{LLM continua ou conclui?}
-    E -->|continua| B
-    E -->|conclui| F[resposta final]
+flowchart LR
+    A["Sistema define ferramentas"] --> B["LLM escolhe ferramenta e parametros"]
+    B --> C["Sistema executa a ferramenta"]
+    C --> D["Resultado volta ao contexto"]
+    D --> E{"Continua ou conclui?"}
+    E -->|Continua| B
+    E -->|Conclui| F["Resposta final"]
 ```
 
 Por que isso e central para agentes:
@@ -85,14 +85,14 @@ Referencias:
 ## Mapa mental do fluxo
 
 ```mermaid
-flowchart TD
-    A[objetivo] --> B[contexto]
-    B --> C[decisao]
-    C --> D[ferramenta]
-    D --> E[observacao]
-    E --> F{nova decisao}
-    F -->|continua| C
-    F -->|concluido| G[conclusao]
+flowchart LR
+    A["Objetivo"] --> B["Contexto"]
+    B --> C["Decisao"]
+    C --> D["Ferramenta"]
+    D --> E["Observacao"]
+    E --> F{"Nova decisao?"}
+    F -->|Sim| C
+    F -->|Nao| G["Conclusao"]
 ```
 
 ## Pratica

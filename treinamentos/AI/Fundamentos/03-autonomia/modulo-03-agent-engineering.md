@@ -51,14 +51,14 @@ Um agente e melhor quando:
 
 ## Mapa mental do fluxo
 
-```text
-objetivo
-  -> design do papel
-  -> restricoes
-  -> tools
-  -> memoria
-  -> validacao
-  -> parada
+```mermaid
+flowchart LR
+    A["Objetivo"] --> B["Design do papel"]
+    B --> C["Restricoes"]
+    C --> D["Tools"]
+    D --> E["Memoria"]
+    E --> F["Validacao"]
+    F --> G["Parada"]
 ```
 
 ## Pratica

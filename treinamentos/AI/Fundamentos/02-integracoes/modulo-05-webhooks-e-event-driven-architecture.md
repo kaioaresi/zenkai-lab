@@ -29,14 +29,14 @@ Arquitetura orientada a eventos desacopla produtor e consumidor:
 
 ## Mapa mental do fluxo
 
-```text
-evento externo
-  -> webhook
-  -> validacao
-  -> fila ou handler
-  -> prompt ou retrieval
-  -> LLM
-  -> acao de retorno
+```mermaid
+flowchart LR
+    A["Evento externo"] --> B["Webhook"]
+    B --> C["Validacao"]
+    C --> D["Fila ou handler"]
+    D --> E["Prompt ou retrieval"]
+    E --> F["LLM"]
+    F --> G["Acao de retorno"]
 ```
 
 ## Pratica

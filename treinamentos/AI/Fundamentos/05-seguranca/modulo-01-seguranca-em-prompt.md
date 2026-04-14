@@ -81,14 +81,14 @@ Referencia:
 
 ## Mapa mental do fluxo
 
-```text
-usuario ou dado externo
-  -> entrada nao confiavel
-  -> filtragem e delimitacao
-  -> prompt do sistema
-  -> modelo
-  -> saida validada
-  -> tool call ou resposta final
+```mermaid
+flowchart TD
+    A[usuario ou dado externo] --> B[entrada nao confiavel]
+    B --> C[filtragem e delimitacao]
+    C --> D[prompt do sistema]
+    D --> E[modelo]
+    E --> F[saida validada]
+    F --> G[tool call ou resposta final]
 ```
 
 ## Pratica

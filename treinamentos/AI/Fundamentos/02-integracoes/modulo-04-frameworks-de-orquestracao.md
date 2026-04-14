@@ -36,13 +36,13 @@ Quando o framework vira camada opaca:
 
 ## Mapa mental do fluxo
 
-```text
-entrada
-  -> chain ou workflow
-  -> retriever ou ferramenta
-  -> prompt final
-  -> LLM
-  -> saida validada
+```mermaid
+flowchart LR
+    A["Entrada"] --> B["Chain ou workflow"]
+    B --> C["Retriever ou ferramenta"]
+    C --> D["Prompt final"]
+    D --> E["LLM"]
+    E --> F["Saida validada"]
 ```
 
 ## Pratica
