@@ -59,6 +59,34 @@ Referencia:
 - Paper RRF: https://dl.acm.org/doi/10.1145/1236.1257
 - Documentacao Weaviate sobre hybrid search: https://weaviate.io/developers/weaviate/search/hybrid
 
+### Reranking: bi-encoders vs cross-encoders
+
+O retrieval inicial usa **bi-encoders**: o documento e a query sao codificados separadamente e comparados por similaridade vetorial. Isso escala bem mas sacrifica precisao.
+
+O reranking usa **cross-encoders**: query e documento sao processados juntos em uma unica passagem. O modelo tem acesso a relacao direta entre os dois — mais preciso mas muito mais lento.
+
+Fluxo tipico:
+
+```text
+query
+  -> bi-encoder retrieval (top 50-100 candidatos)
+  -> cross-encoder reranker (reordena, retorna top 5-10)
+  -> LLM com contexto enxuto e mais relevante
+```
+
+Por que isso importa:
+
+- retrieval com bi-encoder e rapido mas impreciso
+- reranker com cross-encoder e lento mas resolve ambiguidade
+- sem reranker, o modelo recebe documentos mediocres no topo do contexto
+- com reranker, o custo sobe mas a qualidade do RAG melhora sensivelmente
+
+Modelos de reranking disponiveis:
+
+- Cohere Rerank: https://docs.cohere.com/docs/rerank-overview
+- Jina Reranker: https://jina.ai/reranker/
+- BGE Reranker (open): https://huggingface.co/BAAI/bge-reranker-v2-m3
+
 ## Mapa mental do fluxo
 
 ```text
