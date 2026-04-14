@@ -62,6 +62,35 @@ Observabilidade e privacidade precisam coexistir. O criterio e registrar o sufic
 - `sensivel`: retencao curta, mascaramento e justificativa de acesso
 - `altamente sensivel`: retencao minima ou inexistente em logs; prefira identificadores, hashes ou resumos
 
+### Ameacas de privacidade especificas de LLMs
+
+Alem de vazamento por prompt, LLMs podem expor dados de treinamento por outros vetores.
+
+**Memorization:**
+- LLMs memorizam trechos do dataset de treinamento
+- dados pessoais, senhas, codigos proprietarios podem ser extraidos
+- quanto maior o modelo e mais vezes um dado apareceu no treino, maior o risco
+- Paper de referencia: https://arxiv.org/abs/2202.07646
+
+**Membership inference:**
+- ataque que testa se um dado especifico (texto, documento, email) fez parte do dataset de treinamento
+- implicacoes legais relevantes em contextos com dados de saude, financeiros ou sigilosos
+- Paper de referencia: https://arxiv.org/abs/2112.03570
+
+**Model inversion:**
+- dado acesso a saidas do modelo, tenta reconstruir dados de entrada usados no treinamento
+- mais relevante em modelos de classificacao, mas pesquisado em LLMs
+- Paper de referencia: https://arxiv.org/abs/2104.02778
+
+**Como isso afeta decisoes de design:**
+
+- nao treinar modelos proprios com dados de usuarios sem anonimizacao
+- avaliar risco de memorization antes de usar modelos publicos em dominio sensivel
+- em fine-tuning com dados proprios: usar differential privacy quando possivel
+- ao usar APIs publicas: nao enviar dados que nao possam ser expostos
+
+Referencia do acervo: `avancado/international-ai-safety-report.pdf`
+
 ## Mapa mental do fluxo
 
 ```text
