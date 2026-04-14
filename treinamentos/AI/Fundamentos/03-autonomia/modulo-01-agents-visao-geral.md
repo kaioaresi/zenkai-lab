@@ -55,12 +55,14 @@ Nas APIs modernas (Anthropic, OpenAI, Google), o agente acessa ferramentas por m
 
 O fluxo e:
 
-```text
-sistema define as ferramentas disponiveis (nome, descricao, schema de input)
-  -> LLM decide qual ferramenta chamar e com quais parametros
-  -> sistema executa a ferramenta
-  -> resultado entra no contexto do LLM
-  -> LLM continua ou conclui
+```mermaid
+flowchart TD
+    A[sistema define ferramentas disponíveis] --> B[LLM decide ferramenta e parâmetros]
+    B --> C[sistema executa a ferramenta]
+    C --> D[resultado entra no contexto do LLM]
+    D --> E{LLM continua ou conclui?}
+    E -->|continua| B
+    E -->|conclui| F[resposta final]
 ```
 
 Por que isso e central para agentes:
@@ -82,14 +84,15 @@ Referencias:
 
 ## Mapa mental do fluxo
 
-```text
-objetivo
-  -> contexto
-  -> decisao
-  -> ferramenta
-  -> observacao
-  -> nova decisao
-  -> conclusao
+```mermaid
+flowchart TD
+    A[objetivo] --> B[contexto]
+    B --> C[decisao]
+    C --> D[ferramenta]
+    D --> E[observacao]
+    E --> F{nova decisao}
+    F -->|continua| C
+    F -->|concluido| G[conclusao]
 ```
 
 ## Pratica
