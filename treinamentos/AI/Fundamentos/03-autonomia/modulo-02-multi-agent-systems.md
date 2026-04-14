@@ -26,13 +26,26 @@ Um multi-agent system e uma arquitetura em que dois ou mais agentes colaboram, n
 - dificil de monitorar e testar
 - coordenacao vira complexidade sem ganho real
 
-### Padroes principais
+### Padroes principais de coordenacao
 
-- supervisor
-- router
-- swarm
-- blackboard
-- contract-net
+- **supervisor**: um agente orquestra e delega para subagentes especializados. O supervisor conhece o objetivo global; os subagentes nao precisam.
+
+- **router**: classifica a tarefa e encaminha para o agente mais adequado. Sem retorno ao router apos a execucao — handoff unico.
+
+- **swarm**: agentes descentralizados passam controle entre si com base no contexto. Sem supervisor central. Cada agente pode transferir para outro ao detectar que a tarefa saiu do seu escopo.
+
+- **blackboard**: agentes leem e escrevem em um espaco de conhecimento compartilhado. Cada agente age quando ve informacao relevante para ele. Nao ha mensagens diretas entre agentes.
+
+- **contract-net**: agente gerenciador anuncia uma tarefa; agentes candidatos fazem "propostas" (declarando capacidade e disponibilidade); o gerenciador escolhe o melhor candidato e atribui a tarefa. Inspirado em contratos de mercado. Util quando agentes tem capacidades heterogeneas e a atribuicao precisa ser dinamica.
+  - Referencia: https://dl.acm.org/doi/10.1145/1236.1257
+
+Escolha de padrao:
+
+- problema hierarquico e bem definido → supervisor
+- roteamento por especialidade → router
+- colaboracao fluida sem hierarquia → swarm
+- conhecimento compartilhado e leitura ativa → blackboard
+- capacidades heterogeneas e atribuicao dinamica → contract-net
 
 ### Decisao de arquitetura
 
