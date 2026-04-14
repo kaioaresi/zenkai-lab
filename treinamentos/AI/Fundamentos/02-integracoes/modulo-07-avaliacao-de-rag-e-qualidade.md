@@ -29,6 +29,33 @@ Um pipeline de RAG nao esta pronto quando recupera documentos. Ele so fica util 
 - judge model nao substitui rubrica bem definida
 - metricas operacionais nao medem qualidade de conteudo por si so
 
+### Frameworks de avaliacao de RAG
+
+Avaliar RAG manualmente nao escala. Os frameworks abaixo automatizam as metricas principais:
+
+**RAGAS:**
+- avalia: faithfulness, answer relevancy, context precision, context recall
+- usa LLM como juiz interno para as metricas
+- produce um score por dimensao, nao apenas um numero agregado
+- documentacao: https://docs.ragas.io/en/stable/
+
+**TruLens:**
+- framework mais amplo para avaliacao de aplicacoes LLM
+- suporta RAG triad: groundedness, answer relevance, context relevance
+- integra com LangChain, LlamaIndex e outros frameworks
+- documentacao: https://www.trulens.org/
+
+**Metricas principais que esses frameworks cobrem:**
+
+| Metrica | O que mede |
+|---------|-----------|
+| Faithfulness | A resposta esta apoiada pelos documentos recuperados? |
+| Answer relevancy | A resposta responde a pergunta feita? |
+| Context precision | Os documentos recuperados sao relevantes para a query? |
+| Context recall | Todos os documentos necessarios foram recuperados? |
+
+Ponto critico: essas metricas sao automatizadas mas dependem de um LLM juiz. Os limites do juiz afetam os numeros. Sempre calibre com uma amostra humana antes de confiar no numero agregado.
+
 ## Mapa mental do fluxo
 
 ```text
