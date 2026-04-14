@@ -51,15 +51,15 @@ O mesmo texto pode gerar contagens bem diferentes em tokenizers distintos.
 
 ## Mapa mental do fluxo
 
-```text
-texto bruto
-  -> tokenizer
-  -> ids discretos
-  -> embeddings
-  -> processamento do modelo
-  -> ids de saida
-  -> detokenizacao
-  -> texto final
+```mermaid
+flowchart TD
+    A[texto bruto] --> B[tokenizer]
+    B --> C[ids discretos]
+    C --> D[embeddings]
+    D --> E[processamento do modelo]
+    E --> F[ids de saida]
+    F --> G[detokenizacao]
+    G --> H[texto final]
 ```
 
 ## Pratica
