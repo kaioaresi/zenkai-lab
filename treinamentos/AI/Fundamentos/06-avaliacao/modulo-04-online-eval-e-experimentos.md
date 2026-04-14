@@ -26,6 +26,46 @@ Offline eval nao encerra o problema. Em producao, o comportamento real depende d
 - evitar experimento sem controle
 - observar impacto em custo e qualidade
 
+### Rollout seguro: canary e shadow mode
+
+Trocar um modelo em producao sem estrategia de rollout e um risco operacional.
+
+**Canary release:**
+- nova versao do modelo recebe uma fracao do trafego real (ex: 1%, 5%, 10%)
+- metricas da nova versao sao comparadas com a versao atual em paralelo
+- rollout aumenta gradualmente se as metricas ficarem dentro do limite
+- rollback imediato se uma metrica critica piorar
+
+```text
+trafego total
+  -> 95% -> modelo atual
+  -> 5%  -> modelo candidato
+              -> metricas comparadas
+              -> decisao de expandir ou reverter
+```
+
+**Shadow mode:**
+- toda requisicao e processada pelo modelo atual (resposta real)
+- a mesma requisicao e processada em paralelo pelo modelo candidato (sem retornar ao usuario)
+- a saida do candidato e avaliada offline
+- nenhum usuario e exposto ao modelo candidato ate a validacao
+
+Quando usar cada um:
+
+| Cenario | Abordagem |
+|---------|-----------|
+| Mudanca de prompt apenas | Canary com % pequena |
+| Novo modelo, mesmo comportamento esperado | Shadow mode primeiro, depois canary |
+| Mudanca critica em dominio sensivel | Shadow mode ate confianca alta |
+| Feature nova com comportamento diferente | Canary com grupo de usuarios voluntarios |
+
+**Metricas criticas para decidir rollout:**
+- task success rate
+- latencia p50 e p99
+- custo por requisicao
+- taxa de fallback ativado
+- score de qualidade (judge ou humano)
+
 ## Mapa mental do fluxo
 
 ```text
