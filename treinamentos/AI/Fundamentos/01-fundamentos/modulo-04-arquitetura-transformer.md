@@ -106,15 +106,15 @@ Logits nao sao a resposta final. Eles sao pontuacoes brutas que depois passam po
 
 ## Mapa mental do fluxo
 
-```text
-tokens
-  -> embeddings
-  -> informacao posicional
-  -> self-attention
-  -> causal mask
-  -> feed-forward
-  -> repeticao em camadas
-  -> logits
+```mermaid
+flowchart TD
+    A[tokens] --> B[embeddings]
+    B --> C[informacao posicional]
+    C --> D[self-attention]
+    D --> E[causal mask]
+    E --> F[feed-forward]
+    F --> G[repeticao em camadas]
+    G --> H[logits]
 ```
 
 ## Pratica
