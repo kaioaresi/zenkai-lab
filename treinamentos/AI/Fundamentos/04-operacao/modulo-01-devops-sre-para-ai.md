@@ -39,14 +39,14 @@ Um sistema de AI madura quando:
 
 ## Mapa mental do fluxo
 
-```text
-requisicao
-  -> validacao
-  -> roteamento
-  -> chamada LLM / tools
-  -> logs e traces
-  -> fallback ou resposta
-  -> medicao operacional
+```mermaid
+flowchart TD
+    A[requisicao] --> B[validacao]
+    B --> C[roteamento]
+    C --> D[chamada LLM / tools]
+    D --> E[logs e traces]
+    E --> F[fallback ou resposta]
+    F --> G[medicao operacional]
 ```
 
 ## Pratica
