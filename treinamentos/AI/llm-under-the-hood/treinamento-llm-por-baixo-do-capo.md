@@ -152,6 +152,8 @@ Em qualquer entrada e saida do modelo.
 - prompt entra tokenizado
 - geracao sai como IDs e depois e detokenizada
 
+
+
 ### Conceito: por que nao usar so palavras
 
 #### Por que existe
@@ -176,6 +178,31 @@ Exemplo conceitual:
 - `apologizing` pode virar `apolog` + `izing`
 
 Isso reduz o problema de palavras fora do vocabulario.
+
+### Conceitos importantes
+
+**Embeddings**
+Representação numérica (vetores) dos tokens.
+Transformam IDs discretos em valores contínuos que capturam significado e contexto.
+
+**Logits**
+Valores brutos gerados pelo modelo antes de virar probabilidade.
+Cada logit representa “o quão provável” um token é, mas ainda não normalizado.
+
+**Softmax (contexto dos logits)**
+Função que converte logits em probabilidades (soma = 1).
+Permite comparar e escolher o próximo token.
+
+**Sampling (Decoding)**
+Estratégia usada para escolher o próximo token com base nas probabilidades.
+Pode ser:
+
+- Escolher o mais provável (greedy)
+- Ou introduzir aleatoriedade (temperature, top-k, top-p)
+
+**Detokenização**
+Processo de converter tokens (ou IDs) de volta para texto legível.
+É o último passo antes da resposta ser exibida.
 
 #### Onde/quando e utilizado
 
@@ -209,9 +236,33 @@ Dois tokenizers diferentes podem decompor o mesmo texto em comprimentos muito di
 
 #### Onde/quando e utilizado
 
-- escolha de modelo
-- comparacao entre provedores
-- ajuste de pipelines com documentos longos
+Em qualquer interação com um modelo de linguagem (LLM), tanto na entrada (input) quanto na saída (output).
+
+- O prompt é tokenizado, convertido em tokens e depois em IDs numéricos, que são transformados em embeddings para processamento pelo modelo
+- A geração não sai diretamente como IDs prontos: o modelo produz logits (pontuações), que são convertidos em probabilidades; a partir disso, um token é selecionado (sampling), gerando um ID
+- O ID selecionado é então detokenizado, sendo convertido novamente para texto legível
+
+```mermaid
+flowchart LR
+    A[Texto de entrada] --> B[Tokenização]
+    B --> C[Tokens]
+    C --> D[Token IDs]
+    D --> E[Embeddings]
+
+    E --> F[Transformer Layers]
+    F --> G[Logits]
+
+    G --> H[Softmax]
+    H --> I[Distribuição de Probabilidade]
+
+    I --> J[Sampling / Decoding Strategy]
+    J --> K[Seleção do próximo Token ID]
+
+    K --> L[Detokenização]
+    L --> M[Texto de saída]
+
+    M -->|Loop até condição de parada| B
+```
 
 ### Checkpoint
 
@@ -258,6 +309,31 @@ Esse vetor:
 - entrada do modelo
 - saida intermediaria de varios blocos
 - modelos de representacao e de geracao
+
+```mermaid
+flowchart LR
+    A["Texto bruto"] --> B["Tokenização"]
+    B --> C["Token IDs"]
+
+    C --> D["Embedding Lookup\n(vocab_size x dim)"]
+    D --> E["Vetores densos"]
+
+    E --> F["Transformer Blocks\n(attention + MLP)"]
+
+    F --> G["Hidden States"]
+
+    G --> H["Projeção para vocabulário"]
+    H --> I["Logits"]
+
+    I --> J["Softmax"]
+    J --> K["Probabilidades"]
+
+    K --> L["Sampling"]
+    L --> M["Token ID escolhido"]
+
+    M --> N["Detokenização"]
+    N --> O["Texto gerado"]
+```
 
 ### Conceito: embedding contextualizado
 
@@ -313,7 +389,7 @@ O embedding de entrada normalmente combina:
 
 Em modelos mais modernos, muitas vezes usa-se `RoPE`.
 
-### Conceito: RoPE
+### Conceito: RoPE (Rotary Positional Embedding)
 
 #### Por que existe
 
