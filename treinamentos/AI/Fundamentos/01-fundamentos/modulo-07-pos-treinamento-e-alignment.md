@@ -53,6 +53,28 @@ Nao e necessario dominar a matematica aqui, mas e importante entender o papel:
 - nao garantem verdade
 - nao substituem avaliacao de qualidade
 
+#### RLAIF e Constitutional AI
+
+RLAIF (Reinforcement Learning from AI Feedback) substitui ou complementa o feedback humano usando outro modelo de linguagem como avaliador.
+
+Vantagens em relacao ao RLHF puro:
+
+- escala com menos custo de anotacao humana
+- pode ser mais consistente em dominios bem definidos
+
+Limite: o avaliador automatico pode reforcar seus proprios vieses.
+
+**Constitutional AI** e uma variante da Anthropic que usa um conjunto de principios (uma "constituicao") para guiar o ajuste do modelo. O modelo aprende a criticar suas proprias saidas com base nesses principios antes de receber feedback externo.
+
+- Paper original (Anthropic): https://arxiv.org/abs/2212.08073
+- Documentacao Anthropic: https://www.anthropic.com/research/constitutional-ai-harmlessness-from-ai-feedback
+
+Por que isso importa:
+
+- Claude e modelos similares passam por Constitutional AI
+- entender essa camada ajuda a prever comportamento e limites do modelo em producao
+- RLAIF e a direcao dominante para alignment em escala
+
 ### Base model vs instructed model
 
 Um modelo base pode completar texto muito bem, mas nao necessariamente obedecer instrucoes como um assistente.
