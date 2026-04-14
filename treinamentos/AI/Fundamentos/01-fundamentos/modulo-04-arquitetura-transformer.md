@@ -50,6 +50,24 @@ Uma leitura util:
 
 Como o Transformer nao possui ordem sequencial embutida como uma RNN, ele precisa de sinal de posicao para distinguir sequencias com os mesmos tokens em ordens diferentes.
 
+#### Variantes modernas de codificacao posicional
+
+O encoding posicional absoluto do paper original funciona mas tem limite de extrapolacao para contextos maiores do que os vistos no treino.
+
+Variantes modernas resolvem esse problema de formas diferentes:
+
+- **RoPE (Rotary Position Embedding)**: rotaciona os vetores Q e K no espaco de atencao com base na posicao relativa. Extrapola melhor para contextos longos e e base dos modelos LLaMA, Mistral e Qwen.
+  - Paper: https://arxiv.org/abs/2104.09864
+
+- **ALiBi (Attention with Linear Biases)**: adiciona um bias linear negativo ao score de atencao conforme a distancia entre tokens aumenta. Nao usa embedding posicional; a posicao entra diretamente no calculo de atencao.
+  - Paper: https://arxiv.org/abs/2108.12409
+
+Por que isso importa na pratica:
+
+- modelos com RoPE escalam melhor com tecnicas como YaRN e context extension
+- a escolha de encoding posicional afeta como o modelo se comporta em documentos longos
+- ao usar um modelo em producao com contexto extenso, vale conferir qual variante ele usa
+
 ### Causal masking
 
 Em LLMs autoregressivos, o modelo nao pode olhar para tokens futuros ao prever o proximo token.
@@ -154,6 +172,8 @@ Depois explique o desenho como se estivesse ensinando outra pessoa.
 
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
+- Paper RoPE: https://arxiv.org/abs/2104.09864
+- Paper ALiBi: https://arxiv.org/abs/2108.12409
 
 ## Apoio interno opcional
 
