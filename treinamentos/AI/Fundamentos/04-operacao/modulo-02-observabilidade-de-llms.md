@@ -1,0 +1,107 @@
+# Modulo 02 - Observabilidade de LLMs
+
+## Contexto
+
+Se um sistema com LLM erra, muitas vezes o problema nao e obvio. Pode ser prompt, contexto, retrieval, tool use, modelo, latencia ou custo.
+
+Este modulo existe para tornar o comportamento do sistema visivel.
+
+## Conceitos
+
+### O que observar
+
+- prompts e respostas
+- tokens de entrada e saida
+- latencia por etapa
+- eventos de tool call
+- erros e retries
+- fontes recuperadas em RAG
+
+### Formas de observabilidade
+
+- logs estruturados
+- tracing distribuido
+- metricas agregadas
+- snapshots redigidos de prompts e saidas
+- correlacao por request id
+
+### Telemetria segura
+
+Observabilidade em AI precisa evitar o erro oposto ao de “voar cego”: registrar tudo sem criterio. O padrao correto e:
+
+- registrar o necessario para diagnostico
+- redigir dados sensiveis antes de persistir
+- controlar retencao por classe de dado
+- separar telemetria operacional de trilha de auditoria
+- limitar acesso a conteudo bruto quando ele existir por excecao
+
+### Classes de dado
+
+- `publico`: pode entrar em logs operacionais com baixo risco
+- `interno`: pode ser registrado com redaction e retencao limitada
+- `sensivel`: exige mascaramento, acesso restrito e justificativa de guarda
+- `altamente sensivel`: nao deve ir para log bruto; use somente identificadores ou resumos
+
+### O que observar nao resolve sozinho
+
+Observabilidade nao corrige o problema. Ela reduz o tempo para:
+
+- localizar a causa
+- reproduzir o erro
+- medir impacto
+- decidir uma acao
+
+## Mapa mental do fluxo
+
+```text
+entrada
+  -> execucao do sistema
+  -> eventos observados
+  -> logs / traces / metricas
+  -> analise de causa
+  -> ajuste tecnico
+```
+
+## Pratica
+
+### Pratica principal
+
+Desenhe os pontos de observacao de uma aplicacao com:
+
+1. chamada a LLM
+2. retrieval
+3. ferramenta externa
+4. resposta final
+
+### Pratica com AI
+
+Use a AI para:
+
+- propor quais campos devem entrar no log
+- diferenciar um log util de um log poluido
+- revisar um plano de redaction para prompts, respostas e tool calls
+- simular um incidente e pedir diagnostico pelo trace
+
+### Entrega do modulo
+
+Crie uma lista minima de eventos e campos que deveriam ser registrados em uma aplicacao com LLM, indicando o que deve ser redigido e quanto tempo cada classe de dado pode ser retida.
+
+## Falhas comuns
+
+- logar texto demais sem estrutura
+- nao correlacionar requisicao, retrieval e tool use
+- medir somente erro final e ignorar passos intermediarios
+- registrar conteudo bruto sem necessidade operacional
+- confundir observabilidade com monitoramento superficial
+
+## Checklist de dominio
+
+- consigo definir o que registrar em uma chamada de AI
+- consigo relacionar log, trace e metrica
+- consigo localizar onde uma resposta foi degradada
+- consigo pensar em reproduzibilidade de incidente
+
+## Referencia do acervo
+
+- `avancado/llm-engineers-handbook.pdf`
+- `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`

@@ -1,0 +1,103 @@
+# Modulo 01 - Seguranca em Prompt
+
+## Contexto
+
+Prompt e uma interface de controle, nao apenas texto de entrada. Quando essa interface e exposta a usuarios, documentos ou ferramentas externas, ela vira superficie de ataque.
+
+Este modulo existe para ensinar como identificar e conter prompt injection antes que ela se torne um problema operacional.
+
+## Conceitos
+
+### O que e prompt injection
+
+Prompt injection e a tentativa de induzir o modelo a ignorar instrucoes legitimas e seguir comandos maliciosos, ambiguidade manipulada ou contexto contaminado.
+
+Pode ocorrer de forma:
+
+- direta, quando o usuario envia uma instrucao maliciosa explicitamente
+- indireta, quando a injecao vem de documento, pagina web, email ou outro dado recuperado
+
+### Por que isso e perigoso
+
+Porque o modelo nao distingue automaticamente:
+
+- dado confiavel
+- instrucao do sistema
+- instrucao do usuario
+- conteudo recuperado
+- comando de ferramenta
+
+### O que precisa ser protegido
+
+- instrucoes de sistema
+- politica do assistente
+- escopo das ferramentas
+- contexto recuperado
+- saidas que sao repassadas a outras camadas
+
+### Defesas basicas
+
+- separacao clara entre instrucoes e dados
+- delimitadores explicitos de contexto
+- validacao de saida
+- minimo privilegio para tools
+- redacao de prompts para ignorar instrucoes de dados nao confiaveis
+
+## Mapa mental do fluxo
+
+```text
+usuario ou dado externo
+  -> entrada nao confiavel
+  -> filtragem e delimitacao
+  -> prompt do sistema
+  -> modelo
+  -> saida validada
+  -> tool call ou resposta final
+```
+
+## Pratica
+
+### Pratica principal
+
+Analise tres cenarios:
+
+1. prompt injection direta do usuario
+2. injecao indireta vinda de um documento recuperado
+3. tentativa de fazer o modelo vazar instrucoes internas
+
+Para cada caso, responda:
+
+- qual e o vetor de ataque
+- qual limite foi violado
+- qual mitigacao primaria deve existir
+
+### Pratica com AI
+
+Use a AI para:
+
+- redigir um prompt mais resistente a injecao
+- propor delimitadores e politicas de separacao de dados
+- comparar uma defesa fraca com uma defesa forte
+
+### Entrega do modulo
+
+Escreva um checklist curto com pelo menos 5 medidas para reduzir prompt injection em uma aplicacao com LLM.
+
+## Falhas comuns
+
+- tratar todo texto como confiavel
+- misturar instrucoes com documentos recuperados
+- depender apenas de "instrucoes no prompt" como defesa
+- achar que o modelo sempre vai obedecer a hierarquia desejada
+
+## Checklist de dominio
+
+- consigo explicar o que e prompt injection sem exagero
+- consigo distinguir ataque direto de indireto
+- consigo propor barreiras de entrada e de saida
+- consigo revisar um fluxo e achar onde a injecao pode entrar
+
+## Referencia do acervo
+
+- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `avancado/international-ai-safety-report.pdf`

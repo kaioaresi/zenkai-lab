@@ -1,0 +1,84 @@
+# Modulo 06 - Groundedness, Retrieval e Task Success
+
+## Contexto
+
+Em sistemas com RAG, agentes e ferramentas, a pergunta nao e apenas se a resposta parece boa. A pergunta correta e se ela foi sustentada pelo contexto certo e se a tarefa foi realmente concluida.
+
+## Conceitos
+
+### Groundedness
+
+- resposta sustentada por fonte ou contexto valido
+- reduz alucinacao
+- nao significa apenas citar fonte, mas usar a fonte corretamente
+
+### Task success
+
+- objetivo da tarefa foi alcançado
+- pode ser diferente de "resposta bonita"
+- e essencial em fluxos com ferramentas
+
+### Retrieval quality
+
+- precisao
+- recall
+- cobertura
+- relevancia
+- reranking
+
+### Tool success rate
+
+- taxa de chamadas de ferramenta que realmente geram resultado util
+- pode expor problemas de orquestracao, schema ou contexto
+
+## Mapa mental do fluxo
+
+```text
+pergunta do usuario
+  -> recuperacao
+  -> resposta com contexto
+  -> uso de ferramenta
+  -> verificacao de fonte
+  -> sucesso da tarefa
+```
+
+## Pratica
+
+### Pratica principal
+
+A partir de um caso de RAG ou agente, avalie:
+
+1. se a resposta esta grounded
+2. se a tarefa foi concluida
+3. se o retrieval trouxe contexto suficiente
+4. se a ferramenta foi usada com sucesso
+
+### Pratica com AI
+
+Use a AI para:
+
+- classificar falhas de groundedness
+- sugerir metricas de retrieval
+- explicar porque uma tarefa falhou mesmo com resposta plausivel
+
+### Entrega do modulo
+
+Entregue um relatorio com task success, retrieval quality e tool success rate por caso.
+
+## Falhas comuns
+
+- confundir citação com groundedness
+- medir so relevancia de chunk
+- ignorar sucesso da tarefa
+- nao separar erro de retrieval, erro de ferramenta e erro de resposta
+
+## Checklist de dominio
+
+- consigo medir groundedness de forma pratica
+- consigo diferenciar retrieval ruim de resposta ruim
+- consigo avaliar sucesso da tarefa e da ferramenta
+
+## Referencia do acervo
+
+- `intermediario/hands-on-rag-for-production.pdf`
+- `avancado/llm-engineers-handbook.pdf`

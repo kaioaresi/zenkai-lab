@@ -1,0 +1,91 @@
+# Modulo 02 - RAG: Pipeline e Recuperacao
+
+## Contexto
+
+RAG e a estrategia mais comum para conectar conhecimento externo ao LLM sem depender apenas do parametro do modelo.
+
+Este modulo existe para transformar RAG de slogan em pipeline observavel.
+
+## Conceitos
+
+### O que e RAG
+
+RAG e um padrao em que o sistema:
+
+- recupera informacao relevante
+- injeta esse contexto no prompt
+- gera resposta com base no material recuperado
+
+### Etapas tipicas
+
+- ingestao
+- chunking
+- embedding
+- indexacao
+- retrieval
+- reranking ou filtro
+- montagem do contexto
+- geracao
+- avaliacao de qualidade do retrieval e da resposta
+
+### Por que RAG e util
+
+- reduz dependencia de memorizacao do modelo
+- facilita atualizacao de conhecimento
+- melhora rastreabilidade da resposta
+- permite fontes e contexto mais controlados
+- permite medir retrieval separadamente de geracao
+
+## Mapa mental do fluxo
+
+```text
+documentos
+  -> chunking
+  -> embeddings
+  -> indice
+  -> consulta
+  -> retrieval
+  -> contexto recuperado
+  -> LLM
+  -> resposta
+```
+
+## Pratica
+
+Monte um RAG pequeno com:
+
+1. base documental reduzida
+2. chunking consistente
+3. consulta real com retorno de fontes
+4. avaliacao simples de relevancia e faithfulness
+5. comparacao entre baseline e uma versao com reranking ou filtro
+6. registro de pelo menos uma rubrica de aceitacao
+
+Depois teste:
+
+- chunk grande demais
+- chunk pequeno demais
+- consulta ambigua
+- fonte desatualizada
+- resposta com citacao errada ou ausente
+
+## Falhas comuns
+
+- achar que RAG resolve qualquer alucinacao
+- usar chunking sem criterio
+- ignorar avaliacao de relevancia e de fidelidade
+- confundir busca textual com recuperacao semantica
+- nao separar erro de retrieval de erro de geracao
+
+## Checklist de dominio
+
+- consigo descrever as etapas de um pipeline RAG
+- consigo explicar por que chunking importa
+- consigo diagnosticar falha de retrieval separada de falha de geracao
+- consigo comparar duas versoes do pipeline com criterio objetivo
+- consigo justificar quando RAG faz mais sentido que fine-tuning
+
+## Referencia do acervo
+
+- `intermediario/hands-on-rag-for-production.pdf`
+- `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
