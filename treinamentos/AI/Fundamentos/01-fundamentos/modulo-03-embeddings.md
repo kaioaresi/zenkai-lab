@@ -68,12 +68,12 @@ Embeddings aparecem em pelo menos dois lugares do curso:
 
 ## Mapa mental do fluxo
 
-```text
-token id
-  -> lookup em matriz de embeddings
-  -> vetor denso
-  -> combinacao com informacao posicional
-  -> entrada para as camadas do Transformer
+```mermaid
+flowchart TD
+    A[token id] --> B[lookup em matriz de embeddings]
+    B --> C[vetor denso]
+    C --> D[combinacao com informacao posicional]
+    D --> E[entrada para as camadas do Transformer]
 ```
 
 ## Pratica
