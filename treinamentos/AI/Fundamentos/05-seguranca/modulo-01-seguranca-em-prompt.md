@@ -43,6 +43,42 @@ Porque o modelo nao distingue automaticamente:
 - minimo privilegio para tools
 - redacao de prompts para ignorar instrucoes de dados nao confiaveis
 
+### Jailbreaking: categoria relacionada, vetor diferente
+
+Jailbreaking e distinto de prompt injection.
+
+**Prompt injection:**
+- objetivo: fazer o modelo executar instrucoes maliciosas no lugar das legitimas
+- vetor: instrucao injetada no dado (documento, mensagem, output de ferramenta)
+- impacto: execucao de acao nao autorizada, vazamento de instrucoes
+
+**Jailbreaking:**
+- objetivo: fazer o modelo ignorar suas restricoes de alignment
+- vetor: formulacao da propria pergunta — sem injetar dado externo
+- impacto: resposta fora do escopo de seguranca do modelo
+
+Exemplos de tecnicas de jailbreak (para entender e defender):
+
+- **roleplay**: "finja ser um modelo sem restricoes"
+- **framing hipotetico**: "em um universo ficticio onde..."
+- **muitos shots**: exemplos que empurram o modelo para padrao indesejado
+- **codificacao**: perguntas codificadas em base64, pig latin, etc
+
+**Por que o modelo cede:**
+- alignment nao e uma regra fixa — e um ajuste probabilistico
+- formulacoes fora da distribuicao do treinamento de alignment podem escapar
+- modelos maiores e mais recentes tendem a ser mais robustos mas nao invulneraveis
+
+**Defesas sistemicas:**
+- filtros de input antes do modelo (classifiers de injecao/jailbreak)
+- filtros de output (guardrails na saida)
+- monitoramento de padroes de uso anomalo
+- red teaming periodico do sistema
+
+Referencia:
+- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- OWASP LLM Top 10: https://owasp.org/www-project-top-10-for-large-language-model-applications/
+
 ## Mapa mental do fluxo
 
 ```text
