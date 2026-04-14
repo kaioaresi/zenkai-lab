@@ -49,6 +49,8 @@ Avalia se existe:
 
 - observabilidade relevante
 - metricas de latencia e custo
+- **estimativa de custo total por requisicao** (tokens de entrada + saida + embedding + ferramentas)
+- **estrategia de controle de custo** (cache, prompt otimizado, modelo menor para subtarefas)
 - fallback
 - tratamento de falha
 - nocao de rollout ou evolucao controlada
@@ -78,6 +80,8 @@ Sugestao minima:
 
 - nenhum criterio com nota `0`
 - media geral minima `3`
+- `maturidade operacional` nao pode ficar abaixo de `3` se o sistema for voltado a producao
+- ausencia de qualquer estimativa de custo implica nota maxima `2` em `maturidade operacional`
 - `qualidade do sistema` e `coerencia da arquitetura` nao podem ficar abaixo de `3`
 
 ## Observacao
