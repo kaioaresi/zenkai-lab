@@ -31,6 +31,39 @@ Este modulo existe para comparar as estrategias de deploy de forma pragmatica.
 - ignorar restricoes de compliance e dados
 - subestimar custo de operacao do self-hosted
 
+### Quantizacao: viabilizando self-hosted
+
+Modelos com bilhoes de parametros em float32 ou float16 nao cabem em hardware comum. Quantizacao reduz a precisao numerica para diminuir uso de VRAM e aumentar velocidade de inferencia.
+
+**Formatos e tecnicas principais:**
+
+**GGUF (usado com llama.cpp):**
+- formato de arquivo portavel para inferencia em CPU e GPU mista
+- suporta varios niveis de quantizacao (Q4_K_M, Q5_K_M, Q8_0, etc)
+- padrao de fato para self-hosted local com Ollama, LM Studio
+- repositorio: https://github.com/ggml-org/llama.cpp
+
+**AWQ (Activation-aware Weight Quantization):**
+- quantizacao em 4-bit que preserva os pesos mais importantes por ativacao
+- melhor qualidade que quantizacao ingenua em 4-bit
+- Paper: https://arxiv.org/abs/2306.00978
+
+**GPTQ:**
+- quantizacao por camada usando segunda ordem de informacao do gradiente
+- muito usado para modelos carregados em GPU com bibliotecas como AutoGPTQ
+- Paper: https://arxiv.org/abs/2210.17323
+
+**Regra pratica de escolha:**
+
+| Cenario | Recomendacao |
+|---------|-------------|
+| Laptop/desktop sem GPU potente | GGUF com llama.cpp ou Ollama |
+| GPU consumer (RTX 3090/4090) | GGUF GPU ou GPTQ |
+| GPU datacenter (A100, H100) | float16 ou AWQ |
+| Maxima qualidade, hardware disponivel | float16 sem quantizacao |
+
+Troca de qualidade: quantizacao reduz VRAM e aumenta velocidade, mas introduz pequena degradacao de qualidade. Q4 tende a ser o ponto de equilibrio para maioria dos casos.
+
 ## Mapa mental do fluxo
 
 ```text
