@@ -8,6 +8,27 @@ Este modulo existe para tornar esse ciclo visivel, controlavel e depuravel.
 
 ## Conceitos
 
+### ReAct: o nome desse padrao na literatura
+
+O ciclo `thought -> action -> observation` descrito neste modulo e conhecido na literatura como **ReAct** (Reasoning + Acting).
+
+O paper original (2022) mostrou que intercalar raciocinio explicito com acoes melhora desempenho em tarefas que exigem uso de ferramentas.
+
+- Paper: https://arxiv.org/abs/2210.03629
+- Nome completo: "ReAct: Synergizing Reasoning and Acting in Language Models"
+
+Por que nomear importa:
+
+- frameworks como LangChain, LangGraph e smolagents usam "ReAct" como nome de agente
+- a documentacao de APIs e bibliotecas referencia o paper ao descrever o padrao
+- saber o nome permite buscar variantes, criticas e evolucoes na literatura
+
+**Variantes conhecidas:**
+- **ReAct basico**: thought -> action -> observation em loop
+- **Reflexion**: adiciona uma etapa de auto-avaliacao antes da proxima acao
+  - Paper: https://arxiv.org/abs/2303.11366
+- **Plan-and-Execute**: separa planejamento de execucao em fases distintas
+
 ### O ciclo base
 
 ```text
