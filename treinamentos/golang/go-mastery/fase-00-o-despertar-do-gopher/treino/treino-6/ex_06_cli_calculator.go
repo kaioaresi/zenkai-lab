@@ -78,8 +78,11 @@ func Subtracao(a, b float64) float64 {
 func Multiplicacao(a, b float64) float64 {
 	return a * b
 }
-func Divisao(a, b float64) float64 {
-	return a / b
+func Divisao(a, b float64) (float64, error) {
+	if b == 0 {
+		return 0, fmt.Errorf("cannot divide by zero!")
+	}
+	return a / b, nil
 }
 func Potencia(a, b float64) float64 {
 	return math.Pow(a, b)
@@ -88,10 +91,18 @@ func Raiz(a float64) float64 {
 	return math.Sqrt(a)
 }
 
+func addHistorico(h []string, entry string) []string {
+	if len(h) >= 10 {
+		h = h[1:]
+	}
+	return append(h, entry)
+}
+
 func main() {
 
 	var input int
 	var number1, number2 float64
+	hist := []string{}
 
 	for {
 		fmt.Println(menu)
@@ -113,7 +124,67 @@ func main() {
 			fmt.Printf("digite segundo número: ")
 			fmt.Scan(&number2)
 
-			fmt.Printf("Resultado: %.2f + %.2f = %.2f\n", number1, number2, Soma(number1, number2))
+			resultado := Soma(number1, number2)
+			fmt.Printf("Resultado: %.2f + %.2f = %.2f\n", number1, number2, resultado)
+			hist = addHistorico(hist, fmt.Sprintf("%.2f + %.2f = %.2f", number1, number2, resultado))
+		case 2:
+			fmt.Printf("digite primeiro número: ")
+			fmt.Scan(&number1)
+
+			fmt.Printf("digite segundo número: ")
+			fmt.Scan(&number2)
+
+			resultado := Subtracao(number1, number2)
+
+			fmt.Printf("Resultado: %.2f - %.2f = %.2f\n", number1, number2, resultado)
+			hist = addHistorico(hist, fmt.Sprintf("%.2f - %.2f = %.2f", number1, number2, resultado))
+		case 3:
+			fmt.Printf("digite primeiro número: ")
+			fmt.Scan(&number1)
+
+			fmt.Printf("digite segundo número: ")
+			fmt.Scan(&number2)
+
+			resultado := Multiplicacao(number1, number2)
+
+			fmt.Printf("Resultado: %.2f * %.2f = %.2f\n", number1, number2, resultado)
+			hist = addHistorico(hist, fmt.Sprintf("%.2f * %.2f = %.2f", number1, number2, resultado))
+		case 4:
+			fmt.Printf("digite primeiro número: ")
+			fmt.Scan(&number1)
+
+			fmt.Printf("digite segundo número: ")
+			fmt.Scan(&number2)
+
+			resultado, err := Divisao(number1, number2)
+			if err != nil {
+				fmt.Println("Error: ", err)
+				continue
+			}
+			fmt.Printf("Resultado: %.2f / %.2f = %.2f\n", number1, number2, resultado)
+			hist = addHistorico(hist, fmt.Sprintf("%.2f / %.2f = %.2f", number1, number2, resultado))
+		case 5:
+			fmt.Printf("digite primeiro número: ")
+			fmt.Scan(&number1)
+
+			fmt.Printf("digite segundo número: ")
+			fmt.Scan(&number2)
+
+			resultado := Potencia(number1, number2)
+			fmt.Printf("Resultado: %.2f ^ %.2f = %.2f\n", number1, number2, resultado)
+			hist = addHistorico(hist, fmt.Sprintf("%.2f ^ %.2f = %.2f", number1, number2, resultado))
+		case 6:
+			fmt.Printf("digite primeiro número: ")
+			fmt.Scan(&number1)
+
+			resultado := Raiz(number1)
+			fmt.Printf("Resultado: √%.2f = %.2f\n", number1, resultado)
+			hist = addHistorico(hist, fmt.Sprintf("√%.2f = %.2f", number1, resultado))
+		case 7:
+			fmt.Println("############ Historico ############")
+			for i, v := range hist {
+				fmt.Printf("Execução %d° input %v\n", i+1, v)
+			}
 		default:
 			fmt.Println("Opção invalida!")
 		}
