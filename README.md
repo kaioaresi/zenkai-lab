@@ -40,20 +40,16 @@ Only real technical depth.
 
 | Treinamento | Descrição | Níveis | Base |
 |---|---|---|---|
-| [AI Fundamentos](./treinamentos/AI/fundamentos/) | Dos conceitos de ML até LLMs e MLOps | 3 níveis (18 módulos) | Stanford CS229, MIT 6.S191, fast.ai |
-| [Prompt Engineering](./treinamentos/AI/prompt-engineering/) | Domínio completo de prompt engineering para IA generativa | 4 níveis + Desafio Final (17 módulos) | Prompt Engineering for Generative AI (O'Reilly, 2024) |
-| [Multi-Agent Systems](./treinamentos/AI/multi-agent-systems/) | De zero a arquiteto de sistemas multi-agentes autônomos | 3 atos / 9 fases | Agentic Architectural Patterns (Packt, 2026) |
-| [Claude Code](./treinamentos/AI/claude/) | Domínio do Claude Code como agente de engenharia | 4 níveis (23 módulos) | Documentação oficial Anthropic |
-| [Claude Certified Architect](./treinamentos/AI/claude-certified-architect/) | Preparação completa para certificação Claude Certified Architect (Foundations) | 5 domínios (30 módulos) + 6 simulados + Simulado Final 50 questões | Exam Guide Anthropic + Agent SDK + MCP + Claude API |
-| [AIOps](./treinamentos/AI/aiops/) | De fundamentos a produção: observabilidade, ML e agentes para SRE | 3 fases (18 semanas) | Google SRE, ITIL, Modern Observability |
-| [MCP](./treinamentos/AI/mcp/) | Domínio do Model Context Protocol para conectar LLMs a ferramentas e dados | 5 fases (5 semanas) | Spec oficial Anthropic |
+| [AI Fundamentos](./treinamentos/AI/Fundamentos/) | Trilha única consolidada: de LLMs a sistemas de agentes seguros e avaliados | 7 fases (concluído) | Stanford, MIT, fast.ai, Zenkai Lab |
+| [Claude Code](./treinamentos/AI/claude/) | Domínio do Claude Code como agente de engenharia do terminal ao deploy | 4 níveis (18 módulos) | Documentação oficial Anthropic |
+| [Claude Certified Architect](./treinamentos/AI/claude-certified-architect/) | Preparação completa para certificação Claude Certified Architect (Foundations) | 5 domínios (30 módulos) + 6 simulados + Simulado Final | Exam Guide Anthropic + Agent SDK + MCP + Claude API |
 
 ### Cloud
 
 | Treinamento | Descrição | Níveis | Base |
 |---|---|---|---|
 | [AWS Solutions Architect Associate (SAA-C03)](./treinamentos/cloud/aws/certification/associate/solutions-architect/) | Preparação completa para certificação AWS SAA-C03 | 13 módulos + Simulado Final | Guia oficial AWS |
-| [GitHub Actions](./treinamentos/cloud/github-actions/) | Treinamento direto ao ponto para criar pipelines de CI/CD com o básico necessário | 1 módulo prático (2 horas) | Prática guiada + templates operacionais |
+| [GitHub Actions](./treinamentos/pipeline/github-actions/) | Treinamento direto ao ponto para criar pipelines de CI/CD com o básico necessário | 1 módulo prático (2 horas) | Prática guiada + templates operacionais |
 
 ### Golang
 
