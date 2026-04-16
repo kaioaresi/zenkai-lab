@@ -4,6 +4,10 @@
 
 Todo LLM opera sobre tokens, nao sobre texto bruto. Quem nao entende isso erra custo, contexto, limites de entrada e comportamento do modelo.
 
+## Definicao curta
+
+Tokenizacao e o processo que transforma texto bruto em unidades discretas que o modelo consegue representar, contar e processar.
+
 ## Conceitos
 
 ### O que e um token
@@ -38,6 +42,13 @@ Tokenizacao por subpalavra resolve melhor:
 - multilinguismo
 - vocabularios muito grandes
 
+Na pratica, isso evita dois extremos ruins:
+
+- ter um vocabulario pequeno demais, que fragmenta tudo em excesso
+- ter um vocabulario gigante demais, que explode custo e manutencao
+
+Subpalavras viram um meio-termo pragmatico. Elas permitem reaproveitar partes recorrentes de palavras, lidar melhor com termos raros e manter o sistema operacional em escala.
+
 ### Impacto real dos tokens
 
 Tokens afetam diretamente:
@@ -48,6 +59,50 @@ Tokens afetam diretamente:
 - qualidade da resposta
 
 O mesmo texto pode gerar contagens bem diferentes em tokenizers distintos.
+
+Isso explica um erro comum de iniciantes: olhar para um paragrafo curto e assumir que ele "quase nao custa nada". Dependendo do formato, esse texto pode virar bem mais tokens do que parece.
+
+Exemplos que costumam inflar tokenizacao:
+
+- listas longas com marcadores repetidos
+- JSON com muitas chaves e labels verbosas
+- historico colado sem filtro
+- codigo com identacao, simbolos e nomes tecnicos
+- tabelas exportadas como texto cru
+
+## Por que esse conceito existe
+
+O modelo nao consegue operar diretamente sobre texto humano. Ele precisa de uma forma padronizada de segmentar entrada para conectar vocabulario, ids, embeddings e inferencia.
+
+## O que esse conceito explica em sistemas reais
+
+- por que custo depende do formato do prompt, nao apenas do assunto
+- por que JSON, codigo e tabelas podem consumir mais contexto do que parecem
+- por que a mesma ideia pode ocupar quantidades diferentes de tokens em idiomas e tokenizers diferentes
+
+Ele tambem explica por que otimizar prompt nao e so "escrever menos". Em muitos casos, o ganho vem de reduzir redundancia estrutural, consolidar instrucoes e cortar delimitadores desnecessarios.
+
+## O que esse conceito nao resolve sozinho
+
+Entender tokenizacao nao explica sozinho:
+
+- relevancia semantica
+- qualidade de raciocinio
+- alinhamento de comportamento
+- corretude factual
+
+## Trade-offs do tema
+
+- granularidade menor melhora cobertura de vocabulario, mas pode aumentar comprimento da sequencia
+- tokenizacao mais eficiente reduz custo, mas nao corrige instrucoes ruins
+- estruturas detalhadas podem ajudar clareza, mas tambem inflar consumo de contexto
+
+## Nao confundir com
+
+- token != palavra
+- tokenizacao != embedding
+- token budget != qualidade garantida
+- contagem de caracteres != contagem de tokens
 
 ## Mapa mental do fluxo
 
@@ -61,6 +116,20 @@ flowchart TD
     F --> G[detokenizacao]
     G --> H[texto final]
 ```
+
+## Diagnostico aplicado
+
+Se um prompt ficou caro, truncado ou com contexto desperdicado, pergunte:
+
+1. o problema esta no conteudo ou no formato?
+2. ha repeticao, delimitadores excessivos ou historico inutil?
+3. o texto foi organizado para humanos ou para caber bem no budget de tokens?
+
+Exemplo de leitura tecnica:
+
+- se o prompt tem pouco conteudo novo, mas muita moldura, o problema tende a ser formato
+- se o modelo para antes do fim, o problema pode ser budget de entrada + saida
+- se o contexto estoura cedo em fluxos longos, o problema pode estar menos no modelo e mais na politica de compactacao
 
 ## Pratica
 
@@ -88,6 +157,16 @@ Escolha 3 prompts reais e estime:
 - qual desperdiça contexto
 - qual pode ser reescrito de forma mais eficiente
 
+### Exercicio diagnostico
+
+Voce tem tres entradas:
+
+1. um paragrafo curto em linguagem natural
+2. o mesmo conteudo em JSON detalhado
+3. o mesmo conteudo com historico de 20 mensagens anteriores
+
+Sem contar tokens exatamente, ordene do mais barato para o mais caro e justifique o raciocinio estrutural.
+
 ## Falhas comuns
 
 - tratar token como sinônimo de palavra
@@ -106,3 +185,8 @@ Escolha 3 prompts reais e estime:
 
 - `fundamentos-basicos/modelos-praticos-de-linguas-grandes.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
+
+Use essas referencias assim:
+
+- `modelos-praticos-de-linguas-grandes.pdf`: para entender tokenizacao como etapa que converte texto em unidades operacionais e conecta vocabulario, ids e representacao vetorial
+- `foundation-of-large-language-models.pdf`: para ganhar precisao na ideia de token sequence, pretraining e relacao entre tokenizacao e modelagem autoregressiva

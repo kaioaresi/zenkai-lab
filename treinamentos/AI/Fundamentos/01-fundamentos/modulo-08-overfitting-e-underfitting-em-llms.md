@@ -4,6 +4,10 @@
 
 Mesmo em um curso focado em sistemas com LLMs, o aluno precisa entender que qualidade nao depende apenas de prompt. Existem limites de ajuste, generalizacao e capacidade do modelo.
 
+## Definicao curta
+
+Overfitting e perda de generalizacao por ajuste excessivamente estreito, e underfitting e incapacidade do modelo ou adaptacao de aprender o padrao necessario.
+
 ## Conceitos
 
 ### Overfitting
@@ -16,6 +20,8 @@ No contexto de LLMs, isso pode aparecer em:
 - datasets pequenos e enviesados
 - respostas excessivamente especializadas em um padrao artificial
 
+Em linguagem de produto, isso costuma aparecer como um sistema que "foi bem demais na demo e mal demais fora dela".
+
 ### Underfitting
 
 Underfitting acontece quando o modelo nao aprende o suficiente para capturar o padrao necessario.
@@ -26,6 +32,8 @@ Isso pode aparecer em:
 - ajuste insuficiente
 - dataset fraco
 - tarefa mal especificada
+
+Aqui o comportamento tipico nao e especializacao estreita demais, mas incapacidade persistente de atender o padrao mesmo quando o caso de uso e recorrente e bem definido.
 
 ### Como pensar isso em LLMs
 
@@ -39,11 +47,51 @@ O diagnostico correto precisa separar:
 - falha de retrieval
 - falha de avaliacao
 
+Essa separacao e o coracao do modulo. Em sistemas com LLMs, diagnostico ruim quase sempre leva a arquitetura errada:
+
+- problema de contexto vira tentativa desnecessaria de fine-tuning
+- problema de retrieval vira culpa no modelo
+- problema de avaliacao vira opiniao subjetiva sobre "parece pior"
+
 ### Sinal pratico importante
 
 Se um problema melhora muito com contexto melhor, talvez nao fosse problema de treino.
 
 Se um problema exige comportamento recorrente e estavel em um dominio fechado, talvez prompting nao baste e algum tipo de ajuste seja necessario.
+
+## Por que esse conceito existe
+
+Nem todo erro observado em LLMs vem da mesma camada do sistema. O conceito existe para separar limites reais de ajuste de problemas que na verdade sao de prompt, contexto, retrieval ou avaliacao.
+
+## O que esse conceito explica em sistemas reais
+
+- por que um modelo pode parecer excelente em exemplos parecidos e falhar fora deles
+- por que fine-tuning estreito pode criar respostas artificiais e superespecializadas
+- por que alguns erros persistem mesmo depois de melhorar o prompt
+
+Tambem explica por que nem sempre faz sentido "mexer no modelo" primeiro. Muitas vezes a melhora mais barata e correta vem de contexto, retrieval ou forma de avaliacao.
+
+## O que esse conceito nao resolve sozinho
+
+Essa lente nao resolve sozinha:
+
+- escolha de arquitetura
+- qualidade de retrieval
+- definicao de benchmark
+- desenho de produto
+
+## Trade-offs do tema
+
+- mais especializacao pode melhorar desempenho local, mas piorar generalizacao
+- ajuste insuficiente preserva generalidade, mas pode nao atender o dominio
+- diagnostico apressado pode levar a fine-tuning desnecessario
+
+## Nao confundir com
+
+- overfitting != qualquer especializacao
+- underfitting != qualquer resposta ruim
+- erro de modelo != erro de contexto
+- alucinacao != explicacao unica para toda falha
 
 ## Mapa mental do fluxo
 
@@ -55,6 +103,20 @@ saida ruim
   -> retrieval falhou?
   -> ajuste ficou estreito demais?
 ```
+
+## Diagnostico aplicado
+
+Quando a saida estiver ruim, teste primeiro a natureza da falha:
+
+1. melhora com contexto melhor ou continua ruim?
+2. falha apenas fora de exemplos parecidos com treino?
+3. o problema some com retrieval, prompt melhor ou mudanca de modelo?
+
+Uma heuristica util:
+
+- melhora muito com contexto melhor: suspeite menos de treino
+- piora fora do padrao visto no ajuste: suspeite mais de sobreespecializacao
+- falha sempre, mesmo em casos centrais: suspeite de capacidade insuficiente ou ajuste fraco
 
 ## Pratica
 
@@ -84,6 +146,14 @@ Analise 3 situacoes:
 
 Classifique cada uma e justifique.
 
+### Exercicio diagnostico
+
+Para cada frase abaixo, diga se ela e tecnicamente fraca, razoavel ou forte:
+
+1. "Se respondeu mal, precisamos fine-tunar"
+2. "Se melhorou com mais contexto, talvez o problema nao fosse o modelo"
+3. "Se foi bem so nos exemplos parecidos com treino, preciso testar generalizacao antes de comemorar"
+
 ## Falhas comuns
 
 - chamar toda resposta ruim de alucinacao
@@ -103,3 +173,9 @@ Classifique cada uma e justifique.
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `avancado/a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`
+
+Use essas referencias assim:
+
+- `foundation-of-large-language-models.pdf`: para ligar generalizacao, adaptacao e limites do modelo de forma conceitualmente mais precisa
+- `llm-engineers-handbook.pdf`: para leitura de avaliacao, qualidade de dados e impacto de ajuste estreito em sistemas reais
+- `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: para observar riscos de especializacao excessiva em processos de fine-tuning

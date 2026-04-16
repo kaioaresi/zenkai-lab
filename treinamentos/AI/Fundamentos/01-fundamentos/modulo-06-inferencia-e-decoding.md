@@ -4,6 +4,10 @@
 
 Depois de entender a arquitetura, o aluno precisa entender o momento em que o modelo deixa de produzir logits e passa a escolher tokens reais. E nesse ponto que muitos sistemas mudam de comportamento.
 
+## Definicao curta
+
+Inferencia e o uso do modelo treinado para gerar saidas, e decoding e a politica que transforma distribuicoes de probabilidade em tokens concretos.
+
 ## Conceitos
 
 ### Inferencia nao e treino
@@ -18,6 +22,16 @@ Inferencia usa os parametros aprendidos para produzir respostas.
 O Transformer produz logits para o proximo token.
 
 Esses logits sao transformados em uma decisao de geracao por uma estrategia de decoding.
+
+Em alto nivel, o fluxo e:
+
+1. o modelo pontua todos os proximos tokens possiveis
+2. essas pontuacoes viram uma distribuicao utilizavel
+3. regras de decoding filtram ou reescalam essa distribuicao
+4. um token e escolhido
+5. o token escolhido volta para o contexto e altera o passo seguinte
+
+Ou seja: decoding nao e detalhe cosmetico. Ele participa diretamente do comportamento observavel.
 
 ### Greedy decoding
 
@@ -39,6 +53,8 @@ Limite:
 Em vez de sempre escolher o maior valor, o modelo amostra a partir da distribuicao.
 
 Isso aumenta variabilidade e pode melhorar criatividade ou cobertura de respostas.
+
+Mas sampling ruim tambem aumenta deriva. Se a distribuicao ja esta fragil em uma tarefa precisa, mais aleatoriedade pode piorar tudo sem adicionar valor real.
 
 ### Temperature
 
@@ -64,6 +80,8 @@ Exemplos:
 - assistente criativo: pode tolerar mais variacao
 - extracao estruturada: tende a pedir mais controle
 
+Uma boa pergunta de engenharia nao e "qual parametro fica melhor?". E "qual grau de variacao e aceitavel para esta tarefa?".
+
 ### Stop sequences e saida estruturada
 
 Inferencia real tambem precisa saber quando parar.
@@ -81,6 +99,40 @@ Quando o sistema suporta seed, fica mais facil reproduzir respostas em testes e 
 
 Isso nao significa que o modelo e "fixo". Significa apenas que o processo de amostragem fica mais controlado.
 
+## Por que esse conceito existe
+
+O modelo nao entrega texto pronto. Ele entrega logits, e o sistema precisa decidir como converter essas pontuacoes em uma sequencia observavel.
+
+## O que esse conceito explica em sistemas reais
+
+- por que o mesmo prompt pode gerar respostas diferentes
+- por que tarefas estruturadas pedem mais controle de geracao
+- por que custo final tambem depende do tamanho e da parada da saida
+
+Tambem explica por que um benchmark mal controlado pode enganar: se voce nao fixa estrategia de geracao, fica dificil saber se a diferenca veio do modelo ou da politica de decoding.
+
+## O que esse conceito nao resolve sozinho
+
+Decoding nao resolve sozinho:
+
+- falta de conhecimento no modelo
+- contexto ruim
+- alinhamento insuficiente
+- falhas de avaliacao do sistema
+
+## Trade-offs do tema
+
+- mais controle melhora consistencia, mas pode reduzir variedade
+- mais variabilidade pode ampliar cobertura, mas aumentar risco de deriva
+- saida longa pode ser util, mas aumenta custo e tempo de resposta
+
+## Nao confundir com
+
+- logits != resposta final
+- sampling != criatividade garantida
+- temperatura alta != resposta melhor
+- reproducibilidade != verdade
+
 ## Mapa mental do fluxo
 
 ```text
@@ -90,6 +142,20 @@ contexto
   -> token entra no contexto
   -> processo repete ate stop
 ```
+
+## Diagnostico aplicado
+
+Se o sistema estiver instavel entre execucoes, investigue:
+
+1. a tarefa pede determinismo ou exploracao?
+2. temperatura, top-k ou top-p estao adequados ao caso?
+3. a variacao observada vem do decoding ou da falta de contexto?
+
+Sinais uteis:
+
+- se a estrutura muda muito entre execucoes, suspeite de variabilidade excessiva
+- se a resposta repete ou entra em loop, suspeite de politica de geracao mal ajustada
+- se todas as respostas sao consistentemente ruins, o problema pode estar antes do decoding
 
 ## Pratica
 
@@ -120,6 +186,15 @@ Escolha um caso de uso e defina:
 - criterio de parada
 - formato de saida esperado
 
+### Exercicio diagnostico
+
+Um sistema de extracao JSON esta falhando de forma intermitente. Liste tres causas possiveis em ordem de investigacao entre:
+
+- decoding
+- prompt
+- contexto
+- modelo
+
 ## Falhas comuns
 
 - tratar logits como resposta final
@@ -141,3 +216,10 @@ Escolha um caso de uso e defina:
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `fundamentos-basicos/how-to-lower-your-llm-costs.pdf`
+
+Use essas referencias assim:
+
+- `foundation-of-large-language-models.pdf`: para a geracao autoregressiva e a passagem formal de distribuicao para escolha do proximo token
+- `llm-engineers-handbook.pdf`: para inferencia como problema tecnico de latencia, throughput e otimização
+- `how-to-lower-your-llm-costs.pdf`: para ligar escolhas de geracao a custo e consumo de tokens
+- `modelos-praticos-de-linguas-grandes.pdf`: como apoio complementar para parametros de geracao e limite de `max_new_tokens`

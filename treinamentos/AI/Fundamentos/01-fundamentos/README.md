@@ -46,6 +46,77 @@ Ao final desta fase, o aluno deve entregar:
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/foundation-of-large-language-models.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/llm-engineers-handbook.pdf`
 
+## Mapa de referencias por modulo
+
+### Modulo 02 - Tokens e Tokenizacao
+
+- `modelos-praticos-de-linguas-grandes.pdf`: tokenizacao, vocabulario e passagem de texto para representacao operacional
+- `foundation-of-large-language-models.pdf`: formulacao mais precisa de token, token sequence e papel da tokenizacao no pretraining
+
+### Modulo 03 - Embeddings
+
+- `modelos-praticos-de-linguas-grandes.pdf`: intuicao de embeddings densos e diferenca entre representacoes estaticas e contextuais
+- `llm-engineers-handbook.pdf`: embeddings em sistemas reais, similaridade vetorial e uso em retrieval
+- `foundation-of-large-language-models.pdf`: embeddings e representacao sequencial no pipeline de modelos de linguagem
+
+### Modulo 04 - Arquitetura Transformer
+
+- `modelos-praticos-de-linguas-grandes.pdf`: transicao de RNNs para attention e motivacao da arquitetura Transformer
+- `foundation-of-large-language-models.pdf`: self-attention, masking, variantes de pretraining e comportamento autoregressivo
+- `llm-engineers-handbook.pdf`: leitura aplicada do impacto arquitetural em inferencia e custo
+
+### Modulo 05 - Janela de Contexto
+
+- `modelos-praticos-de-linguas-grandes.pdf`: definicao de context length e implicacao em modelos generativos
+- `llm-engineers-handbook.pdf`: custo, latencia e limites praticos do uso de contexto
+- `how-to-lower-your-llm-costs.pdf`: uso eficiente de tokens e reducao de desperdicio
+
+### Modulo 06 - Inferencia e Decoding
+
+- `foundation-of-large-language-models.pdf`: formulacao de geracao sequencial e previsao autoregressiva
+- `modelos-praticos-de-linguas-grandes.pdf`: passagem de logits para decisao de token e parametros de geracao
+- `llm-engineers-handbook.pdf`: inferencia como problema de latencia, throughput e otimização
+
+### Modulo 07 - Pos-treinamento e Alignment
+
+- `foundation-of-large-language-models.pdf`: adaptacao via fine-tuning e papel das instrucoes
+- `llm-engineers-handbook.pdf`: supervised fine-tuning, preference alignment e avaliacao
+- `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: base de aprofundamento para ajuste supervisionado
+
+### Modulo 08 - Overfitting e Underfitting em LLMs
+
+- `foundation-of-large-language-models.pdf`: relacao entre pretraining, adaptacao e capacidade de generalizacao
+- `llm-engineers-handbook.pdf`: avaliacao, qualidade de dados e riscos de ajuste estreito
+- `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: sinais de especializacao excessiva em cenarios de fine-tuning
+
+## Padrao editorial dos modulos 02 a 08
+
+Os modulos 02 a 08 passam a seguir este padrao minimo:
+
+1. `Contexto`
+2. `Definicao curta`
+3. `Conceitos`
+4. `Por que esse conceito existe`
+5. `O que esse conceito explica em sistemas reais`
+6. `O que esse conceito nao resolve sozinho`
+7. `Trade-offs do tema`
+8. `Nao confundir com`
+9. `Mapa mental do fluxo`
+10. `Diagnostico aplicado`
+11. `Pratica`
+12. `Checklist de dominio`
+13. `Referencia do acervo`
+
+## Progressao entre modulos
+
+- Modulo 02 prepara a leitura de custo, contexto e entrada real do modelo
+- Modulo 03 mostra como tokens viram representacoes numericas uteis
+- Modulo 04 explica como essas representacoes interagem dentro do Transformer
+- Modulo 05 mostra por que contexto e um recurso limitado, mesmo com boa arquitetura
+- Modulo 06 mostra como a saida final depende da politica de geracao
+- Modulo 07 explica por que o comportamento observado tambem depende de pos-treinamento
+- Modulo 08 fecha a fase com criterio de diagnostico entre ajuste, contexto, prompt e sistema
+
 ## Observacao pedagogica
 
 Esta fase deliberadamente evita excesso de implementacao. O foco aqui e formar criterio tecnico. Quando houver pratica, ela deve servir para testar compreensao, nao para fingir profundidade com demos vazias.
