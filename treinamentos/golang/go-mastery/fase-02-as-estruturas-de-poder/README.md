@@ -131,21 +131,71 @@ type ReadWriter interface {
 ### Métodos
 
 ```go
-// Value receiver — não modifica o original
+type Pessoa struct {
+    Nome  string
+    Idade int
+}
+```
+
+#### Camada 1 — O essencial
+
+Método é uma **função com receiver**: ela fica associada a um tipo e expressa
+comportamento desse valor. Em Go, isso é o que transforma um struct de "só dados"
+em algo que também sabe operar sobre si.
+
+```go
 func (p Pessoa) Apresentar() string {
     return fmt.Sprintf("Olá, eu sou %s e tenho %d anos", p.Nome, p.Idade)
 }
 
-// Pointer receiver — MODIFICA o original
 func (p *Pessoa) Aniversario() {
     p.Idade++
 }
-
-// Quando usar ponteiro?
-// 1. Quando precisa modificar o struct
-// 2. Quando o struct é grande (evita cópia)
-// 3. Para consistência: se UM método usa ponteiro, TODOS devem usar
 ```
+
+> "A method is a function that is attached to a variable." — *Go for DevOps*, p. 45
+
+#### Camada 2 — Como funciona por dentro
+
+- **Value receiver (`T`)** recebe uma cópia do valor. Ótimo para leitura pura.
+- **Pointer receiver (`*T`)** recebe acesso ao original. Use quando precisa mutar ou quer evitar cópia de um struct grande.
+- **Regra do method set**: `T` expõe só métodos com receiver por valor; `*T` expõe os métodos por valor **e** por ponteiro.
+- **Açúcar sintático**: se a variável é endereçável, Go insere `&` automaticamente em chamadas como `p.Aniversario()`.
+
+```go
+p := Pessoa{Nome: "Ada", Idade: 36}
+
+fmt.Println(p.Apresentar()) // receiver por valor
+p.Aniversario()             // Go usa &p por trás, porque p é endereçável
+fmt.Println(p.Idade)        // 37
+```
+
+> "If the struct type should be a pointer, then make all methods pointer methods." — *Go for DevOps*, p. 47
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **Misturar receivers confunde interface satisfaction**: se `Reset()` usa `*Contador`, então `Contador` pode deixar de satisfazer uma interface que `*Contador` satisfaz.
+- **Value receiver copia**: para structs pequenos isso costuma ser barato; para structs grandes, pode doer mais que a chamada em si.
+- **Nem toda mutação exige `*T`**: um método em um tipo baseado em `map` ou `slice` pode alterar o conteúdo mesmo com receiver por valor, porque o header já referencia dados compartilhados.
+
+```go
+type Contador struct{ n int }
+
+func (c *Contador) Reset() { c.n = 0 }
+
+type Zerador interface {
+    Reset()
+}
+
+var c Contador
+// var z Zerador = c  // erro: Contador não tem method set suficiente
+var z Zerador = &c    // OK
+_ = z
+```
+
+> "It is important to remember that a struct is not a reference type." — *Go for DevOps*, p. 46
+
+**Leitura sugerida:** *Go for DevOps* — seção "Adding methods to a type" e "Changing a field's value in a method" (p. 45-47); *Go, from the beginning* — seção "Adding implementation to structs" (p. 59).
 
 ### Ponteiros
 
@@ -194,13 +244,11 @@ var p *Contador   // nil
 ### Interfaces
 
 ```go
-// Interface = contrato de comportamento
 type Shape interface {
     Area() float64
     Perimeter() float64
 }
 
-// Circulo satisfaz Shape IMPLICITAMENTE
 type Circle struct {
     Radius float64
 }
@@ -230,24 +278,72 @@ func (r Rectangle) Perimeter() float64 {
 func PrintInfo(s Shape) {
     fmt.Printf("Área: %.2f, Perímetro: %.2f\n", s.Area(), s.Perimeter())
 }
+```
 
-// Uso
+#### Camada 1 — O essencial
+
+Interface em Go descreve **comportamento**, não estrutura. Ela responde à pergunta
+"o que esse valor sabe fazer?" em vez de "quais campos ele tem?".
+
+```go
 PrintInfo(Circle{Radius: 5})
 PrintInfo(Rectangle{Width: 10, Height: 5})
 ```
 
+> "An interface is meant to communicate something different, a behaviour." — *Go, from the beginning*, p. 67
+
+#### Camada 2 — Como funciona por dentro
+
+- Implementação é **implícita**: não existe `implements`. Se o tipo tem os métodos, ele satisfaz a interface.
+- Um valor de interface guarda um par conceitual **(tipo concreto, valor concreto)**.
+- A regra de **method set** volta aqui: se a interface exige um método com receiver `*T`, normalmente quem satisfaz a interface é `*T`, não `T`.
+
+```go
+type Leitor interface {
+    Ler() string
+}
+
+type Documento struct{ titulo string }
+
+func (d Documento) Ler() string { return d.titulo }
+
+var l Leitor = Documento{titulo: "runbook"} // OK
+fmt.Println(l.Ler())
+```
+
+> "values must implement every method defined in the interface." — *Go for DevOps*, p. 50
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **Typed nil**: `var r *Repositorio = nil` dentro de `var x any = r` produz interface não-nil, porque o tipo concreto existe mesmo com valor nil.
+- **Interface muito grande acopla demais**: prefira contratos pequenos, focados em uma capacidade.
+- **Aceite interfaces, retorne structs** continua sendo um bom norte: na borda você abstrai; na saída você preserva capacidades do tipo concreto.
+
+```go
+type Repositorio struct{}
+
+func (r *Repositorio) String() string { return "repo" }
+
+var repo *Repositorio = nil
+var v fmt.Stringer = repo
+
+fmt.Println(repo == nil) // true
+fmt.Println(v == nil)    // false
+```
+
+> Referência: [go.dev/doc/faq#nil_error](https://go.dev/doc/faq#nil_error); [go.dev/ref/spec#Method_sets](https://go.dev/ref/spec#Method_sets) (typed nil e method sets sem cobertura direta adequada no acervo).
+
+**Leitura sugerida:** *Go, from the beginning* — capítulo "Interfaces" (p. 67-76); *Go for DevOps* — seção "Comprehending Go interfaces" (p. 49-52).
+
 ### Interface Vazia e Type Assertions
 
 ```go
-// any = alias para interface{} (Go 1.18+)
 func processar(valor any) {
-    // Type assertion
     str, ok := valor.(string)
     if ok {
         fmt.Println("É string:", str)
     }
 
-    // Type switch
     switch v := valor.(type) {
     case int:
         fmt.Println("Inteiro:", v)
@@ -260,6 +356,62 @@ func processar(valor any) {
     }
 }
 ```
+
+#### Camada 1 — O essencial
+
+`any` é só um alias de `interface{}`. Ele serve quando o tipo concreto só será
+conhecido em runtime. Para recuperar esse tipo, usamos **type assertion** ou
+**type switch**.
+
+```go
+processar("deploy")
+processar(42)
+```
+
+> "interface{} is Go's universal value container" — *Go for DevOps*, p. 51
+
+#### Camada 2 — Como funciona por dentro
+
+- `v, ok := x.(T)` é a forma **segura**: se o valor não for `T`, `ok` vem `false`.
+- `v := x.(T)` é a forma **assertiva**: se errar o tipo, acontece panic.
+- `switch v := x.(type)` é a forma idiomática quando você precisa tratar vários tipos concretos.
+
+```go
+func descrever(v any) string {
+    if s, ok := v.(string); ok {
+        return "string: " + s
+    }
+
+    switch x := v.(type) {
+    case int:
+        return fmt.Sprintf("int: %d", x)
+    default:
+        return fmt.Sprintf("tipo: %T", x)
+    }
+}
+```
+
+> "i.(string) is asserting that i is a string value." — *Go for DevOps*, p. 52
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **`any` demais costuma esconder modelagem ruim**: se o conjunto de comportamentos é conhecido, interface pequena costuma ser melhor.
+- **Para coleções homogêneas, generics vencem**: `[]T` preserva segurança de tipo e evita cascatas de assertion.
+- **Assertion é narrowing, não conversão**: `x.(MeuTipo)` só funciona se o valor já for daquele tipo concreto por baixo.
+
+```go
+func primeiro[T any](itens []T) (T, bool) {
+    if len(itens) == 0 {
+        var zero T
+        return zero, false
+    }
+    return itens[0], true
+}
+```
+
+> Referência: [go.dev/ref/spec#Type_assertions](https://go.dev/ref/spec#Type_assertions); [go.dev/blog/when-generics](https://go.dev/blog/when-generics) (trade-offs entre `any`, interfaces e generics sem cobertura direta suficiente no acervo).
+
+**Leitura sugerida:** *Go for DevOps* — subseções "The blank interface" e "Type assertion" (p. 51-52); *Go, from the beginning* — seção "Type assertions" (p. 72).
 
 ### Generics (Go 1.18+)
 
@@ -295,7 +447,6 @@ func Sum[T Number](nums []T) T {
 ### Stringer Interface
 
 ```go
-// fmt.Stringer — controle como seu tipo é impresso
 type Servidor struct {
     Host string
     Port int
@@ -304,10 +455,68 @@ type Servidor struct {
 func (s Servidor) String() string {
     return fmt.Sprintf("%s:%d", s.Host, s.Port)
 }
-
-srv := Servidor{"localhost", 8080}
-fmt.Println(srv) // "localhost:8080" (chama String() automaticamente)
 ```
+
+#### Camada 1 — O essencial
+
+`fmt.Stringer` é a interface da stdlib para dar uma representação textual legível a um
+tipo. Se seu tipo implementa `String() string`, `fmt` passa a usar isso automaticamente
+em impressão humana.
+
+```go
+srv := Servidor{"localhost", 8080}
+fmt.Println(srv) // localhost:8080
+```
+
+> "Types that implement Stringer will have their String() method called when passed to print functions in the fmt package." — *Go for DevOps*, p. 49
+
+#### Camada 2 — Como funciona por dentro
+
+- `String()` é para **saída humana**, logs simples e debugging rápido.
+- Isso não substitui serialização formal: `MarshalJSON`, `MarshalText` e afins continuam tendo papéis próprios.
+- Stringer também é ótimo para enums e tipos de domínio, onde `2` comunica menos que `StatusRunning`.
+
+```go
+type Status int
+
+const (
+    StatusPending Status = iota
+    StatusRunning
+    StatusFailed
+)
+
+func (s Status) String() string {
+    switch s {
+    case StatusPending:
+        return "pending"
+    case StatusRunning:
+        return "running"
+    case StatusFailed:
+        return "failed"
+    default:
+        return "unknown"
+    }
+}
+```
+
+> "Stringer is a real type defined in the standard library's fmt package." — *Go for DevOps*, p. 49
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **Recursão infinita**: dentro de `String()`, chamar `fmt.Sprintf("%v", s)` no mesmo tipo normalmente chama `String()` de novo.
+- **Custo de alocação**: em hot paths, gerar string toda hora pode pesar; às vezes é melhor log estruturado.
+- **Output humano não é contrato externo**: se outra máquina consome, prefira formato estável como JSON, CSV ou protocolo definido.
+
+```go
+func (s Servidor) String() string {
+    // Evita recursão: formata campos, não o próprio s com %v.
+    return fmt.Sprintf("%s:%d", s.Host, s.Port)
+}
+```
+
+> Referência: [pkg.go.dev/fmt#Stringer](https://pkg.go.dev/fmt#Stringer); [go.dev/doc/effective_go#formatting](https://go.dev/doc/effective_go#formatting) (pegadinhas de formatação e recursão sem cobertura direta suficiente no acervo).
+
+**Leitura sugerida:** *Go for DevOps* — seção "Comprehending Go interfaces" (p. 49-50), especialmente a nota sobre `Stringer`; `fmt` package docs para regras de formatação da stdlib.
 
 ## Conexão com infra-vision-analyzer
 
