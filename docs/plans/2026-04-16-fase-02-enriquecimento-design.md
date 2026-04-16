@@ -137,8 +137,125 @@ Fechamento de cada conceito: linha **"Leitura sugerida"** apontando 1-2 PDFs com
 
 ---
 
-## 8. Próximo passo
+## 8. Estado atual e próximos passos
 
-Invocar o skill `superpowers:writing-plans` para gerar o plano de implementação
-passo-a-passo da **Fase A** (structs + embedding + ponteiros), com referências
-específicas de páginas dos PDFs a serem lidas.
+### Estado atual
+
+- **Fase A concluída** e consolidada no commit `2f39b94`.
+- **Fase B concluída no conteúdo**: `Métodos`, `Interfaces`, `Interface Vazia e Type Assertions` e `Stringer Interface` já foram migrados para o template final validado.
+- **README alvo atualizado até o fim da Fase B**: `Structs`, `Embedding`, `Ponteiros`, `Métodos`, `Interfaces`, `Interface Vazia e Type Assertions` e `Stringer Interface` já seguem o template final.
+- **Plano da Fase B já gerado** em `docs/plans/2026-04-16-fase-02-fase-b-plan.md`.
+- **Fase C já pode ser planejada em detalhe**: resta apenas `Generics`, com foco em constraints, inferência de tipo, method constraints e trade-offs contra interfaces.
+
+### Próxima execução
+
+1. Executar o plano detalhado da Fase C (`docs/plans/2026-04-16-fase-02-fase-c-plan.md`).
+2. Enriquecer no README a seção `Generics (Go 1.18+)`.
+3. Apresentar diff para checkpoint humano antes do commit da Fase C.
+4. Registrar retrospectiva da Fase C neste design.
+5. Encerrar a Fase 02 com revisão final de consistência entre todas as seções.
+
+---
+
+## 9. Retrospectiva da Fase A (2026-04-16)
+
+- **Commit:** `2f39b94` — 1 arquivo, +112 / −26 (só o README da Fase 02).
+- **Tom, volume de citações (1 por camada), marcação de lacunas com `> Referência: go.dev/...`, H4 para camadas e mini-códigos didáticos:** todos confirmados pelo usuário como OK. Template mantido sem alteração para Fases B e C.
+- **Lacunas relevantes encontradas no acervo:**
+  - `go-from-the-beginning` não tem capítulo dedicado a ponteiros (TOC confirmado: pula de Interfaces p.67 para Your first project p.77).
+  - `efficient-golang-code` é carousel slide-deck de 8 páginas focado em patterns de redução de código — não serve como fonte conceitual para structs/embedding/ponteiros. Pode ser útil para *exemplos de código idiomático* nas Fases B/C.
+  - `data-types-in-golang` é carousel slide-deck enxuto (8-10 páginas), bom para definições-âncora curtas nas Camadas 1.
+- **Observação operacional:** páginas físicas do PDF `go-from-the-beginning` têm offset de ~+9 em relação aos números do TOC (frontmatter). Ao citar, sempre uso o número impresso no rodapé da página (numeração interna do livro), conforme regra do design.
+
+---
+
+## 10. Diretrizes de continuação
+
+- **Não reabrir decisões da Fase A** sem evidência de regressão: o template, tom e densidade de citações já foram aprovados.
+- **Reaproveitar exemplos existentes do README** como ponto de partida nas Camadas 1 sempre que possível; expandir apenas nas Camadas 2 e 3.
+- **Preferir fallback honesto** (`go.dev`, `Effective Go`) quando o acervo não cobrir bem Stringer, method sets, typed nil ou detalhes de type assertions.
+- **Preservar coerência entre conceitos vizinhos**:
+  - `Métodos` deve preparar o terreno para method sets em `Interfaces`.
+  - `Interfaces` deve preparar o terreno para narrowing em `Type assertions`.
+  - `Stringer` deve fechar a fase como aplicação concreta de interface da stdlib.
+- **Retrospectivas futuras** devem ser adicionadas neste mesmo documento, uma seção por fase, mantendo histórico de ajustes de estilo e lacunas do acervo.
+
+---
+
+## 11. Checkpoint operacional da retomada
+
+### Estado real do README no momento desta continuação
+
+- `Structs`, `Embedding` e `Ponteiros` já estão enriquecidos no template final.
+- `Métodos` já foi migrado para o template final com 3 camadas, citação por camada e "Leitura sugerida".
+- `Interfaces` já foi migrado para o template final, com fallback explícito para `typed nil` e method sets onde o acervo não cobre bem.
+- `Interface Vazia e Type Assertions` já foi migrado para o template final, incluindo trade-off explícito entre `any`, interfaces e generics.
+- `Generics` já existe como seção-base, mas continua fora do escopo imediato até o fechamento da Fase B.
+- `Stringer Interface` já foi migrado para o template final, com fallback oficial nas camadas onde o acervo não era suficiente.
+
+### Implicação prática
+
+O trabalho pendente da Fase B foi concluído: houve **migração completa de quatro seções** do formato antigo para o template validado na Fase A. O trabalho remanescente da Fase 02 agora se concentra exclusivamente em `Generics`.
+
+### Sequência recomendada de edição
+
+1. `Generics (Go 1.18+)`
+2. revisão de coerência cruzada com `Interfaces`
+3. revisão de coerência cruzada com `Interface Vazia e Type Assertions`
+
+Essa ordem preserva a progressão conceitual já definida: `Generics` fecha a fase como a forma moderna de escrever código reutilizável depois que interfaces e assertions já foram sedimentadas.
+
+---
+
+## 12. Riscos específicos da Fase B
+
+- **Method sets e receiver type**: alto risco de explicação confusa se `Métodos` e `Interfaces` forem escritos isoladamente. A mesma regra precisa aparecer com a mesma formulação nas duas seções.
+- **Typed nil em interfaces**: risco alto de simplificação excessiva. Se o acervo não trouxer uma frase realmente boa, é melhor usar fallback explícito da doc oficial do que uma citação fraca.
+- **Stringer**: o acervo pode não cobrir suficientemente bem a interface `fmt.Stringer`. Assumir desde já que fallback oficial é aceitável para Camadas 2 e 3.
+- **`any` versus generics**: evitar antecipar demais a Fase C. Em `Interface Vazia e Type Assertions`, basta marcar o trade-off; a explicação completa fica para `Generics`.
+
+### Regra de consistência editorial
+
+Quando uma pegadinha aparecer em mais de uma seção, a primeira ocorrência carrega a explicação principal e a segunda apenas referencia a regra já estabelecida. Neste ciclo:
+
+- explicação principal de **receiver type / method set** nasce em `Métodos`;
+- explicação principal de **typed nil** nasce em `Interfaces`;
+- explicação principal de **narrowing por assertion** nasce em `Interface Vazia e Type Assertions`.
+
+---
+
+## 13. Condição de saída da Fase B e gatilho da Fase C
+
+### Fase B é considerada encerrada quando
+
+- as quatro seções de comportamento estiverem no template de 3 camadas;
+- cada seção tiver citações literais válidas ou fallback explícito e honesto;
+- o diff tiver sido revisado em checkpoint humano;
+- a retrospectiva da Fase B estiver registrada neste arquivo;
+- existir um commit dedicado para a fase.
+
+### Só abrir a Fase C depois de registrar
+
+- quais lacunas do acervo permaneceram em method sets, typed nil, type assertions e Stringer;
+- se o volume textual de `Interfaces` ficou adequado ou precisa compressão;
+- se `Generics` deve seguir o mesmo peso das outras seções ou receber tratamento de capstone conceitual.
+
+---
+
+## 14. Retrospectiva da Fase B (2026-04-16)
+
+- **Escopo entregue:** `Métodos`, `Interfaces`, `Interface Vazia e Type Assertions` e `Stringer Interface` foram migrados do formato legado para o template completo de 3 camadas.
+- **Resultado editorial:** a progressão entre conceitos ficou coerente:
+  - `Métodos` agora prepara explicitamente method sets;
+  - `Interfaces` reaproveita essa base e concentra a pegadinha de `typed nil`;
+  - `Type assertions` assume o papel de narrowing controlado;
+  - `Stringer` fecha a fase com uma interface real da stdlib.
+- **Lacunas do acervo confirmadas:**
+  - `typed nil` não teve citação forte e precisa continuar com fallback oficial;
+  - `Stringer` teve cobertura suficiente para ancoragem conceitual, mas não para as pegadinhas de recursão e formatação;
+  - trade-offs entre `any` e generics também precisaram de fallback oficial.
+- **Qualidade do acervo por fonte nesta fase:**
+  - `go-from-the-beginning` foi útil para definição de interfaces, type assertions e encadeamento didático;
+  - `go-for-devops` foi a melhor fonte para métodos, `Stringer`, blank interface e a regra pragmática de consistência de receivers;
+  - `efficient-golang-code` e `error-handling-in-golang` não adicionaram material conceitual forte o bastante para citação principal nesta fase.
+- **Decisão mantida para a Fase C:** `Generics` deve seguir o mesmo template, mas com peso de capstone conceitual. A seção precisa enfatizar quando generics ajudam de fato e quando interface simples continua sendo a melhor escolha.
