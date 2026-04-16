@@ -142,18 +142,17 @@ Fechamento de cada conceito: linha **"Leitura sugerida"** apontando 1-2 PDFs com
 ### Estado atual
 
 - **Fase A concluída** e consolidada no commit `2f39b94`.
-- **Fase B concluída no conteúdo**: `Métodos`, `Interfaces`, `Interface Vazia e Type Assertions` e `Stringer Interface` já foram migrados para o template final validado.
-- **README alvo atualizado até o fim da Fase B**: `Structs`, `Embedding`, `Ponteiros`, `Métodos`, `Interfaces`, `Interface Vazia e Type Assertions` e `Stringer Interface` já seguem o template final.
+- **Fase B concluída** no commit `ebb724d`.
+- **Fase C concluída no conteúdo**: `Generics (Go 1.18+)` já foi migrado para o template final validado.
+- **README alvo atualizado ao fim da Fase 02**: todos os conceitos principais da fase já seguem o template final.
 - **Plano da Fase B já gerado** em `docs/plans/2026-04-16-fase-02-fase-b-plan.md`.
-- **Fase C já pode ser planejada em detalhe**: resta apenas `Generics`, com foco em constraints, inferência de tipo, method constraints e trade-offs contra interfaces.
+- **Plano da Fase C gerado e executado** em `docs/plans/2026-04-16-fase-02-fase-c-plan.md`.
 
 ### Próxima execução
 
-1. Executar o plano detalhado da Fase C (`docs/plans/2026-04-16-fase-02-fase-c-plan.md`).
-2. Enriquecer no README a seção `Generics (Go 1.18+)`.
-3. Apresentar diff para checkpoint humano antes do commit da Fase C.
-4. Registrar retrospectiva da Fase C neste design.
-5. Encerrar a Fase 02 com revisão final de consistência entre todas as seções.
+1. Revisão final de consistência da Fase 02 como um todo.
+2. Decidir se a mesma estratégia será aplicada à próxima fase do curso.
+3. Reutilizar este design como template-base para fases futuras, ajustando apenas lacunas do acervo e ordem dos conceitos.
 
 ---
 
@@ -190,20 +189,20 @@ Fechamento de cada conceito: linha **"Leitura sugerida"** apontando 1-2 PDFs com
 - `Métodos` já foi migrado para o template final com 3 camadas, citação por camada e "Leitura sugerida".
 - `Interfaces` já foi migrado para o template final, com fallback explícito para `typed nil` e method sets onde o acervo não cobre bem.
 - `Interface Vazia e Type Assertions` já foi migrado para o template final, incluindo trade-off explícito entre `any`, interfaces e generics.
-- `Generics` já existe como seção-base, mas continua fora do escopo imediato até o fechamento da Fase B.
+- `Generics` já foi migrado para o template final, com foco em type parameters, constraints e critério de uso prudente.
 - `Stringer Interface` já foi migrado para o template final, com fallback oficial nas camadas onde o acervo não era suficiente.
 
 ### Implicação prática
 
-O trabalho pendente da Fase B foi concluído: houve **migração completa de quatro seções** do formato antigo para o template validado na Fase A. O trabalho remanescente da Fase 02 agora se concentra exclusivamente em `Generics`.
+O trabalho de enriquecimento da Fase 02 foi concluído: houve **migração completa das seções-alvo** do formato antigo para o template validado na Fase A.
 
 ### Sequência recomendada de edição
 
-1. `Generics (Go 1.18+)`
-2. revisão de coerência cruzada com `Interfaces`
-3. revisão de coerência cruzada com `Interface Vazia e Type Assertions`
+1. revisão de coerência cruzada entre `Interfaces`, `Interface Vazia e Type Assertions` e `Generics`
+2. compressão de trechos excessivamente longos, se surgirem em feedback futuro
+3. reaproveitamento do padrão na próxima fase
 
-Essa ordem preserva a progressão conceitual já definida: `Generics` fecha a fase como a forma moderna de escrever código reutilizável depois que interfaces e assertions já foram sedimentadas.
+Essa ordem preserva o ganho principal obtido nesta fase: progressão didática consistente sem sacrificar honestidade sobre as lacunas do acervo.
 
 ---
 
@@ -259,3 +258,28 @@ Quando uma pegadinha aparecer em mais de uma seção, a primeira ocorrência car
   - `go-for-devops` foi a melhor fonte para métodos, `Stringer`, blank interface e a regra pragmática de consistência de receivers;
   - `efficient-golang-code` e `error-handling-in-golang` não adicionaram material conceitual forte o bastante para citação principal nesta fase.
 - **Decisão mantida para a Fase C:** `Generics` deve seguir o mesmo template, mas com peso de capstone conceitual. A seção precisa enfatizar quando generics ajudam de fato e quando interface simples continua sendo a melhor escolha.
+
+---
+
+## 15. Retrospectiva da Fase C (2026-04-16)
+
+- **Escopo entregue:** `Generics (Go 1.18+)` foi migrado do bloco-base para o template completo de 3 camadas.
+- **Resultado editorial:** a fase agora fecha com uma progressão natural:
+  - `Interfaces` apresenta polimorfismo por comportamento;
+  - `Type assertions` mostra narrowing em runtime;
+  - `Generics` fecha com reutilização tipada em compile time.
+- **Qualidade do acervo nesta fase:**
+  - `go-for-devops` foi suficiente para sustentar as três camadas principais, inclusive com capítulos específicos sobre type parameters, constraints, gotchas e critério de uso;
+  - não foi necessário recorrer ao acervo secundário como fonte principal;
+  - a doc oficial permanece útil como leitura complementar mais normativa.
+- **Decisão de tom confirmada:** `Generics` recebeu tratamento de capstone, mas sem virar seção desproporcional. O foco ficou em critério de uso, não em inventário completo da feature.
+- **Lição reutilizável para próximas fases:** quando o acervo tem um capítulo dedicado e coeso, a seção pode usar majoritariamente uma fonte única sem perder densidade, desde que as três camadas permaneçam distintas.
+
+---
+
+## 16. Encerramento da Fase 02
+
+- **Status:** concluída.
+- **Cobertura final:** `Structs`, `Embedding`, `Ponteiros`, `Métodos`, `Interfaces`, `Interface Vazia e Type Assertions`, `Generics` e `Stringer Interface` seguem o mesmo padrão editorial.
+- **Fallbacks oficiais usados onde necessário:** ponteiros, method sets, typed nil, assertions e Stringer tiveram marcação honesta quando o acervo não bastou.
+- **Decisão para reutilização futura:** manter este design como base e adaptar apenas prioridades de fonte, lacunas do acervo e ordem pedagógica por fase.

@@ -416,7 +416,6 @@ func primeiro[T any](itens []T) (T, bool) {
 ### Generics (Go 1.18+)
 
 ```go
-// Função genérica
 func Contains[T comparable](slice []T, item T) bool {
     for _, v := range slice {
         if v == item {
@@ -443,6 +442,66 @@ func Sum[T Number](nums []T) T {
     return total
 }
 ```
+
+#### Camada 1 — O essencial
+
+Generics permitem escrever **um algoritmo para vários tipos** sem cair em
+`interface{}`/`any` + type assertion em tempo de execução. O ganho central é
+reuso com **segurança de tipo em compile time**.
+
+```go
+Contains([]int{1, 2, 3}, 2)       // true
+Contains([]string{"a", "b"}, "c") // false
+```
+
+> "Generics provide a way to represent multiple types with a new feature called a type parameter" — *Go for DevOps*, p. 91
+
+#### Camada 2 — Como funciona por dentro
+
+- O trecho `[T comparable]` declara um **type parameter** e sua **constraint**.
+- Constraint define quais operações o compilador pode permitir sobre `T`.
+- `comparable` cobre tipos que aceitam `==` e `!=`; por isso ele encaixa bem em `Contains`.
+- Constraints também podem ser customizadas com unions e `~`, para aceitar tipos baseados em um conjunto subjacente.
+
+```go
+type Number interface {
+    ~int | ~float64 | ~int64
+}
+
+func Sum[T Number](nums []T) T {
+    var total T
+    for _, n := range nums {
+        total += n
+    }
+    return total
+}
+```
+
+> "type constraints are made using the interface type." — *Go for DevOps*, p. 92
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **Nem todo polimorfismo pede generics**: se a variação é de comportamento, interface pequena costuma ser melhor.
+- **Não use como reflexo automático**: duplicação de código parecida não basta; a API também precisa continuar legível.
+- **Há gotchas de instanciação e inferência**: às vezes o compilador não consegue deduzir o tipo e você precisa explicitar `[string]`, `[int]` etc.
+- **Métodos não recebem type parameters próprios**: em Go, o type parameter fica na função ou no tipo, não no método isolado.
+
+```go
+type Value[T ~string | ~bool | ~int] struct {
+    val T
+}
+
+func NewValue[T ~string | ~bool | ~int](v T) Value[T] {
+    return Value[T]{val: v}
+}
+
+fmt.Println(NewValue("deploy"))    // inferência: T = string
+fmt.Println(NewValue[int](42))     // instanciação explícita
+```
+
+> "If your function needs a switch statement on the generic type, you should probably be using standard interfaces instead of generics." — *Go for DevOps*, p. 101
+
+**Leitura sugerida:** *Go for DevOps* — capítulo "Generics – the new kid on the block" (p. 91-101), com foco em "Using type constraints", "Type constraints with methods" e "When to use generics"; `go.dev/blog/when-generics` para o lado mais prescritivo de design.
 
 ### Stringer Interface
 
