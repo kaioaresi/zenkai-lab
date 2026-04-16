@@ -15,32 +15,69 @@ Imagine que linguagens com herança são como uma árvore genealógica: o avô p
 
 ### Structs
 
+#### Camada 1 — O essencial
+
+Struct agrupa campos relacionados em um único tipo. É a unidade básica de modelagem de dados em Go — o equivalente ao "objeto" de outras linguagens, mas sem herança acoplada.
+
 ```go
-// Definição
 type Pessoa struct {
     Nome  string
     Idade int
     Email string
 }
 
-// Inicialização
-p1 := Pessoa{Nome: "Gopher", Idade: 15, Email: "go@go.dev"}
-p2 := Pessoa{"Gopher", 15, "go@go.dev"} // Ordem dos campos (evite)
+// Inicialização com campos nomeados (resiste a refactor na ordem)
+p := Pessoa{Nome: "Gopher", Idade: 15, Email: "go@go.dev"}
+fmt.Println(p.Nome) // "Gopher"
+```
 
-// Acesso
-fmt.Println(p1.Nome) // "Gopher"
+> "A struct is a complex data type capable of holding many fields. It can also be extended to hold behaviour." — *Go, from the beginning*, p. 56
 
-// Structs anônimas (úteis para testes)
+#### Camada 2 — Como funciona por dentro
+
+- **Inicialização nomeada vs posicional**: `Pessoa{Nome: "X", Idade: 1}` é preferível a `Pessoa{"X", 1, ""}` — sobrevive a um campo novo no meio do struct.
+- **Zero value é sempre válido**: `var p Pessoa` cria um struct com cada campo no zero value (`""`, `0`, `nil`). Go não tem construtor — se você precisa de invariantes, escreva uma função `NewPessoa(...)`.
+- **Structs anônimas** servem para config inline, payloads de teste ou respostas ad-hoc sem poluir o namespace com tipos descartáveis.
+
+```go
+// Zero value — utilizável imediatamente
+var zero Pessoa
+fmt.Println(zero) // {0  }
+
+// Struct anônima inline (ótimo para tabelas de teste)
 config := struct {
     Host string
     Port int
-}{"localhost", 8080}
+}{Host: "localhost", Port: 8080}
 ```
+
+> "Structs are by their very nature just data fields that describe something complex. You can add behaviour to it though by creating functions that operate on a struct." — *Go, from the beginning*, p. 59
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **Comparabilidade com `==`** só funciona se *todos* os campos forem comparáveis. Um `[]string`, `map[...]` ou `func` dentro do struct derruba a comparação em tempo de compilação.
+- **Exportação por caixa**: `Nome` (exportado) é visível fora do pacote, `nome` (não exportado) não. Não existe `private`/`public` — é a caixa da primeira letra.
+- **Tags** (`json:"nome"`, `db:"user_name"`) são strings de metadados lidas por reflexão. Serializadores, ORMs e validadores dependem delas; sem tag, `encoding/json` usa o nome do campo como chave.
+
+```go
+type Usuario struct {
+    ID    int    `json:"id" db:"user_id"`
+    Nome  string `json:"name"`
+    senha string // não exportado — invisível fora do pacote e para encoding/json
+}
+```
+
+> "Go's type system is deceptively simple. Behind its minimalist surface lies a robust, strict, and nuanced type system that—if misunderstood—can lead to confusion, unexpected bugs, or even performance bottlenecks." — *Data Types in Golang*, p. 2
+
+**Leitura sugerida:** *Go, from the beginning* — capítulo "Structs" (p. 56-61) para o tour completo; *Data Types in Golang* (p. 7) para o mapa rápido dos tipos compostos.
 
 ### Embedding (Composição)
 
+#### Camada 1 — O essencial
+
+No lugar de herança, Go oferece **embedding**: um struct contém outro como campo *sem nome*. Os campos e métodos do tipo embutido são **promovidos** e acessíveis como se pertencessem ao externo. Composição sobre herança, com açúcar sintático.
+
 ```go
-// Em vez de herança, Go usa COMPOSIÇÃO
 type BaseResource struct {
     ResourceID string
     Provider   string
@@ -48,26 +85,48 @@ type BaseResource struct {
     CreatedAt  time.Time
 }
 
-// EC2Instance "herda" campos e métodos de BaseResource
+// EC2Instance embute BaseResource (sem nome = promoção)
 type EC2Instance struct {
-    BaseResource              // Embedding (sem nome = promoção de campos)
+    BaseResource
     InstanceType string
     State        string
     PublicIP     string
 }
 
-// Acesso direto aos campos promovidos
 instance := EC2Instance{
-    BaseResource: BaseResource{
-        ResourceID: "i-123",
-        Provider:   "aws",
-        Region:     "us-east-1",
-    },
+    BaseResource: BaseResource{ResourceID: "i-123", Provider: "aws", Region: "us-east-1"},
     InstanceType: "t3.micro",
     State:        "running",
 }
-fmt.Println(instance.ResourceID) // Acesso direto! Não precisa instance.BaseResource.ResourceID
+fmt.Println(instance.ResourceID) // acesso direto — sem instance.BaseResource.ResourceID
 ```
+
+> "We can also embed a struct in another struct." — *Go, from the beginning*, p. 58
+
+#### Camada 2 — Como funciona por dentro
+
+- **Campo com nome implícito**: o nome do campo é o nome do *tipo* embutido. `instance.BaseResource` ainda funciona — útil para desambiguar acesso quando há conflito.
+- **Shadowing**: se o externo declara um campo com o mesmo nome de um promovido, o externo "esconde" o embutido. Para alcançar o embutido, use o caminho completo (`instance.BaseResource.ResourceID`).
+- **Embedding de interfaces**: compõe contratos. `io.ReadWriter` da stdlib é literalmente `io.Reader` + `io.Writer` embutidos.
+
+```go
+type ReadWriter interface {
+    io.Reader
+    io.Writer
+}
+```
+
+> "Note how we omit the name for the field and just type Address, this means the field name and field type will be the same name." — *Go, from the beginning*, p. 58
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **Embedding é "has-a", não "is-a"**: apesar da ergonomia parecida com herança, `EC2Instance` *contém* um `BaseResource` — não é um subtipo. Polimorfismo em Go vem de interfaces, não de embedding.
+- **Serialização JSON**: o tipo embutido aparece sob o nome do tipo (`"BaseResource": {...}`) a menos que você use um campo com nome explícito. Campos não exportados continuam invisíveis ao `encoding/json` mesmo quando promovidos.
+- **Mudanças no embutido vazam pra quem embute**: adicionar ou renomear campos em `BaseResource` muda a API pública de todo struct que o embute. Trate tipos embutidos como dependências contratuais — versione com cuidado.
+
+> Referência: [go.dev/ref/spec#Struct_types](https://go.dev/ref/spec#Struct_types) (seção "Promoted fields" detalha regras de ambiguidade e shadowing — sem cobertura direta no acervo).
+
+**Leitura sugerida:** *Go, from the beginning* — seção "Embedding a struct" (p. 58-59); Effective Go — seção "Embedding" para padrões idiomáticos e exemplos da stdlib.
 
 ### Métodos
 
@@ -90,20 +149,47 @@ func (p *Pessoa) Aniversario() {
 
 ### Ponteiros
 
+#### Camada 1 — O essencial
+
+Um ponteiro guarda o **endereço de memória** de uma variável. `&x` pega o endereço; `*p` desreferencia (acessa ou escreve no valor apontado).
+
 ```go
-// & = endereço de | * = valor no endereço
 x := 42
-p := &x          // p aponta para x
-fmt.Println(*p)  // 42 (desreferencia)
-*p = 100         // modifica x através do ponteiro
+p := &x          // p é *int, aponta para x
+fmt.Println(*p)  // 42 (desreferência)
+*p = 100         // escreve no endereço → x agora é 100
 fmt.Println(x)   // 100
-
-// Go NÃO tem aritmética de ponteiros (segurança!)
-// p++ ← NÃO COMPILA
-
-// new() aloca e retorna ponteiro
-ptr := new(int)  // *int apontando para 0
 ```
+
+> "Stores memory address of a variable." — *Data Types in Golang*, p. 8
+
+#### Camada 2 — Como funciona por dentro
+
+- **`new(T)` vs `&T{}`**: ambos alocam. `new(int)` retorna `*int` apontando para o zero value — útil quando você só precisa do endereço de um valor zerado. `&Pessoa{Nome: "X"}` aloca e inicializa campos simultaneamente — forma idiomática quando há valores iniciais.
+- **Value receiver vs pointer receiver**: método com `(p Pessoa)` opera em cópia; `(p *Pessoa)` opera no original. Use ponteiro quando precisa mutar o struct ou quando ele é grande o suficiente para que a cópia doa.
+- **Nil pointer**: desreferenciar um ponteiro `nil` causa `runtime panic (invalid memory address)`. Se a origem pode retornar nil (parsing, lookup em map, retorno de função), cheque `if p != nil` antes de usar.
+
+```go
+type Contador struct{ n int }
+
+func (c Contador) LerCopia() int { return c.n } // lê cópia — OK pra leitura pura
+func (c *Contador) Incrementar() { c.n++ }      // muta original — exige ponteiro
+
+var p *Contador   // nil
+// p.Incrementar() // ← panic: nil pointer dereference
+```
+
+> Referência: [go.dev/ref/spec#Address_operators](https://go.dev/ref/spec#Address_operators) (operadores `&` e `*` — sem cobertura direta no acervo).
+
+#### Camada 3 — Trade-offs e pegadinhas
+
+- **Sem aritmética de ponteiros**: `p++` ou `p + 1` não compilam. É escolha de segurança — elimina a classe de bugs de C/C++ (buffer overflow, off-by-one em memória). Quando aritmética é mesmo necessária (manipulação de bytes crus, FFI), é preciso invocar `unsafe.Pointer` explicitamente — o "explícito" sinaliza perigo.
+- **Escape analysis**: o compilador decide se uma variável vive na **stack** (barato, liberada no retorno da função) ou no **heap** (mais caro, coletada pelo GC). Tomar o endereço de uma variável local e retorná-la força escape para o heap. Inspecione as decisões do compilador com `go build -gcflags="-m"`.
+- **Indireção vs cópia — meça**: para structs pequenos a cópia costuma vencer (cache, sem indireção, sem GC). Para structs grandes, ponteiro evita a cópia mas paga em indireção e pressão no GC. A intuição falha com frequência aqui; `go test -bench` é a fonte da verdade.
+
+> Referência: [Effective Go — "Pointers vs. Values"](https://go.dev/doc/effective_go#pointers_vs_values); [go.dev/ref/spec#Pointer_types](https://go.dev/ref/spec#Pointer_types) (sem cobertura direta no acervo).
+
+**Leitura sugerida:** *Data Types in Golang* (p. 8) para a intuição inicial; Effective Go — seção "Pointers vs. Values" — para escolher receiver type na prática.
 
 ### Interfaces
 
