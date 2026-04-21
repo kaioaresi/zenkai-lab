@@ -167,6 +167,54 @@ Voce tem tres entradas:
 
 Sem contar tokens exatamente, ordene do mais barato para o mais caro e justifique o raciocinio estrutural.
 
+### Pratica
+
+1. Acesse os links [the tokenizer playground](https://huggingface.co/spaces/Xenova/the-tokenizer-playground?utm_source=chatgpt.com) e [gpt tokenizer](https://gpt-tokenizer.dev/?utm_source=chatgpt.com), você visualizar como é feito a tokerização dos princiapis Ai do mercado atual.
+
+2. Insira os seguintes textos:
+
+```text
+Hello world
+I love programming
+AI is awesome
+```
+
+2.1 Observe:
+
+- Quantos tokens cada frase gera
+- Como palavras são divididas
+
+2. Insira os seguintes textos:
+
+```text
+Olá, mundo
+EU gosto de programar
+AI é incrivel
+```
+
+2.1 Observe:
+
+- Quantos tokens cada frase gera
+- Como palavras são divididas
+
+
+Perguntas para responder:
+
+- Uma palavra sempre vira um token?
+
+**Resposta:**
+    - Usando o modelo (gpt-4 / gpt-3.5-turbo / text-embedding-ada-002), neim sempre o token viara um palavra, em alguns caso é adcionado um spaço a palavra no caso do prompt em ingles, que gerou 10 tokens e 44 caracteres com custo de $0.0001.
+    - No texto em pt br, percebi já uma diferença ao qual alguns palavra fora segmentadas como no caso da "programar" que ficou " program" + "ar", "incrivel" virou " incr" + "ivel", "gosto" ficou " g" + "osto", sem falar que o numero de token 16 e caracters 46, isso já me tirou uma viduvida ao qual prompt em ingles é consome menos tokens que em pt br, custo de "$0.00014" sendo 40% mais caro, isso em prompt simples agora imagina em cenários mais complexos.  
+
+    - Usando o modelo (claude):
+    - frase em en 10 tokens com 44 caracters
+    - frase em pt br 17 tokens com 46 caracteres
+    - Em en não teve diff entre os modelos porém em pt br aumentou mais um token mostrando uma diferença entre os modelos
+
+- Qual frase teve mais tokens e por quê?
+**Resposta:**
+A frase em ingles 10 tokens e 44 caracteres com custo de $0.0001 já em pt br token 16 e caracters 46, custo de "$0.00014".
+
 ## Falhas comuns
 
 - tratar token como sinônimo de palavra
@@ -190,3 +238,8 @@ Use essas referencias assim:
 
 - `modelos-praticos-de-linguas-grandes.pdf`: para entender tokenizacao como etapa que converte texto em unidades operacionais e conecta vocabulario, ids e representacao vetorial
 - `foundation-of-large-language-models.pdf`: para ganhar precisao na ideia de token sequence, pretraining e relacao entre tokenizacao e modelagem autoregressiva
+
+Links uteis
+
+- [Byte-Pair Encoding tokenization](https://huggingface.co/learn/llm-course/chapter6/5)
+- [gpt tokenizer](https://gpt-tokenizer.dev/?utm_source=chatgpt.com) 
