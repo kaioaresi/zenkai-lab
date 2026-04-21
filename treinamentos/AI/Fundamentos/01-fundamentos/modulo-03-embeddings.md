@@ -2,46 +2,86 @@
 
 ## Contexto
 
-Depois da tokenizacao, o modelo precisa transformar ids discretos em representacoes numericas capazes de carregar relacoes uteis. Esse e o papel dos embeddings.
+Depois da tokenizacao, o texto virou uma sequencia de ids. Esses ids ajudam o computador a identificar tokens, mas ainda nao dao ao modelo uma forma boa de calcular relacoes entre eles.
+
+O embedding resolve essa passagem: transforma cada id em um vetor de numeros que o modelo consegue processar.
 
 ## Definicao curta
 
-Embedding e uma representacao vetorial densa que permite ao modelo operar sobre relacoes numericas em vez de apenas ids discretos.
+Embedding e uma representacao numerica densa de um token, texto ou outro objeto. Em vez de trabalhar apenas com categorias como `token 1527`, o modelo trabalha com coordenadas em um espaco vetorial.
 
 ## Conceitos
 
 ### O que e embedding
 
-Embedding e uma representacao vetorial densa de uma unidade de entrada.
+Pense em embedding como uma ficha numerica aprendida pelo modelo.
+
+Um id de token e apenas um rotulo. Por exemplo, `1527` nao significa "casa", "codigo", "verbo" ou "substantivo" por si so. Ele so aponta para uma entrada no vocabulario.
+
+O embedding e diferente: ele e uma lista de numeros, como:
+
+```text
+[0.12, -0.04, 0.88, ...]
+```
+
+Esses numeros nao sao escritos manualmente por humanos. Eles sao ajustados durante o treinamento para que o modelo consiga usar os tokens em calculos uteis.
 
 No contexto de LLMs, embeddings servem para:
 
-- representar tokens internamente
-- carregar informacao contextual processada pelas camadas do modelo
-- capturar relacoes estatisticas e semanticas
-- permitir calculos em espacos continuos
+- converter ids de tokens em vetores de entrada
+- dar ao Transformer uma representacao numerica manipulavel
+- permitir que relacoes aprendidas aparecam como distancias, direcoes e padroes no espaco vetorial
+- representar textos maiores quando usamos modelos de embedding dedicados
 
-Em termos praticos: o id `1527` sozinho nao diz nada ao modelo alem de "categoria 1527". O embedding e o que transforma esse id em uma configuracao numerica comparavel com outras configuracoes.
+Em termos praticos: o id localiza o token; o embedding da ao modelo uma forma de trabalhar com ele.
+
+![Token id virando embedding](./imagens/embedding-lookup.svg)
+
+Para aprofundar:
+
+- `modelos-praticos-de-linguas-grandes.pdf`, paginas 84-85: explica por que tokens precisam virar representacoes numericas e como o modelo guarda uma matriz de embeddings para o vocabulario.
+- `foundation-of-large-language-models.pdf`, paginas 32-33: mostra a entrada de um Transformer como soma de token embedding, positional embedding e, em alguns modelos, segment embedding.
 
 ### Tres tipos que nao devem ser confundidos
 
 #### 1. Token embeddings de entrada
 
-Sao vetores aprendidos que transformam ids discretos em representacoes numericas para o modelo processar.
+Sao os vetores associados aos ids do vocabulario.
 
-Eles vivem dentro do LLM e fazem parte do pipeline interno.
+Quando o tokenizador gera uma sequencia de ids, o modelo faz um lookup em uma matriz de embeddings. Cada id seleciona uma linha dessa matriz. Essa linha e o vetor que entra no modelo.
+
+Exemplo conceitual:
+
+```text
+texto -> tokens -> ids -> matriz de embeddings -> vetores
+```
+
+Esses vetores vivem dentro do LLM e fazem parte do pipeline interno.
 
 #### 2. Hidden states contextualizados
 
-Sao as representacoes intermediarias produzidas pelo Transformer a medida que a sequencia e processada.
+Sao os vetores produzidos pelas camadas do Transformer depois que os embeddings de entrada comecam a interagir.
 
-Esses vetores nao sao apenas "o embedding original". Eles carregam contexto acumulado e relacoes entre tokens.
+Eles nao sao apenas "o embedding original". Eles carregam contexto.
+
+Exemplo: a palavra "banco" pode aparecer em "sentei no banco" ou "abri conta no banco". O token pode ser parecido, mas a representacao contextualizada deve mudar porque o entorno muda.
+
+Para aprofundar:
+
+- `modelos-praticos-de-linguas-grandes.pdf`, paginas 86-88: diferencia embeddings de entrada e embeddings contextualizados gerados pelo modelo.
 
 #### 3. Embeddings para retrieval
 
-Sao vetores produzidos por um modelo de embedding dedicado para comparar textos, recuperar documentos e alimentar RAG.
+Sao vetores produzidos por um modelo de embedding dedicado para comparar textos, recuperar documentos e alimentar sistemas de RAG.
 
-Eles podem ter espaco vetorial, dimensao e objetivo de treino diferentes dos embeddings internos do LLM.
+Aqui o objetivo costuma ser outro: transformar uma frase, paragrafo ou documento em um vetor unico para busca por similaridade.
+
+Esse vetor pode ter dimensao, espaco vetorial e objetivo de treino diferentes dos embeddings internos do LLM. Por isso, nao devemos tratar "embedding interno do modelo" e "embedding usado em busca semantica" como a mesma coisa.
+
+Para aprofundar:
+
+- `modelos-praticos-de-linguas-grandes.pdf`, paginas 88-90: apresenta text embeddings para frases e documentos inteiros.
+- `llm-engineers-handbook.pdf`, paginas 140-144: mostra embeddings em pipelines de RAG, similaridade por cosseno e uso em bancos vetoriais.
 
 ### O que embedding nao e
 
@@ -57,7 +97,7 @@ Esse ponto importa porque muita gente aprende "vetores" ja no contexto de RAG e 
 
 ### Intuicao operacional
 
-Se duas entradas ficam proximas no espaco vetorial, isso tende a indicar alguma semelhanca util para a tarefa.
+Um embedding coloca objetos em um espaco numerico. Nesse espaco, proximidade costuma indicar alguma semelhanca util para a tarefa em que o modelo foi treinado.
 
 Essa semelhanca pode refletir:
 
@@ -66,19 +106,38 @@ Essa semelhanca pode refletir:
 - padroes sintaticos
 - relacoes estatisticas do treinamento
 
-Mas essa proximidade nao e um espelho limpo do mundo. E um reflexo do que foi aprendido no objetivo de treino. Por isso dois textos podem ficar proximos por contexto de uso, nao por equivalencia exata de significado.
+Mas proximidade vetorial nao e prova de verdade.
+
+Dois textos podem ficar proximos porque aparecem em contextos parecidos, porque usam linguagem parecida ou porque sao relevantes para uma mesma tarefa. Isso nao significa que um responde corretamente ao outro.
+
+Analogia curta: embedding e parecido com coordenadas em um mapa. Pontos proximos tendem a estar relacionados, mas o mapa foi desenhado para um objetivo especifico. Um mapa de metro, um mapa politico e um mapa topografico representam o mesmo territorio de formas diferentes.
+
+![Proximidade no espaco vetorial](./imagens/embedding-espaco-vetorial.svg)
 
 ### Embeddings em sistemas reais
 
-Embeddings aparecem em pelo menos dois lugares do curso:
+Embeddings aparecem em tres usos importantes no curso:
 
 1. dentro do modelo, como parte do pipeline do LLM
-2. fora do modelo, em sistemas de busca semantica e RAG
-3. como saida de modelos de embedding dedicados para indexacao e similaridade
+2. fora do modelo, como representacoes para busca semantica e RAG
+3. como features para classificacao, clustering, recomendacao e visualizacao
+
+Em RAG, o fluxo comum e:
+
+```text
+documentos -> chunks -> embeddings -> banco vetorial
+pergunta -> embedding da pergunta -> busca por vetores proximos -> contexto para o LLM
+```
+
+O embedding ajuda a encontrar candidatos relevantes. Ele nao decide sozinho qual resposta final e correta.
+
+![Embeddings em um fluxo de RAG](./imagens/embedding-rag.svg)
 
 ## Por que esse conceito existe
 
 Ids inteiros por si so nao carregam proximidade, semelhanca ou estrutura util para um modelo neural. O embedding existe para transformar categorias discretas em um espaco continuo manipulavel.
+
+Sem embeddings, `1527` e `1528` pareceriam proximos apenas porque os numeros sao vizinhos. Isso seria enganoso: ids proximos no vocabulario nao significam tokens parecidos. O modelo precisa aprender uma representacao propria, nao depender da ordem arbitraria dos ids.
 
 ## O que esse conceito explica em sistemas reais
 
@@ -186,6 +245,9 @@ Um sistema de RAG recupera trechos sobre "janela de contexto" quando o usuario p
 
 Use essas referencias assim:
 
-- `modelos-praticos-de-linguas-grandes.pdf`: para a intuicao de embeddings densos, semelhanca vetorial e transicao de representacoes estaticas para contexto
-- `foundation-of-large-language-models.pdf`: para ler embeddings dentro do pipeline sequencial e da representacao de tokens em modelos de linguagem
-- `llm-engineers-handbook.pdf`: para conectar embeddings a retrieval, similaridade e uso em sistemas reais
+- `modelos-praticos-de-linguas-grandes.pdf`, paginas 84-85: por que tokens precisam de representacao numerica e como o LLM guarda embeddings para o vocabulario.
+- `modelos-praticos-de-linguas-grandes.pdf`, paginas 86-88: diferenca entre token embeddings de entrada e representacoes contextualizadas produzidas pelo modelo.
+- `modelos-praticos-de-linguas-grandes.pdf`, paginas 88-90: text embeddings para frases e documentos inteiros.
+- `foundation-of-large-language-models.pdf`, paginas 32-33: embeddings como entrada de um Transformer, incluindo token, posicao e segmento.
+- `foundation-of-large-language-models.pdf`, paginas 142-144: RAG como recuperacao de textos relevantes antes da geracao e os riscos de contexto irrelevante.
+- `llm-engineers-handbook.pdf`, paginas 140-144: como embeddings sao criados, como medir similaridade e por que eles aparecem em RAG, busca semantica e bancos vetoriais.
