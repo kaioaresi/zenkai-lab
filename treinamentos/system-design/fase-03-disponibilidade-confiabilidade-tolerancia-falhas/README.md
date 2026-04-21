@@ -1,4 +1,4 @@
-# Fase 3: O Escudo
+# Fase 3: Disponibilidade, Confiabilidade e Tolerancia a Falhas
 
 > Se voce nao projetou para falha, voce projetou para falhar. Em producao, a pergunta nunca e
 > "se" algo vai quebrar -- e "quando", e o quanto do sistema vai junto.
@@ -494,7 +494,7 @@ Significado:
 
 | Lab | Arquivo | O que exercita |
 |---|---|---|
-| O Escudo | `labs-golang/lab_03_escudo/main.go` | Redundancia, failover e health check com load balancer simulado |
+| Disponibilidade e Falhas | `labs-golang/lab_03_escudo/main.go` | Redundancia, failover e health check com load balancer simulado |
 
 ### Como rodar
 
@@ -559,4 +559,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 4 - O Crescimento](../fase-04-o-crescimento/README.md) - Escalabilidade, capacity planning e estrategias de crescimento
+**Proximo**: [Fase 4 - Escalabilidade](../fase-04-escalabilidade/README.md) - Escalabilidade, capacity planning e estrategias de crescimento

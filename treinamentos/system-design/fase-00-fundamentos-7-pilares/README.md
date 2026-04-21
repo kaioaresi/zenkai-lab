@@ -1,4 +1,4 @@
-# Fase 0: O Alicerce
+# Fase 0: Fundamentos dos 7 Pilares
 
 > Se voce opera sistemas em producao, voce ja faz system design -- so que sem vocabulario formal.
 > Esta fase te da o modelo mental e a linguagem tecnica para transformar decisoes intuitivas em decisoes deliberadas.
@@ -451,4 +451,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 1 - A Conversa](../fase-01-a-conversa/README.md) - Comunicacao entre servicos: sync, async, filas, streams e delivery semantics
+**Proximo**: [Fase 1 - Comunicacao](../fase-01-comunicacao/README.md) - Comunicacao entre servicos: sync, async, filas, streams e delivery semantics

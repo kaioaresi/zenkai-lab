@@ -1,4 +1,4 @@
-# Fase 1: A Conversa
+# Fase 1: Comunicacao
 
 > Se dois servicos precisam trocar informacao e voce nao pensou em como, voce acabou de criar
 > um acoplamento invisivel que vai te acordar de madrugada quando um deles ficar lento.
@@ -1308,4 +1308,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 2 - A Promessa](../fase-02-a-promessa/README.md) - Consistencia, isolation levels, e o que acontece quando os dados mentem
+**Proximo**: [Fase 2 - Consistencia](../fase-02-consistencia/README.md) - Consistencia, isolation levels, e o que acontece quando os dados mentem

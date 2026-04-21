@@ -179,7 +179,7 @@ func main() {
 	rand.Seed(time.Now().UnixNano())
 
 	fmt.Println("\n============================================================")
-	fmt.Println("  LAB 3: O ESCUDO (Go)")
+	fmt.Println("  LAB 3: DISPONIBILIDADE E FALHAS (Go)")
 	fmt.Println("  Disponibilidade, Redundancia e Failover")
 	fmt.Println("============================================================")
 

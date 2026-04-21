@@ -1,4 +1,4 @@
-# Fase 9: O Painel de Controle
+# Fase 9: Observabilidade e Operacao
 
 > Se voce nao consegue distinguir um sistema saudavel de um sistema silenciosamente degradado,
 > voce nao opera producao -- voce torce para que ela funcione.

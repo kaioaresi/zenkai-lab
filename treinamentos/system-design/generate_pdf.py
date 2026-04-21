@@ -16,27 +16,27 @@ OUTPUT_PDF = Path("/home/aresi/projetos/zenkai-lab/pdfs/system-design-treinament
 FILE_ORDER = [
     "README.md",
     # Fase 00
-    "fase-00-o-alicerce/README.md",
+    "fase-00-fundamentos-7-pilares/README.md",
     # Fase 01
-    "fase-01-a-conversa/README.md",
+    "fase-01-comunicacao/README.md",
     # Fase 02
-    "fase-02-a-promessa/README.md",
+    "fase-02-consistencia/README.md",
     # Fase 2.5
-    "fase-02-5-o-mapa-dos-dados/README.md",
+    "fase-02-5-modelagem-de-dados/README.md",
     # Fase 03
-    "fase-03-o-escudo/README.md",
+    "fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md",
     # Fase 04
-    "fase-04-o-crescimento/README.md",
+    "fase-04-escalabilidade/README.md",
     # Fase 05
-    "fase-05-a-balanca/README.md",
+    "fase-05-trade-offs-manutenibilidade/README.md",
     # Fase 06
-    "fase-06-o-acelerador/README.md",
+    "fase-06-performance-cache/README.md",
     # Fase 07
-    "fase-07-a-rede-global/README.md",
+    "fase-07-distribuicao-global/README.md",
     # Fase 08
-    "fase-08-a-fronteira/README.md",
+    "fase-08-seguranca-fronteiras-confianca/README.md",
     # Fase 09
-    "fase-09-o-painel-de-controle/README.md",
+    "fase-09-observabilidade-operacao/README.md",
     # Guia de Entrevista
     "guia-entrevista-staff/README.md",
     # Desafio Final
@@ -480,17 +480,17 @@ def build_cover_html() -> str:
 def get_phase_label(filepath: str) -> tuple[str, str] | None:
     """Retorna label de fase para arquivos README de fase."""
     labels = {
-        "fase-00-o-alicerce/README.md": ("Fase 00", "O Alicerce: O que e System Design?"),
-        "fase-01-a-conversa/README.md": ("Fase 01", "A Conversa: Comunicacao entre Sistemas"),
-        "fase-02-a-promessa/README.md": ("Fase 02", "A Promessa: Consistencia dos Dados"),
-        "fase-02-5-o-mapa-dos-dados/README.md": ("Fase 2.5", "O Mapa dos Dados: Modelagem e Acesso"),
-        "fase-03-o-escudo/README.md": ("Fase 03", "O Escudo: Disponibilidade e Tolerancia a Falhas"),
-        "fase-04-o-crescimento/README.md": ("Fase 04", "O Crescimento: Escalabilidade"),
-        "fase-05-a-balanca/README.md": ("Fase 05", "A Balanca: Trade-offs e Falacias"),
-        "fase-06-o-acelerador/README.md": ("Fase 06", "O Acelerador: Caching e Estrategias"),
-        "fase-07-a-rede-global/README.md": ("Fase 07", "A Rede Global: CDNs, Redis e Memcached"),
-        "fase-08-a-fronteira/README.md": ("Fase 08", "A Fronteira: Seguranca e Identidade"),
-        "fase-09-o-painel-de-controle/README.md": ("Fase 09", "O Painel de Controle: Observabilidade"),
+        "fase-00-fundamentos-7-pilares/README.md": ("Fase 00", "Fundamentos dos 7 Pilares"),
+        "fase-01-comunicacao/README.md": ("Fase 01", "Comunicacao entre Sistemas"),
+        "fase-02-consistencia/README.md": ("Fase 02", "Consistencia dos Dados"),
+        "fase-02-5-modelagem-de-dados/README.md": ("Fase 2.5", "Modelagem de Dados e Acesso"),
+        "fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md": ("Fase 03", "Disponibilidade, Confiabilidade e Tolerancia a Falhas"),
+        "fase-04-escalabilidade/README.md": ("Fase 04", "Escalabilidade"),
+        "fase-05-trade-offs-manutenibilidade/README.md": ("Fase 05", "Trade-offs e Manutenibilidade"),
+        "fase-06-performance-cache/README.md": ("Fase 06", "Performance e Cache"),
+        "fase-07-distribuicao-global/README.md": ("Fase 07", "Distribuicao Global"),
+        "fase-08-seguranca-fronteiras-confianca/README.md": ("Fase 08", "Seguranca e Fronteiras de Confianca"),
+        "fase-09-observabilidade-operacao/README.md": ("Fase 09", "Observabilidade e Operacao"),
         "guia-entrevista-staff/README.md": ("Bonus", "Guia de Entrevista Staff"),
         "desafio-final/README.md": ("Desafio Final", "O Arquiteto: Projete um Sistema Completo"),
     }

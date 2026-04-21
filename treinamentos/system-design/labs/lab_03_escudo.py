@@ -1,5 +1,5 @@
 """
-LAB 3: O Escudo - Disponibilidade e Failover
+LAB 3: Disponibilidade, Confiabilidade e Tolerancia a Falhas
 ==============================================
 Simula um sistema com:
 - 3 servidores de aplicacao (threads)
@@ -363,7 +363,7 @@ def cenario_3_failover_e_recovery():
 
 def main():
     print("\n" + "=" * 60)
-    print("  LAB 3: O ESCUDO")
+    print("  LAB 3: DISPONIBILIDADE E FALHAS")
     print("  Disponibilidade, Redundancia e Failover")
     print("=" * 60)
 

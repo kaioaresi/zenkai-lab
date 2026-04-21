@@ -516,14 +516,16 @@ cdk deploy
 ## Recapitulando a Jornada
 
 ```
-Fase 0: Voce entendeu POR QUE System Design existe
-Fase 1: Voce aprendeu como sistemas CONVERSAM
-Fase 2: Voce entendeu a PROMESSA dos dados consistentes
-Fase 3: Voce construiu um ESCUDO de disponibilidade
-Fase 4: Voce fez o sistema CRESCER
-Fase 5: Voce aprendeu a EQUILIBRAR trade-offs
-Fase 6: Voce ACELEROU tudo com cache
-Fase 7: Voce levou a performance para o MUNDO inteiro
+Fase 0: Voce entendeu os 7 pilares de System Design
+Fase 1: Voce projetou comunicacao entre sistemas
+Fase 2: Voce definiu garantias de consistencia
+Fase 3: Voce projetou disponibilidade, confiabilidade e tolerancia a falhas
+Fase 4: Voce dimensionou escalabilidade e crescimento
+Fase 5: Voce defendeu trade-offs e manutenibilidade
+Fase 6: Voce reduziu latencia com performance e cache
+Fase 7: Voce distribuiu conteudo e trafego globalmente
+Fase 8: Voce protegeu fronteiras de confianca
+Fase 9: Voce tornou o sistema observavel e operavel
 
 DESAFIO FINAL: Voce JUNTOU TUDO em um sistema real
 ```

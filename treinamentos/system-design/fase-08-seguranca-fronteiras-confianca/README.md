@@ -1,4 +1,4 @@
-# Fase 8: A Fronteira
+# Fase 8: Seguranca e Fronteiras de Confianca
 
 > Um sistema que escala, responde rapido e nunca cai, mas permite que qualquer chamador acesse qualquer recurso,
 > nao e um sistema em producao -- e um incidente esperando acontecer.
@@ -516,4 +516,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 9 - O Painel de Controle](../fase-09-o-painel-de-controle/README.md) - Observabilidade, monitoramento e diagnostico em producao
+**Proximo**: [Fase 9 - Observabilidade e Operacao](../fase-09-observabilidade-operacao/README.md) - Observabilidade, monitoramento e diagnostico em producao

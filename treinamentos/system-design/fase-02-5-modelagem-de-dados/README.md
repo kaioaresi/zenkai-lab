@@ -1,4 +1,4 @@
-# Fase 2.5: O Mapa dos Dados
+# Fase 2.5: Modelagem de Dados
 
 > Banco de dados nao e um museu para dados. E uma maquina de responder perguntas.
 > Se voce modela tabelas antes de conhecer as queries, voce esta otimizando para o diagrama, nao para producao.
@@ -565,4 +565,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 3 - O Escudo](../fase-03-o-escudo/README.md) - Disponibilidade, tolerancia a falhas e mecanismos de protecao
+**Proximo**: [Fase 3 - Disponibilidade, Confiabilidade e Tolerancia a Falhas](../fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md) - Disponibilidade, tolerancia a falhas e mecanismos de protecao

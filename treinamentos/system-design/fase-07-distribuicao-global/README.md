@@ -1,4 +1,4 @@
-# Fase 7: A Rede Global
+# Fase 7: Distribuicao Global
 
 > Cada milissegundo de latencia entre o usuario e o conteudo custa dinheiro, engajamento e confianca.
 > CDN, DNS e edge computing existem para eliminar distancia como variavel de performance.
@@ -518,4 +518,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 8 - A Fronteira](../fase-08-a-fronteira/README.md) - Seguranca arquitetural, autenticacao, autorizacao e API design
+**Proximo**: [Fase 8 - Seguranca e Fronteiras de Confianca](../fase-08-seguranca-fronteiras-confianca/README.md) - Seguranca arquitetural, autenticacao, autorizacao e API design

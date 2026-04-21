@@ -1,4 +1,4 @@
-# Fase 6: O Acelerador
+# Fase 6: Performance e Cache
 
 > A diferenca entre L1 cache e main memory e de 100x. A diferenca entre main memory e disco e de 100.000x.
 > Cache e a decisao de onde pagar o custo de latencia -- e toda decisao errada aparece no p99.
@@ -515,4 +515,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 7 - A Rede Global](../fase-07-a-rede-global/README.md) - CDN, DNS, HTTP e distribuicao global de conteudo
+**Proximo**: [Fase 7 - Distribuicao Global](../fase-07-distribuicao-global/README.md) - CDN, DNS, HTTP e distribuicao global de conteudo

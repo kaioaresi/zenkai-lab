@@ -35,15 +35,15 @@
   <g transform="translate(70 220)">
     <rect width="150" height="120" class="phase"/>
     <text x="20" y="32" class="phase-title">Fase 0</text>
-    <text x="20" y="58" class="phase-text">O Alicerce</text>
-    <text x="20" y="82" class="phase-text">linguagem, CAP,</text>
-    <text x="20" y="102" class="phase-text">latencia e pilares</text>
+    <text x="20" y="58" class="phase-text">Fundamentos</text>
+    <text x="20" y="82" class="phase-text">7 pilares, CAP,</text>
+    <text x="20" y="102" class="phase-text">latencia e SLA</text>
   </g>
 
   <g transform="translate(235 80)">
     <rect width="150" height="120" class="phase"/>
     <text x="20" y="32" class="phase-title">Fase 1</text>
-    <text x="20" y="58" class="phase-text">A Conversa</text>
+    <text x="20" y="58" class="phase-text">Comunicacao</text>
     <text x="20" y="82" class="phase-text">sync, async,</text>
     <text x="20" y="102" class="phase-text">filas e streams</text>
   </g>
@@ -51,7 +51,7 @@
   <g transform="translate(400 220)">
     <rect width="150" height="120" class="phase"/>
     <text x="20" y="32" class="phase-title">Fase 2</text>
-    <text x="20" y="58" class="phase-text">A Promessa</text>
+    <text x="20" y="58" class="phase-text">Consistencia</text>
     <text x="20" y="82" class="phase-text">consistencia,</text>
     <text x="20" y="102" class="phase-text">replicacao e quorum</text>
   </g>
@@ -59,7 +59,7 @@
   <g transform="translate(565 80)">
     <rect width="150" height="120" class="phase"/>
     <text x="20" y="32" class="phase-title">Fase 2.5</text>
-    <text x="20" y="58" class="phase-text">Mapa dos Dados</text>
+    <text x="20" y="58" class="phase-text">Dados</text>
     <text x="20" y="82" class="phase-text">access patterns,</text>
     <text x="20" y="102" class="phase-text">indices e shards</text>
   </g>
@@ -67,17 +67,17 @@
   <g transform="translate(730 220)">
     <rect width="150" height="120" class="phase"/>
     <text x="20" y="32" class="phase-title">Fase 3-5</text>
-    <text x="20" y="58" class="phase-text">Arquitetura</text>
-    <text x="20" y="82" class="phase-text">resiliencia, escala</text>
-    <text x="20" y="102" class="phase-text">e trade-offs</text>
+    <text x="20" y="58" class="phase-text">Disponibilidade</text>
+    <text x="20" y="82" class="phase-text">falhas, escala</text>
+    <text x="20" y="102" class="phase-text">e manutencao</text>
   </g>
 
   <g transform="translate(895 80)">
     <rect width="150" height="120" class="phase"/>
     <text x="20" y="32" class="phase-title">Fase 6-9</text>
-    <text x="20" y="58" class="phase-text">Performance</text>
-    <text x="20" y="82" class="phase-text">cache, rede global,</text>
-    <text x="20" y="102" class="phase-text">seguranca e painel</text>
+    <text x="20" y="58" class="phase-text">Operacao</text>
+    <text x="20" y="82" class="phase-text">cache, global,</text>
+    <text x="20" y="102" class="phase-text">seguranca e obs</text>
   </g>
 
   <g transform="translate(405 440)">

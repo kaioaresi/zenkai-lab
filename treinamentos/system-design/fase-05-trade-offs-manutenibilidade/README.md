@@ -1,4 +1,4 @@
-# Fase 5: A Balanca
+# Fase 5: Trade-offs e Manutenibilidade
 
 > Todo sistema distribuido e uma colecao de trade-offs. A diferenca entre um engenheiro junior e um senior
 > nao e saber mais solucoes -- e saber justificar por que escolheu uma e abriu mao da outra.
@@ -527,4 +527,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 6 - O Acelerador](../fase-06-o-acelerador/README.md) - Caching, hierarquia de memoria e estrategias de performance
+**Proximo**: [Fase 6 - Performance e Cache](../fase-06-performance-cache/README.md) - Caching, hierarquia de memoria e estrategias de performance

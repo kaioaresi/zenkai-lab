@@ -1,4 +1,4 @@
-# Fase 4: O Crescimento
+# Fase 4: Escalabilidade
 
 > O Twitter passou de 20.000 tweets/dia em 2007 para 500 milhoes/dia em 2013.
 > A diferenca entre o sistema que aguenta e o que tomba nao e sorte -- e um conjunto de decisoes
@@ -451,4 +451,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 5 - A Balanca](../fase-05-a-balanca/README.md) - Trade-offs, falacias de sistemas distribuidos e estimativas
+**Proximo**: [Fase 5 - Trade-offs e Manutenibilidade](../fase-05-trade-offs-manutenibilidade/README.md) - Trade-offs, falacias de sistemas distribuidos e estimativas

@@ -1,4 +1,4 @@
-# Fase 2: A Promessa
+# Fase 2: Consistencia
 
 > Quando voce replica um dado para ganhar disponibilidade, voce nao duplicou o dado -- voce criou
 > um problema de consenso. A pergunta nao e "o dado esta la", e "qual versao e a verdade agora".
@@ -526,4 +526,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 2.5 - O Mapa dos Dados](../fase-02-5-o-mapa-dos-dados/README.md) - Data modeling, access patterns, partitioning e a escolha do banco certo
+**Proximo**: [Fase 2.5 - Modelagem de Dados](../fase-02-5-modelagem-de-dados/README.md) - Data modeling, access patterns, partitioning e a escolha do banco certo

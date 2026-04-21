@@ -24,7 +24,7 @@ install-go:
 lab-go:
 	cd $(GO_LABS_DIR) && $(GO) run $(FILE)
 
-# --- Fase 0: O Alicerce ---
+# --- Fase 0: Fundamentos dos 7 Pilares ---
 lab0:
 	uvicorn labs.lab_00_monolito:app --host 0.0.0.0 --port 8000 --workers 1
 
@@ -46,7 +46,7 @@ lab0-test-medium:
 lab0-test-heavy:
 	$(PYTHON) labs/lab_00_load_test.py 200 5
 
-# --- Fase 1: A Conversa ---
+# --- Fase 1: Comunicacao ---
 lab1-sync:
 	uvicorn labs.lab_01_sincrono:app --port 8001 --workers 1
 
@@ -65,7 +65,7 @@ lab1-async-go:
 lab1-compare-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_01_comparacao.go
 
-# --- Fase 2: A Promessa ---
+# --- Fase 2: Consistencia ---
 lab2-strong-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_02_strong_consistency.go
 
@@ -75,11 +75,11 @@ lab2-eventual-go:
 lab2-compare-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_02_comparacao.go
 
-# --- Fase 3: O Escudo ---
+# --- Fase 3: Disponibilidade, Confiabilidade e Tolerancia a Falhas ---
 lab3-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_03_escudo.go
 
-# --- Fase 4: O Crescimento (Docker) ---
+# --- Fase 4: Escalabilidade (Docker) ---
 lab4-single:
 	cd labs && docker compose -f lab_04_docker-compose-single.yml up --build
 
@@ -96,14 +96,14 @@ lab4-go:
 lab4-bench-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_04_benchmark.go $(REQUESTS) $(CONCURRENCY) $(URL)
 
-# --- Fase 5: A Balanca ---
+# --- Fase 5: Trade-offs e Manutenibilidade ---
 lab5-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_05_cap_theorem.go CP
 
 lab5-test-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_05_cap_test.go
 
-# --- Fase 6: O Acelerador ---
+# --- Fase 6: Performance e Cache ---
 lab6-go:
 	cd $(GO_LABS_DIR) && $(GO) run lab_06_cache.go
 
@@ -153,7 +153,7 @@ help:
 	@echo "    make install-go     - Baixa dependencias Go da trilha alternativa"
 	@echo "    make lab-go FILE=lab_06_cache.go - Executa qualquer lab Go"
 	@echo ""
-	@echo "  Fase 0 - O Alicerce:"
+	@echo "  Fase 0 - Fundamentos dos 7 Pilares:"
 	@echo "    make lab0           - Sobe o servidor monolito (porta 8000)"
 	@echo "    make lab0-go        - Sobe o servidor monolito em Go"
 	@echo "    make lab0-test-light  - Load test: 10 clientes"
@@ -161,7 +161,7 @@ help:
 	@echo "    make lab0-test-heavy  - Load test: 200 clientes"
 	@echo "    make lab0-test-go CLIENTS=10 REQUESTS=5 - Load test Go"
 	@echo ""
-	@echo "  Fase 1 - A Conversa:"
+	@echo "  Fase 1 - Comunicacao:"
 	@echo "    make lab1-sync      - Servidor sincrono (porta 8001)"
 	@echo "    make lab1-async     - Servidor assincrono (porta 8002)"
 	@echo "    make lab1-compare   - Compara performance"
@@ -176,7 +176,7 @@ help:
 	@echo "    make lab7-session-go / lab7-pubsub-go / lab7-leaderboard-go"
 	@echo "    make lab7-rate-limit-go / lab7-cdn-go"
 	@echo ""
-	@echo "  Fase 4 - O Crescimento:"
+	@echo "  Fase 4 - Escalabilidade:"
 	@echo "    make lab4-single    - Docker: 1 instancia"
 	@echo "    make lab4-scaled    - Docker: 4 instancias + nginx"
 	@echo ""
