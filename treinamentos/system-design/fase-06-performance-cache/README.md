@@ -34,7 +34,7 @@ Antes de pensar em Redis ou Memcached, entenda que cache e um conceito que exist
 | L3 Cache (CPU) | ~10-40 ns | 8-64 MB compartilhado | $$$ | Volatil |
 | DRAM (Main Memory) | ~100 ns | 16-512 GB | $$ | Volatil |
 | SSD (NVMe) | ~16 us | 1-30 TB | $ | Persistente |
-| HDD | ~10 ms | 1-20 TB | ¢ | Persistente |
+| HDD | ~10 ms | 1-20 TB | baixo | Persistente |
 
 A diferenca entre L1 e HDD e de ~10.000.000x. Cada nivel da piramide troca capacidade por velocidade. Essa e a lei fundamental: **quanto mais perto do processador, mais rapido e mais caro**.
 
@@ -62,6 +62,8 @@ Dois principios regem a eficiencia:
 ---
 
 ## SSD vs HDD: Decisao de Storage
+
+Na Fase 2 voce escolheu storage pelo modelo de acesso: block, file ou object. Aqui o foco e fisico-operacional: latencia, IOPS, throughput e como isso aparece no p99.
 
 | Caracteristica | HDD | SSD (NVMe) |
 |---|---|---|
@@ -155,7 +157,7 @@ Invalidacao e o processo de garantir que dados no cache reflitam o estado real d
 
 CDC resolve isso capturando mudancas **diretamente do banco de dados**, sem modificar a aplicacao.
 
-**Como funciona**: bancos relacionais modernos mantêm um log de todas as mudancas (WAL no PostgreSQL, binlog no MySQL). CDC le esse log e emite eventos para cada mudanca.
+**Como funciona**: bancos relacionais modernos mantem um log de todas as mudancas (WAL no PostgreSQL, binlog no MySQL). CDC le esse log e emite eventos para cada mudanca.
 
 ```
 Fluxo com CDC:
@@ -226,7 +228,7 @@ Consultando "user:123" (inserido):
   Resultado: "PROVAVELMENTE EXISTE" (pode ser false positive)
 ```
 
-**A propriedade critica**: falsos negativos sao **impossíveis** -- se o Bloom filter diz "nao existe", com certeza absoluta o elemento nao foi inserido. Falsos positivos existem com probabilidade configuravel (0.1% a 5% tipico).
+**A propriedade critica**: falsos negativos sao **impossiveis** -- se o Bloom filter diz "nao existe", com certeza absoluta o elemento nao foi inserido. Falsos positivos existem com probabilidade configuravel (0.1% a 5% tipico).
 
 **Trade-off**: mais bits por elemento = menor false positive rate, mas mais memoria. Com ~10 bits/elemento e 7 funcoes de hash, a taxa de false positive e ~1%.
 
@@ -343,7 +345,7 @@ Modelo epoll (Redis, Nginx, Node.js):
 
 **epoll vs kqueue**: `epoll` e a syscall Linux. `kqueue` e a equivalente em macOS/FreeBSD. Ambas fazem a mesma coisa -- notificacao eficiente de eventos em multiplos file descriptors.
 
-**Por que e 10.000x mais eficiente**: sem epoll, para saber se um socket tem dados, o kernel precisa verificar cada socket individualmente (O(n)). Com epoll, o kernel mantém uma lista de sockets "prontos" e notifica em O(1) -- nao importa quantos sockets estao registrados.
+**Por que e 10.000x mais eficiente**: sem epoll, para saber se um socket tem dados, o kernel precisa verificar cada socket individualmente (O(n)). Com epoll, o kernel mantem uma lista de sockets "prontos" e notifica em O(1) -- nao importa quantos sockets estao registrados.
 
 **Onde usar**: Redis, Nginx, Node.js, libuv, Netty -- todos usam I/O multiplexing. E a base de qualquer servidor de alta concorrencia em linguagens com event loop.
 
@@ -467,13 +469,7 @@ O objetivo e ver como hit ratio, eviction rate e latencia se relacionam. Mude o 
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| MEM | What Every Programmer Should Know About Memory | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/what-every-programmer-should-know-about-memory.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase
 

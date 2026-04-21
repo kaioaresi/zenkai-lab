@@ -64,6 +64,8 @@ Sua rede usa diferentes protocolos, MTUs, firewalls, proxies e load balancers. *
 
 Antes de defender qualquer decisao de design, voce precisa de numeros. Nao numeros exatos -- **ordens de grandeza** que validam ou invalidam uma abordagem.
 
+A Fase 0 apresentou estimativas como fundamento. Aqui elas viram ferramenta de defesa: voce usa os numeros para justificar uma decisao arquitetural, rejeitar complexidade prematura ou provar que uma solucao simples basta.
+
 ### O Framework
 
 1. **Esclarecer requisitos**: quantos usuarios, quantas operacoes, qual SLA
@@ -474,15 +476,7 @@ O objetivo e **sentir** o trade-off CAP na pratica. Nao e teoria -- e o que acon
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
-| CTI | Cracking GAAM Technical Interviews | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/cracking-gamam-technical-interviews.pdf` |
-| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase
 

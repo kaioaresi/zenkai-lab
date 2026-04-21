@@ -99,7 +99,7 @@ Atacante intercepta o code no passo 5:
   Troca por token falha
 ```
 
-**Onde usar**: qualquer SPA (React, Vue, Angular) ou app mobile que usa OAuth 2.0 deve usar PKCE. E obrigatorio no OAuth 2.1 (rascunho atual do proximo padrao).
+**Onde usar**: qualquer SPA (React, Vue, Angular) ou app mobile que usa OAuth 2.0 deve usar PKCE. Trate PKCE como baseline para clientes publicos, porque eles nao conseguem proteger um `client_secret` como um backend consegue.
 
 **Para SRE**: em flows com PKCE, o `code` tem validade muito curta (30-60 segundos tipico). Se voce ver erros `invalid_grant` ou `code expired` em logs, pode ser latencia de rede alta entre o redirect e a troca. Aumente o `code_lifetime` no Authorization Server se necessario.
 
@@ -121,7 +121,7 @@ Toda comunicacao em producao deve ser criptografada em transito. HTTPS = HTTP so
 
 #### ECDHE: por que a troca de chaves funciona assim
 
-**Por que existe**: a criptografia simetrica (AES) e rapida mas exige que ambos os lados tenham a mesma chave. Como trocar essa chave com segurança se o canal ainda nao e seguro? E se um atacante estiver observando todo o trafego?
+**Por que existe**: a criptografia simetrica (AES) e rapida mas exige que ambos os lados tenham a mesma chave. Como trocar essa chave com seguranca se o canal ainda nao e seguro? E se um atacante estiver observando todo o trafego?
 
 **Como funciona**: ECDHE (Elliptic Curve Diffie-Hellman Ephemeral) permite que duas partes gerem uma chave compartilhada **sem transmiti-la** -- mesmo que um atacante observe todos os pacotes, nao consegue derivar a chave.
 
@@ -452,28 +452,32 @@ Em sistemas que processam cartao de credito:
 
 ## Labs
 
-Nao ha labs implementados para esta fase no momento. O diretorio `labs-golang/` ainda nao contem exercicios `lab_08*`.
-
-Quando disponibilizados, os labs cobrirao:
-
-| Lab | Diretorio esperado | O que vai exercitar |
+| Lab | Diretorio | O que exercita |
 |---|---|---|
-| Auth middleware | `labs-golang/lab_08_auth_middleware/` | Middleware de autenticacao e autorizacao com JWT em Go |
-| Rate limiter | `labs-golang/lab_08_rate_limiter/` | Implementacao de token bucket e sliding window em Go |
-| Multi-tenant isolation | `labs-golang/lab_08_multi_tenant/` | Queries com tenant_id obrigatorio e testes de vazamento |
+| Auth middleware | `labs-golang/lab_08_auth_middleware/` | Middleware de autenticacao, validacao de token assinado e autorizacao por role |
+| Rate limiter | `labs-golang/lab_08_rate_limiter/` | Token bucket e sliding window counter para proteger endpoints sensiveis |
+| Multi-tenant isolation | `labs-golang/lab_08_multi_tenant/` | Queries com `tenant_id` obrigatorio e demonstracao de vazamento quando o filtro falta |
+
+### Como rodar
+
+```bash
+cd labs-golang
+go run ./lab_08_auth_middleware
+go run ./lab_08_rate_limiter
+go run ./lab_08_multi_tenant
+```
+
+### O que observar
+
+1. **Auth middleware**: cliente autenticado acessa `/perfil`, mas recebe `403` em `/admin/*`; admin consegue acessar.
+2. **Rate limiter**: token bucket permite burst curto; sliding window reduz abuso na fronteira entre janelas.
+3. **Multi-tenancy**: consulta segura bloqueia acesso cruzado; consulta insegura sem `tenant_id` vaza dado de outro tenant.
 
 ---
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
-| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-blueprint.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase
 

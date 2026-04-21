@@ -1,7 +1,7 @@
 # Desafio Final: O Arquiteto
 
 > **"Qualquer tolo inteligente pode fazer coisas maiores e mais complexas. E preciso um toque
-> de genialidade — e muita coragem — para ir na direcao oposta."** - Albert Einstein
+> de genialidade -- e muita coragem -- para ir na direcao oposta."** - Albert Einstein
 
 ---
 
@@ -396,7 +396,7 @@ Teste de carga para validar os requisitos nao-funcionais.
 Rode contra o sistema completo via docker-compose.
 """
 
-# TODO: Implemente testes que validem:
+# O teste deve validar:
 # 1. Throughput >= 1000 req/s para GET /produtos
 # 2. Latencia p99 < 200ms para GET /produtos (com cache quente)
 # 3. Latencia p99 < 500ms para POST /checkout (com processamento async)
@@ -411,7 +411,7 @@ Rode contra o sistema completo via docker-compose.
 Simula falha de componentes e valida recuperacao.
 """
 
-# TODO: Implemente testes que validem:
+# O teste deve validar:
 # 1. Mate app1 -> sistema continua respondendo via app2
 # 2. Mate redis -> sistema funciona (mais lento) buscando direto do DB
 # 3. Mate worker -> pedidos ficam na fila e sao processados quando worker volta
@@ -426,7 +426,7 @@ Simula falha de componentes e valida recuperacao.
 Valida que o cache esta funcionando corretamente.
 """
 
-# TODO: Implemente testes que validem:
+# O teste deve validar:
 # 1. Primeira chamada: cache miss (busca do DB)
 # 2. Segunda chamada: cache hit (retorno instantaneo)
 # 3. Apos TTL: cache miss novamente

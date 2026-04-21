@@ -124,7 +124,7 @@ Reenvia horas depois: [0-RTT: POST /pagamento]  <-- executa novamente!
 
 **Como mitigar**: 0-RTT e seguro apenas para requisicoes **idempotentes** (GET, HEAD). Nunca use 0-RTT para operacoes que mudam estado (POST /pagamento, DELETE /recurso). Servidores bem configurados rejeitam 0-RTT para metodos nao-idempotentes ou usam single-use tokens para cada sessao.
 
-**Para SRE**: CloudFlare e Fastly habilitam 0-RTT por padrao no edge. Verifique se suas APIs aceitam POST em 0-RTT -- se sim, adicione idempotency keys ou desabilite 0-RTT para endpoints sensiveis. O ganho de performance de 0-RTT e mais significativo em aplicacoes mobile com muitas reconexoes (celular alternando entre WiFi e dados).
+**Para SRE**: verifique a configuracao real do seu provedor de CDN/edge antes de habilitar 0-RTT para APIs. Se qualquer endpoint mutavel puder receber 0-RTT, adicione idempotency keys, rejeite metodos nao-idempotentes nesse caminho ou desabilite 0-RTT para endpoints sensiveis. O ganho de performance e mais significativo em aplicacoes mobile com muitas reconexoes.
 
 ---
 
@@ -471,12 +471,7 @@ O mapa do mundo e pre-renderizado em **tiles** (imagens quadradas de 256x256 pix
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase
 

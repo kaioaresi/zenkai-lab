@@ -1,34 +1,133 @@
-# Diagnostico: Pizzaria Monolito
+# Desafio 00: Diagnostico da Pizzaria Monolito
 
-## 1. Gargalo Identificado
-<!-- Descreva o gargalo e como voce o identificou -->
-- app monolica, tudo em um só lugar
-- aplicação sem logs
-- falta de monitoramento e o11y
+## Contexto
 
+Voce recebeu uma aplicacao simples de pizzaria rodando em um unico servidor. O sistema aceita pedidos via HTTP, grava em um banco local e processa tudo no mesmo processo.
 
-## 2. Analise de Disponibilidade
-<!-- O que acontece se o unico servidor cai? -->
-<!-- Qual o impacto financeiro de 1h de downtime? -->
+Durante horarios de pico, os clientes reclamam de lentidao, alguns pedidos falham e o dono da pizzaria nao sabe responder:
 
-- se um servidor caiu, fica tudo fora
-- cliente insatisfeito vão procurar outra opção
-- gera um impacto na receita e na reputação da pizzaria
+- quantos pedidos por segundo o sistema aguenta
+- qual componente e o gargalo
+- o que acontece se o servidor cair
+- quanto tempo levaria para diagnosticar um incidente
+- qual seria o primeiro passo para escalar sem reescrever tudo
 
-## 3. Proposta de Arquitetura
-<!-- Desenhe em ASCII art como voce distribuiria -->
+Seu trabalho e fazer um diagnostico tecnico e propor uma evolucao simples.
 
-- cliente -> app (contianer x3) -> request para uma fila -> worker lendo fila -> retorno para o cliente -> cliente
+## Como Executar o Lab
 
+Terminal 1:
 
-## 4. Mapeamento AWS
-| Problema | Servico AWS | Por que? |
-|---|---|---|
-| <!-- ex: servidor unico --> | <!-- ex: ELB + EC2 --> | <!-- porque... --> |
+```bash
+make lab0
+```
 
-- ecs + elb, baixo custo
+Terminal 2:
 
-## 5. Reflexao Feynman
-<!-- Explique System Design em 1 frase para uma crianca de 12 anos -->
+```bash
+make lab0-test-light
+make lab0-test-medium
+make lab0-test-heavy
+```
 
-System design é como uma professo do jardin que tem que cuidar de varias crianças, ela da banho, ajuda as crianças comerem e etc, porém ela tem um limite e quando chega perto desse limite se ela não tiver ajudar, algumas crianças não vão tomar banho e neim se alimentar, para isso precisamos organizar de forma com que quando ela estiver a uns 20-30% de não dar mais conta ela vai avisar para que outras professoas possam ajudar ela com as tarefas
+Opcional, usando Go:
+
+```bash
+make lab0-go
+make lab0-test-go CLIENTS=50 REQUESTS=5
+```
+
+## Entrega
+
+Crie um arquivo `exercicios/resposta_desafio_00.md` respondendo aos itens abaixo.
+
+### 1. Gargalo Identificado
+
+Descreva:
+
+- qual gargalo voce observou
+- qual evidencia sustenta a conclusao
+- se o gargalo parece CPU, I/O, banco, rede, fila interna ou concorrencia
+- que metrica faltou para ter mais confianca
+
+Use numeros do load test sempre que possivel.
+
+### 2. Analise de Disponibilidade
+
+Responda:
+
+- o que acontece se o unico servidor cai
+- qual e o RTO esperado no modelo atual
+- qual e o RPO esperado no modelo atual
+- qual o impacto financeiro estimado de 1 hora fora do ar
+
+Use uma estimativa simples:
+
+```text
+pedidos/hora * ticket medio = receita/hora em risco
+```
+
+Declare suas premissas.
+
+### 3. Proposta de Arquitetura
+
+Desenhe uma evolucao simples em ASCII art.
+
+Requisitos minimos:
+
+- remover single point of failure da aplicacao
+- colocar um load balancer na frente
+- manter servidores de aplicacao stateless
+- separar processamento lento em worker/fila
+- externalizar o banco de dados
+- adicionar cache apenas se houver justificativa
+- incluir health check
+
+### 4. Mapeamento AWS
+
+Preencha a tabela:
+
+| Problema | Servico AWS | Por que? | Trade-off |
+|---|---|---|---|
+| Servidor unico |  |  |  |
+| Banco local |  |  |  |
+| Processamento lento no request |  |  |  |
+| Falta de logs/metricas |  |  |  |
+| Pico de trafego |  |  |  |
+
+### 5. Plano de Observabilidade
+
+Liste no minimo:
+
+- 4 metricas que voce colocaria no dashboard
+- 3 logs estruturados importantes
+- 3 alertas iniciais
+- um health check de liveness
+- um health check de readiness
+
+### 6. Reflexao Feynman
+
+Explique em ate 5 frases, para uma crianca de 12 anos, por que a pizzaria precisa dividir o trabalho entre mais pessoas/maquinas.
+
+## Restricoes
+
+- Nao proponha Kubernetes como primeira resposta.
+- Nao proponha microservicos para tudo.
+- Nao use Kafka se uma fila simples resolver.
+- Nao adicione cache sem explicar qual leitura e frequente e qual dado pode ficar stale.
+- Prefira uma arquitetura que uma equipe pequena consiga operar.
+
+## Criterio de Pronto
+
+Sua resposta deve permitir que outra pessoa entenda:
+
+- qual problema existe hoje
+- como voce sabe que ele existe
+- qual mudanca vem primeiro
+- o que melhora com essa mudanca
+- qual custo ou complexidade nova aparece
+
+Veja tambem:
+
+- `exercicios/desafio_00_resposta_modelo.md`
+- `exercicios/desafio_00_rubrica.md`

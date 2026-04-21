@@ -56,6 +56,8 @@ O contrato e definido em `.proto` e compilado -- ambos os lados precisam ter o m
 
 O circuit breaker e um padrao que **monitora falhas nas chamadas** e, quando ultrapassam um threshold, abre o circuito -- parando de fazer a chamada por um periodo.
 
+Nesta fase, o objetivo e entender o impacto do padrao na comunicacao entre servicos. A Fase 3 retoma circuit breaker como mecanismo de tolerancia a falhas, com configuracao, fallback e metricas operacionais.
+
 ```
 Estados:
   CLOSED (normal)  ->  falhas acima do threshold  ->  OPEN (bloqueando)
@@ -75,6 +77,8 @@ O circuit breaker e implementado no cliente da chamada, nao no servidor. Em Go, 
 ### Bulkhead: isolamento de falhas por pool
 
 O padrao bulkhead separa recursos (thread pools, connection pools) por tipo de chamada. Se o servico de pagamento fica lento e consome todas as threads, o servico de busca nao deve ser impactado.
+
+Aqui bulkhead aparece como protecao contra acoplamento temporal. Na Fase 3 ele volta como estrategia de reducao de blast radius.
 
 **Sem Bulkhead**
 
@@ -149,9 +153,9 @@ Existem tres modelos fundamentais de comunicacao assincrona. A escolha entre ele
 
 ---
 
-#### Fila (Queue) — Point-to-Point
+#### Fila (Queue) -- Point-to-Point
 
-**Mecanismo**: uma mensagem entra na fila e e entregue a **exatamente um** consumidor. Depois de processada e confirmada (ACK), a mensagem desaparece. Se houver multiplos consumers, eles competem pela mensagem — o primeiro que pegar processa.
+**Mecanismo**: uma mensagem entra na fila e e entregue a **exatamente um** consumidor. Depois de processada e confirmada (ACK), a mensagem desaparece. Se houver multiplos consumers, eles competem pela mensagem -- o primeiro que pegar processa.
 
 ```
 Diagrama: Fila (Queue)
@@ -187,9 +191,9 @@ Diagrama: Fila (Queue)
 
 ---
 
-#### Pub/Sub (Publish/Subscribe) — Fan-out
+#### Pub/Sub (Publish/Subscribe) -- Fan-out
 
-**Mecanismo**: o producer publica em um **topico** e a mensagem e entregue a **todos os assinantes** registrados simultaneamente. O broker nao retem a mensagem — se um assinante nao estava disponivel no momento da publicacao, ele **perde a mensagem**.
+**Mecanismo**: o producer publica em um **topico** e a mensagem e entregue a **todos os assinantes** registrados simultaneamente. O broker nao retem a mensagem -- se um assinante nao estava disponivel no momento da publicacao, ele **perde a mensagem**.
 
 ```
 Diagrama: Pub/Sub
@@ -213,7 +217,7 @@ Diagrama: Pub/Sub
 
 **Padrao SNS + SQS (fan-out com durabilidade)**:
 
-Como SNS nao retem mensagens, o padrao mais robusto na AWS e combinar SNS com SQS: cada assinante tem sua propria fila SQS. O SNS entrega para as filas — mesmo que o servico esteja fora, a mensagem fica na fila esperando.
+Como SNS nao retem mensagens, o padrao mais robusto na AWS e combinar SNS com SQS: cada assinante tem sua propria fila SQS. O SNS entrega para as filas -- mesmo que o servico esteja fora, a mensagem fica na fila esperando.
 
 ```
   Evento -> SNS -> SQS (email-service)      -> Email-Service (processa no seu ritmo)
@@ -239,9 +243,9 @@ Como SNS nao retem mensagens, o padrao mais robusto na AWS e combinar SNS com SQ
 
 ---
 
-#### Stream — Log Distribuido Persistente
+#### Stream -- Log Distribuido Persistente
 
-**Mecanismo**: as mensagens sao gravadas em um **log append-only duravel**, particionado e replicado. Multiplos **consumer groups** independentes podem ler o mesmo stream, cada um rastreando sua propria posicao (offset). Mensagens nao sao deletadas apos consumo — ficam retidas pelo tempo configurado.
+**Mecanismo**: as mensagens sao gravadas em um **log append-only duravel**, particionado e replicado. Multiplos **consumer groups** independentes podem ler o mesmo stream, cada um rastreando sua propria posicao (offset). Mensagens nao sao deletadas apos consumo -- ficam retidas pelo tempo configurado.
 
 ```
 Diagrama: Stream (Kafka/Kinesis)
@@ -276,7 +280,7 @@ Diagrama: Stream (Kafka/Kinesis)
 
 O LinkedIn em 2010 tinha M produtores e N consumidores com integracao custom entre cada par: M*N pipelines para manter, cada um com seu proprio protocolo, buffer e failure mode.
 
-Kafka resolveu com um **log centralizado**: produtores escrevem em topicos, consumidores leem no seu ritmo. Novos consumidores nao afetam produtores. O dado fica no log — cada consumer group e uma "visao" independente sobre o mesmo dado.
+Kafka resolveu com um **log centralizado**: produtores escrevem em topicos, consumidores leem no seu ritmo. Novos consumidores nao afetam produtores. O dado fica no log -- cada consumer group e uma "visao" independente sobre o mesmo dado.
 
 Isso e fundamentalmente diferente de uma fila: na fila, mensagem consumida desaparece e ha um unico consumidor por mensagem. No stream, a mensagem fica e cada consumer group e um consumidor independente.
 
@@ -321,25 +325,25 @@ Isso e fundamentalmente diferente de uma fila: na fila, mensagem consumida desap
 
 ### Limites e Quotas operacionais
 
-Conhecer os limites dos servicos e essencial para dimensionar corretamente e evitar surpresas em producao. Os numeros abaixo sao os limites atuais (2025/2026) documentados oficialmente.
+Conhecer os limites dos servicos e essencial para dimensionar corretamente e evitar surpresas em producao. Use os numeros abaixo como referencia operacional, mas confirme sempre na documentacao oficial antes de desenhar capacidade ou prometer SLA: quotas de cloud mudam por regiao, conta, modo de operacao e data.
 
 #### AWS SQS
 
 | Parametro | Standard Queue | FIFO Queue |
 |---|---|---|
-| **Tamanho maximo da mensagem** | 256 KB | 256 KB |
-| **Mensagens em-flight (processando)** | ~120.000 | ~20.000 |
+| **Tamanho maximo da mensagem** | 1 MiB | 1 MiB |
+| **Mensagens em-flight (processando)** | ~120.000 | 120.000 |
 | **Retencao da mensagem** | 4 dias (default) / 60s a 14 dias | 4 dias (default) / 60s a 14 dias |
 | **VisibilityTimeout** | 30s (default) / 0 a 43.200s (12h) | 30s (default) / 0 a 43.200s (12h) |
 | **Delay Queue (entrega atrasada)** | 0s (default) / ate 15 minutos | 0s (default) / ate 15 minutos |
 | **Long polling max wait** | 20 segundos | 20 segundos |
 | **Batch size (send/receive/delete)** | 10 mensagens | 10 mensagens |
 | **Throughput** | Praticamente ilimitado (escala automatica) | 300 TPS / 3.000 msg/s com batch |
-| **FIFO High Throughput Mode** | N/A | 70.000 TPS / 700.000 msg/s com batch |
+| **FIFO High Throughput Mode** | N/A | Varia por regiao; pode chegar a dezenas de milhares de TPS |
 | **Filas por conta (default)** | 1.000 (soft limit, pode aumentar) | 1.000 |
 | **Atributos por mensagem** | 10 | 10 |
 
-> **SQS Extended Client**: para mensagens maiores que 256 KB, use o SQS Extended Client Library que armazena o payload no S3 (suporta ate 2 GB). A mensagem na fila contem apenas o ponteiro S3.
+> **SQS Extended Client**: para mensagens maiores que 1 MiB, use o SQS Extended Client Library que armazena o payload no S3 (suporta ate 2 GB). A mensagem na fila contem apenas o ponteiro S3.
 
 > **In-flight limit e critico**: se voce tem 120.000 mensagens visando e seus consumers estao lentos, o SQS para de entregar novas mensagens ate o numero cair. Isso trava o sistema. Monitore `ApproximateNumberOfMessagesNotVisible`.
 
@@ -361,11 +365,11 @@ Conhecer os limites dos servicos e essencial para dimensionar corretamente e evi
 
 | Parametro | Default | Configuravel |
 |---|---|---|
-| **Tamanho maximo da mensagem** | 1 MB (`message.max.bytes`) | Sim — alinhar com `replica.fetch.max.bytes` e `max.request.size` |
-| **Retencao por tempo** | 7 dias (`log.retention.hours`) | Sim — horas a anos |
-| **Retencao por tamanho** | Ilimitado (`log.retention.bytes=-1`) | Sim — em bytes por particao |
+| **Tamanho maximo da mensagem** | 1 MB (`message.max.bytes`) | Sim -- alinhar com `replica.fetch.max.bytes` e `max.request.size` |
+| **Retencao por tempo** | 7 dias (`log.retention.hours`) | Sim -- horas a anos |
+| **Retencao por tamanho** | Ilimitado (`log.retention.bytes=-1`) | Sim -- em bytes por particao |
 | **Producer batch size** | 16 KB (`batch.size`) | Sim |
-| **Producer linger.ms** | 5ms (Kafka 4.0+) / 0ms (versoes anteriores) | Sim |
+| **Producer linger.ms** | Depende da versao/distribuicao | Sim |
 | **Consumer fetch.max.bytes** | 50 MB | Sim |
 | **Consumer max.partition.fetch.bytes** | 1 MB | Sim |
 | **Fator de replicacao maximo** | 3 (pratica comum) / 32 (max) | Sim |
@@ -386,11 +390,11 @@ Conhecer os limites dos servicos e essencial para dimensionar corretamente e evi
 
 | Parametro | Limite |
 |---|---|
-| **Tamanho maximo do record** | 10 MiB (atualizado em 2025, era 1 MB) |
+| **Tamanho maximo do record** | 10 MiB |
 | **Records por PutRecords** | 500 records |
 | **Payload maximo por PutRecords** | 10 MiB |
 | **Retencao** | 24h (default) / ate 365 dias |
-| **Shards por conta (us-east-1, us-west-2, eu-west-1)** | 20.000 (atualizado abril/2025) |
+| **Shards por conta (us-east-1, us-west-2, eu-west-1)** | 20.000 por padrao em regioes principais |
 | **Throughput de escrita por shard** | 1 MB/s ou 1.000 records/s |
 | **Throughput de leitura por shard** | 2 MB/s ou 2.000 records/s |
 | **GetRecords max por chamada** | 10 MB ou 10.000 records |
@@ -403,10 +407,10 @@ Conhecer os limites dos servicos e essencial para dimensionar corretamente e evi
 
 | Parametro | Default | Configuravel |
 |---|---|---|
-| **Tamanho maximo da mensagem (v4.0+)** | 16 MiB | Sim — hard limit 512 MiB |
-| **Tamanho maximo da mensagem (v3.x)** | 128 MiB | Sim — hard limit 512 MiB |
-| **Profundidade maxima da fila (mensagens)** | Ilimitada | Sim — via `x-max-length` por fila |
-| **Profundidade maxima da fila (bytes)** | Ilimitada | Sim — via `x-max-length-bytes` por fila |
+| **Tamanho maximo da mensagem (v4.0+)** | 16 MiB | Sim -- hard limit 512 MiB |
+| **Tamanho maximo da mensagem (v3.x)** | 128 MiB | Sim -- hard limit 512 MiB |
+| **Profundidade maxima da fila (mensagens)** | Ilimitada | Sim -- via `x-max-length` por fila |
+| **Profundidade maxima da fila (bytes)** | Ilimitada | Sim -- via `x-max-length-bytes` por fila |
 | **Canais por conexao** | 2.047 | Sim |
 | **Tentativas de entrega (v4.0+)** | 20 | Sim |
 | **Consumer timeout (ACK wait)** | 30 minutos | Sim |
@@ -487,7 +491,7 @@ Exactly-once e frequentemente mal entendido. O Kafka nao elimina duplicatas magi
 
 **2. Transactional API** (`transactional.id` configurado):
 - O producer abre uma transacao, escreve em multiplos topicos/particoes, e commita ou aborta atomicamente
-- O broker mantém um `Transaction Log` dedicado
+- O broker mantem um `Transaction Log` dedicado
 - Consumers com `isolation.level=read_committed` so enxergam mensagens de transacoes commitadas
 - Isso permite **consume-process-produce** atomico: ler de topico A, processar, escrever em topico B -- tudo ou nada
 
@@ -646,15 +650,15 @@ Ordem importa quando a **sequencia altera o estado final**.
 
 **Total order**
 
-Aqui todos os eventos passam por uma única partição.
+Aqui todos os eventos passam por uma unica particao.
 
-Existe ordem global forte: tudo acontece exatamente na sequência (msg1 → msg2 → ...).
-Não há concorrência real no consumo (um único fluxo lógico).
-O gargalo é claro: throughput limitado, pois você escala verticalmente, não horizontalmente.
+Existe ordem global forte: tudo acontece exatamente na sequencia (msg1 -> msg2 -> ...).
+Nao ha concorrencia real no consumo (um unico fluxo logico).
+O gargalo e claro: throughput limitado, pois voce escala verticalmente, nao horizontalmente.
 
 Use quando:
 
-A ordem global é obrigatória (ex: ledger financeiro extremamente sensível).
+A ordem global e obrigatoria (ex: ledger financeiro extremamente sensivel).
 
 ```mermaid
 flowchart LR
@@ -663,21 +667,21 @@ flowchart LR
     end
 
     P0 --> R1["Ordem global garantida"]
-    R1 --> R2["Throughput limitado (1 partição)"]
+    R1 --> R2["Throughput limitado (1 particao)"]
 ```
 
 **Partial order**
 
-Aqui os eventos são distribuídos por chave (ex: order_id) em múltiplas partições.
+Aqui os eventos sao distribuidos por chave (ex: order_id) em multiplas particoes.
 
-A ordem é garantida dentro de cada entidade (ex: pedidos A, B, C).
-Não existe ordem global entre entidades diferentes.
+A ordem e garantida dentro de cada entidade (ex: pedidos A, B, C).
+Nao existe ordem global entre entidades diferentes.
 Permite processamento paralelo, aumentando throughput.
 
 Use quando:
 
-A consistência necessária é por entidade, não global.
-Você quer escala horizontal real.
+A consistencia necessaria e por entidade, nao global.
+Voce quer escala horizontal real.
 
 ```mermaid
 flowchart LR
@@ -1023,7 +1027,7 @@ Subscriber (consumidor) -> request(10)  -> Publisher (produtor)
                         <- onNext(msg2) <-
                         ...
                         <- onNext(msg10)<-
-Subscriber processa, então:
+Subscriber processa, entao:
                         -> request(10)  -> (pede mais)
 ```
 
@@ -1078,7 +1082,7 @@ Evento -> SNS ->    -> SQS (analytics-service)
                     -> SQS (audit-service)
 ```
 
-Beneficio: se o email-service tem um bug e começa a falhar, a fila do email-service enche mas o analytics-service e o audit-service continuam funcionando normalmente.
+Beneficio: se o email-service tem um bug e comeca a falhar, a fila do email-service enche mas o analytics-service e o audit-service continuam funcionando normalmente.
 
 ### Regra pratica
 
@@ -1250,15 +1254,7 @@ cd labs-golang/lab_01_comparacao && go run main.go
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
-| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
-| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-blueprint.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase (sequencia recomendada)
 

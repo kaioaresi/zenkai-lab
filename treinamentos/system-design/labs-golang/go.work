@@ -1,0 +1,29 @@
+go 1.26.0
+
+use (
+	./lab_00_load_test
+	./lab_00_monolito
+	./lab_01_assincrono
+	./lab_01_comparacao
+	./lab_01_sincrono
+	./lab_02_comparacao
+	./lab_02_eventual_consistency
+	./lab_02_strong_consistency
+	./lab_03_escudo
+	./lab_04_app
+	./lab_04_benchmark
+	./lab_05_cap_test
+	./lab_05_cap_theorem
+	./lab_06_cache
+	./lab_07_leaderboard
+	./lab_07_mini_cdn
+	./lab_07_pubsub
+	./lab_07_rate_limiter
+	./lab_07_session_store
+	./lab_08_auth_middleware
+	./lab_08_multi_tenant
+	./lab_08_rate_limiter
+	./lab_09_metricas
+	./lab_09_structured_logging
+	./lab_09_tracing
+)

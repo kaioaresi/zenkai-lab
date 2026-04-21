@@ -225,7 +225,7 @@ Kafka com KRaft (moderno):
 
 **Vantagens do KRaft**: deployment simplificado, suporte a clusters com 1M+ particoes (vs ~200k com ZooKeeper), metadata mais rapido (log em vez de ZK znodes).
 
-**Para SRE**: Kafka 3.3+ suporta KRaft em producao. Kafka 4.0 removeu suporte a ZooKeeper. Se voce opera Kafka 2.x/3.x com ZooKeeper, planeje a migracao. A ferramenta `kafka-storage.sh` gerencia a inicializacao do cluster KRaft.
+**Para SRE**: em Kafka moderno, KRaft e o caminho recomendado para novos clusters, e ZooKeeper ficou no caminho de depreciacao/remocao nas versoes maiores. Se voce opera clusters antigos com ZooKeeper, trate a migracao para KRaft como projeto planejado: valide compatibilidade, automacao, backup de metadata e estrategia de rollback.
 
 ### Exemplos reais
 
@@ -276,6 +276,8 @@ Health checks sao o mecanismo de **deteccao de falha**. Sem health check confiav
 ## Circuit Breaker
 
 Circuit breaker e um **fusivel** que protege seu servico de ficar chamando uma dependencia que esta falhando.
+
+Voce viu o conceito na Fase 1 como problema de comunicacao. Aqui o foco e operacional: thresholds, fallback, metricas e como evitar que uma dependencia lenta vire incidente global.
 
 ### O problema
 
@@ -335,6 +337,8 @@ Quando o circuit esta aberto, o que o servico faz?
 ## Bulkhead
 
 Bulkhead e o padrao de **isolamento de recursos** inspirado nos compartimentos estanques de um navio. Se um compartimento alaga, os outros continuam intactos.
+
+A Fase 1 apresentou o efeito do acoplamento entre chamadas. Nesta fase, bulkhead entra como desenho deliberado de isolamento de recursos e blast radius.
 
 ### O problema
 
@@ -514,14 +518,7 @@ Compare os numeros finais de disponibilidade entre os cenarios. A diferenca entr
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
-| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase
 

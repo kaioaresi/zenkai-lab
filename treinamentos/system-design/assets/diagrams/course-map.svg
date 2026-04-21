@@ -52,14 +52,14 @@
     <rect width="150" height="120" class="phase"/>
     <text x="20" y="32" class="phase-title">Fase 2</text>
     <text x="20" y="58" class="phase-text">Consistencia</text>
-    <text x="20" y="82" class="phase-text">consistencia,</text>
-    <text x="20" y="102" class="phase-text">replicacao e quorum</text>
+    <text x="20" y="82" class="phase-text">replicacao, quorum</text>
+    <text x="20" y="102" class="phase-text">e transacoes</text>
   </g>
 
   <g transform="translate(565 80)">
     <rect width="150" height="120" class="phase"/>
-    <text x="20" y="32" class="phase-title">Fase 2.5</text>
-    <text x="20" y="58" class="phase-text">Dados</text>
+    <text x="20" y="32" class="phase-title">Dados</text>
+    <text x="20" y="58" class="phase-text">na Fase 2</text>
     <text x="20" y="82" class="phase-text">access patterns,</text>
     <text x="20" y="102" class="phase-text">indices e shards</text>
   </g>

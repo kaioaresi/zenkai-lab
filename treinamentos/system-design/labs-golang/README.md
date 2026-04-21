@@ -23,6 +23,14 @@ go run ./lab_02_comparacao
 go run ./lab_03_escudo
 go run ./lab_04_benchmark
 go run ./lab_06_cache
+
+# seguranca e observabilidade
+go run ./lab_08_auth_middleware
+go run ./lab_08_rate_limiter
+go run ./lab_08_multi_tenant
+go run ./lab_09_structured_logging
+go run ./lab_09_tracing
+go run ./lab_09_metricas
 ```
 
 ## Mapa
@@ -37,3 +45,5 @@ go run ./lab_06_cache
 | 5 | `lab_05_cap_theorem.py`, `lab_05_cap_test.py` | `lab_05_cap_theorem/`, `lab_05_cap_test/` |
 | 6 | `lab_06_cache.py` | `lab_06_cache/` |
 | 7 | `lab_07_session_store.py`, `lab_07_pubsub.py`, `lab_07_leaderboard.py`, `lab_07_rate_limiter.py`, `lab_07_mini_cdn.py` | `lab_07_session_store/`, `lab_07_pubsub/`, `lab_07_leaderboard/`, `lab_07_rate_limiter/`, `lab_07_mini_cdn/` |
+| 8 | - | `lab_08_auth_middleware/`, `lab_08_rate_limiter/`, `lab_08_multi_tenant/` |
+| 9 | - | `lab_09_metricas/`, `lab_09_structured_logging/`, `lab_09_tracing/` |

@@ -123,7 +123,7 @@ Perguntas adicionais:
 
 ### 5-8 min: Estimativas
 
-Faça aproximacoes suficientes para orientar decisoes.
+Faca aproximacoes suficientes para orientar decisoes.
 
 Exemplo de raciocinio:
 - 1 milhao de usuarios
@@ -139,7 +139,7 @@ Defina:
 - request/response
 - autenticacao
 - idempotency key, se houver escrita critica
-- paginação e filtros
+- paginacao e filtros
 
 ### 13-18 min: Dados e arquitetura
 
@@ -240,7 +240,7 @@ Se voce nao consegue desenhar a API, voce ainda nao entendeu o sistema.
 - recursos
 - verbos
 - identificadores
-- paginação
+- paginacao
 - filtros
 - erros
 - idempotencia
@@ -452,7 +452,7 @@ Use esta rubrica para se autoavaliar.
 | Dados | Inexistente | Superficial | Ligada aos access patterns |
 | Arquitetura | Caotica | Funcional | Simples, escalavel e defensavel |
 | Failure modes | Ignorados | 1 ou 2 citados | Preve os principais riscos |
-| Trade-offs | Fracos | Genéricos | Concretos e justificaveis |
+| Trade-offs | Fracos | Genericos | Concretos e justificaveis |
 | Negocio/Custo | Ignorados | Citados sem impacto | Guiam a decisao de arquitetura |
 | Senioridade | Nao aparece | Parcial | Mostra julgamento e limites |
 

@@ -21,8 +21,6 @@ FILE_ORDER = [
     "fase-01-comunicacao/README.md",
     # Fase 02
     "fase-02-consistencia/README.md",
-    # Fase 2.5
-    "fase-02-5-modelagem-de-dados/README.md",
     # Fase 03
     "fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md",
     # Fase 04
@@ -482,8 +480,7 @@ def get_phase_label(filepath: str) -> tuple[str, str] | None:
     labels = {
         "fase-00-fundamentos-7-pilares/README.md": ("Fase 00", "Fundamentos dos 7 Pilares"),
         "fase-01-comunicacao/README.md": ("Fase 01", "Comunicacao entre Sistemas"),
-        "fase-02-consistencia/README.md": ("Fase 02", "Consistencia dos Dados"),
-        "fase-02-5-modelagem-de-dados/README.md": ("Fase 2.5", "Modelagem de Dados e Acesso"),
+        "fase-02-consistencia/README.md": ("Fase 02", "Consistencia e Modelagem de Dados"),
         "fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md": ("Fase 03", "Disponibilidade, Confiabilidade e Tolerancia a Falhas"),
         "fase-04-escalabilidade/README.md": ("Fase 04", "Escalabilidade"),
         "fase-05-trade-offs-manutenibilidade/README.md": ("Fase 05", "Trade-offs e Manutenibilidade"),

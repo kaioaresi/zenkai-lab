@@ -4,12 +4,13 @@
 # Uso: make <comando>
 # ============================================================
 
-.PHONY: setup install install-go lab-go lab0 lab0-test lab0-go lab0-test-go lab1-sync lab1-async lab1-compare lab1-sync-go lab1-async-go lab1-compare-go lab2-strong-go lab2-eventual-go lab2-compare-go lab3-go lab4-single lab4-scaled lab4-down lab4-go lab4-bench-go lab5-go lab5-test-go lab6-go redis-up redis-down lab7-session-go lab7-pubsub-go lab7-leaderboard-go lab7-rate-limit-go lab7-cdn-go projeto-up projeto-down help clean
+.PHONY: setup install install-go lab-go lab0 lab0-test lab0-go lab0-test-go lab1-sync lab1-async lab1-compare lab1-sync-go lab1-async-go lab1-compare-go lab2-strong-go lab2-eventual-go lab2-compare-go lab3-go lab4-single lab4-scaled lab4-down lab4-go lab4-bench-go lab5-go lab5-test-go lab6-go redis-up redis-down lab7-session-go lab7-pubsub-go lab7-leaderboard-go lab7-rate-limit-go lab7-cdn-go lab8-auth-go lab8-rate-limit-go lab8-tenant-go lab9-metrics-go lab9-logging-go lab9-tracing-go test-labs-go projeto-up projeto-down help clean
 
 PYTHON = python3
 PIP = pip
 GO = go
 GO_LABS_DIR = labs-golang
+export GOCACHE := /tmp/system-design-go-build-cache
 
 # --- Setup ---
 setup:
@@ -19,10 +20,10 @@ install:
 	$(PIP) install -r requirements.txt
 
 install-go:
-	cd $(GO_LABS_DIR) && $(GO) mod download
+	find $(GO_LABS_DIR) -name go.mod -execdir $(GO) mod download \;
 
 lab-go:
-	cd $(GO_LABS_DIR) && $(GO) run $(FILE)
+	cd $(GO_LABS_DIR) && $(GO) run ./$(LAB)
 
 # --- Fase 0: Fundamentos dos 7 Pilares ---
 lab0:
@@ -32,10 +33,10 @@ lab0-test:
 	$(PYTHON) labs/lab_00_load_test.py $(CLIENTS) $(REQUESTS)
 
 lab0-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_00_monolito.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_00_monolito
 
 lab0-test-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_00_load_test.go $(CLIENTS) $(REQUESTS)
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_00_load_test $(CLIENTS) $(REQUESTS)
 
 lab0-test-light:
 	$(PYTHON) labs/lab_00_load_test.py 10 5
@@ -57,27 +58,27 @@ lab1-compare:
 	$(PYTHON) labs/lab_01_comparacao.py
 
 lab1-sync-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_01_sincrono.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_01_sincrono
 
 lab1-async-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_01_assincrono.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_01_assincrono
 
 lab1-compare-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_01_comparacao.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_01_comparacao
 
 # --- Fase 2: Consistencia ---
 lab2-strong-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_02_strong_consistency.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_02_strong_consistency
 
 lab2-eventual-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_02_eventual_consistency.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_02_eventual_consistency
 
 lab2-compare-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_02_comparacao.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_02_comparacao
 
 # --- Fase 3: Disponibilidade, Confiabilidade e Tolerancia a Falhas ---
 lab3-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_03_escudo.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_03_escudo
 
 # --- Fase 4: Escalabilidade (Docker) ---
 lab4-single:
@@ -91,21 +92,21 @@ lab4-down:
 	cd labs && docker compose -f lab_04_docker-compose-scaled.yml down 2>/dev/null
 
 lab4-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_04_app.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_04_app
 
 lab4-bench-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_04_benchmark.go $(REQUESTS) $(CONCURRENCY) $(URL)
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_04_benchmark $(REQUESTS) $(CONCURRENCY) $(URL)
 
 # --- Fase 5: Trade-offs e Manutenibilidade ---
 lab5-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_05_cap_theorem.go CP
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_05_cap_theorem CP
 
 lab5-test-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_05_cap_test.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_05_cap_test
 
 # --- Fase 6: Performance e Cache ---
 lab6-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_06_cache.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_06_cache
 
 # --- Fase 7: Redis ---
 redis-up:
@@ -115,19 +116,42 @@ redis-down:
 	docker stop redis-lab && docker rm redis-lab
 
 lab7-session-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_07_session_store.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_07_session_store
 
 lab7-pubsub-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_07_pubsub.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_07_pubsub
 
 lab7-leaderboard-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_07_leaderboard.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_07_leaderboard
 
 lab7-rate-limit-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_07_rate_limiter.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_07_rate_limiter
 
 lab7-cdn-go:
-	cd $(GO_LABS_DIR) && $(GO) run lab_07_mini_cdn.go
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_07_mini_cdn
+
+# --- Fase 8: Seguranca e Fronteiras de Confianca ---
+lab8-auth-go:
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_08_auth_middleware
+
+lab8-rate-limit-go:
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_08_rate_limiter
+
+lab8-tenant-go:
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_08_multi_tenant
+
+# --- Fase 9: Observabilidade e Operacao ---
+lab9-metrics-go:
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_09_metricas
+
+lab9-logging-go:
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_09_structured_logging
+
+lab9-tracing-go:
+	cd $(GO_LABS_DIR) && $(GO) run ./lab_09_tracing
+
+test-labs-go:
+	find $(GO_LABS_DIR) -name go.mod -execdir $(GO) test -vet=off ./... \;
 
 # --- Desafio Final ---
 projeto-up:
@@ -151,7 +175,7 @@ help:
 	@echo "    make setup          - Verifica ambiente e instala deps"
 	@echo "    make install        - Instala dependencias Python"
 	@echo "    make install-go     - Baixa dependencias Go da trilha alternativa"
-	@echo "    make lab-go FILE=lab_06_cache.go - Executa qualquer lab Go"
+	@echo "    make lab-go LAB=lab_06_cache - Executa qualquer lab Go"
 	@echo ""
 	@echo "  Fase 0 - Fundamentos dos 7 Pilares:"
 	@echo "    make lab0           - Sobe o servidor monolito (porta 8000)"
@@ -175,6 +199,9 @@ help:
 	@echo "    make lab5-go / lab5-test-go / lab6-go"
 	@echo "    make lab7-session-go / lab7-pubsub-go / lab7-leaderboard-go"
 	@echo "    make lab7-rate-limit-go / lab7-cdn-go"
+	@echo "    make lab8-auth-go / lab8-rate-limit-go / lab8-tenant-go"
+	@echo "    make lab9-metrics-go / lab9-logging-go / lab9-tracing-go"
+	@echo "    make test-labs-go   - Compila/testa todos os modulos Go"
 	@echo ""
 	@echo "  Fase 4 - Escalabilidade:"
 	@echo "    make lab4-single    - Docker: 1 instancia"

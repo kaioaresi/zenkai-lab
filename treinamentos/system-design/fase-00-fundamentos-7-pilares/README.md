@@ -69,84 +69,17 @@ Cada nine a mais custa exponencialmente mais em engenharia e infraestrutura. A m
 
 **Decisao de SRE**: defina o SLA baseado no impacto de negocio, nao no ego tecnico. Um sistema de analytics com 99.9% e perfeitamente aceitavel. Um sistema de pagamentos precisa de 99.99%+. Medir SLI/SLO/SLA corretamente e mais importante do que atingir cinco nines.
 
-#### SLI, SLO e SLA: os tres niveis de medicao
-
-Esses tres conceitos formam uma hierarquia que conecta **medicao tecnica** a **compromisso de negocio**. Muita gente confunde os tres ou usa SLA quando quer dizer SLO. Entender a diferenca e fundamental para SRE.
-
-**SLI (Service Level Indicator)** -- O que voce mede
-
-E a metrica bruta que captura o comportamento do sistema. E um numero objetivo, coletado automaticamente.
-
-Exemplos:
-- Porcentagem de requests com latencia < 200ms
-- Taxa de requests HTTP que retornaram 2xx (sucesso)
-- Porcentagem de tempo que o servico respondeu a health checks
-- Taxa de mensagens processadas sem erro numa fila
-
-Um SLI e sempre uma **fracao ou porcentagem**: (eventos bons / eventos totais) * 100. Se voce nao consegue expressar como uma fracao, provavelmente nao e um bom SLI.
-
-**SLO (Service Level Objective)** -- O alvo interno
-
-E o valor-alvo que voce define para um SLI. E uma decisao de engenharia interna -- o time decide qual nivel de qualidade e aceitavel.
-
-Exemplos:
-- "99.9% dos requests devem ter latencia < 200ms" (SLI: latencia p99, SLO: 99.9%)
-- "99.95% dos requests devem retornar sucesso" (SLI: taxa de sucesso, SLO: 99.95%)
-- "O sistema deve estar disponivel 99.99% do tempo por mes"
-
-O SLO e mais rigoroso que o SLA porque serve como **margem de seguranca**. Se o SLA promete 99.9%, o SLO interno tipicamente e 99.95% -- assim voce tem folga antes de violar o contrato com o cliente.
-
-**Error budget**: a diferenca entre 100% e o SLO. Se o SLO e 99.9%, voce tem 0.1% de error budget -- isso equivale a ~43 minutos de downtime por mes. Enquanto tiver budget, o time pode deployar com mais velocidade. Quando o budget acabar, o foco muda para estabilidade.
-
-**SLA (Service Level Agreement)** -- O contrato com o cliente
-
-E o compromisso formal (geralmente contratual) entre o provedor e o cliente. Inclui consequencias financeiras se o nivel nao for atingido -- creditos, reembolsos ou penalidades.
-
-Exemplos:
-- "Garantimos 99.9% de disponibilidade. Se nao atingirmos, o cliente recebe 10% de credito."
-- AWS EC2 SLA: 99.99% de disponibilidade por regiao. Abaixo disso, creditos proporcionais.
-- Google Cloud SLA: 99.95% para instancias individuais, 99.99% para multi-zona.
-
-**Nem todo servico precisa de SLA**. Servicos internos geralmente tem apenas SLI e SLO. SLA e para quando existe um cliente externo e consequencia financeira real.
-
-#### Como os tres se conectam
+#### SLI, SLO e SLA em uma linha
 
 ```
-SLI (o que voce mede)
-  |
-  v
-SLO (o alvo que voce define internamente)    --> Error Budget = 100% - SLO
-  |
-  v
-SLA (o que voce promete ao cliente)          --> Penalidade se violar
+SLI = o que voce mede
+SLO = o alvo interno que voce tenta cumprir
+SLA = o compromisso contratual com consequencia financeira
 ```
 
-Um exemplo concreto:
+Exemplo: medir `99.9% das requests com latencia < 300ms` e SLI/SLO. Prometer isso em contrato com penalidade vira SLA.
 
-| Camada | Valor | Significado |
-|---|---|---|
-| SLI | Latencia p99 dos requests ao /api/checkout | A metrica crua coletada pelo Prometheus/Datadog |
-| SLO | 99.9% dos requests com latencia < 300ms | Meta interna do time -- se cair abaixo, priorize estabilidade |
-| SLA | 99.5% dos requests com latencia < 500ms | Contrato com cliente -- se violar, paga credito |
-
-Note que o SLO e mais apertado que o SLA em duas dimensoes: porcentagem mais alta (99.9% vs 99.5%) e latencia mais baixa (300ms vs 500ms). Isso e proposital -- o SLO serve como alarme antecipado antes de violar o SLA.
-
-#### Quando usar cada um
-
-| Situacao | O que usar | Por que |
-|---|---|---|
-| Monitoramento e alertas do dia-a-dia | SLI | Voce precisa de metricas reais para saber o estado do sistema |
-| Planejamento de capacidade e priorizacao de trabalho | SLO + Error Budget | Decide se o time foca em features ou estabilidade |
-| Negociacao com stakeholders e product managers | SLO | "Temos 15 minutos de error budget restante este mes" e mais concreto que "o sistema esta instavel" |
-| Contrato com clientes externos | SLA | Apenas quando existe relacao comercial e consequencia financeira |
-| Post-mortem e analise de incidentes | SLI + SLO | Quanto do error budget o incidente consumiu? O SLO foi violado? |
-
-#### Erros comuns
-
-- **Definir SLA sem SLO**: voce promete algo ao cliente mas nao tem meta interna para garantir. Quando descobrir que esta violando o SLA, ja e tarde.
-- **SLO = SLA**: sem margem de seguranca. Qualquer degradacao ja vira penalidade.
-- **SLI errado**: medir uptime do servidor quando o que importa e a experiencia do usuario. O servidor pode estar "up" mas retornando erros 500.
-- **Muitos SLIs**: 20 metricas onde 3 seriam suficientes. Foco e melhor que cobertura total.
+Esta fase so precisa do vocabulario. A definicao operacional de bons SLIs, error budget e alertas aparece na [Fase 9 - Observabilidade e Operacao](../fase-09-observabilidade-operacao/README.md).
 
 ### 4. Confiabilidade
 
@@ -206,13 +139,9 @@ Na pratica, partitions acontecem. Entao a escolha real e entre **CP** (consisten
 | CP | ZooKeeper, etcd, bancos SQL com sync replication | Dados criticos: config distribuida, locks, saldo financeiro |
 | AP | Cassandra, DynamoDB (default), DNS | Dados onde eventual consistency e aceitavel: cache, sessao, feed |
 
-**Para SRE**: a maioria dos sistemas nao e puramente CP ou AP. Eles sao AP por default e CP em pontos criticos. Saber identificar onde exigir CP e onde aceitar AP e o que separa um design maduro de um design ingenuo.
+**Para SRE**: CAP nao e um menu para escolher "dois atributos favoritos". Em producao voce sempre precisa tolerar partition; a decisao real e se, durante uma partition, o sistema prefere recusar operacoes para preservar consistencia (CP) ou continuar respondendo aceitando dados possivelmente stale (AP).
 
-> **Analogia**: pense em musculacao -- grande, seco e natural, voce so pode ser 2 dos 3. Grande e seco exige anabolizante (nao natural). Grande e natural significa que vai ter gordura (nao seco). Seco e natural e possivel, mas sem tamanho. CAP e igual: escolha dois.
->
-> - C + A = sem Partition Tolerance (rede sempre confiavel -- impossivel em producao)
-> - C + P = sem Availability (dados corretos mas sistema pode ficar indisponivel)
-> - A + P = sem Consistency (sistema disponivel mas dados podem estar stale)
+Esta fase apresenta o vocabulario. A Fase 2 aprofunda mecanismos de consistencia, quorum, replication lag e reconciliacao; a Fase 5 introduz PACELC para discutir o comportamento normal do sistema quando nao ha partition.
 
 ---
 
@@ -292,6 +221,8 @@ Quanto mais longe do processador, mais lento e maior a capacidade. Esse trade-of
 ### Exemplo pratico: por que o Redis e tao rapido?
 
 Redis armazena tudo em RAM (~100 ns por acesso). Se voce tivesse o mesmo dado em disco HDD, cada leitura custaria ~10 ms. Isso e uma diferenca de **100.000x**. Mesmo contra SSD (~16 us), RAM e ~160x mais rapido. E por isso que um cache em memoria transforma a latencia de um sistema: voce sai de milissegundos para nanosegundos nos dados mais acessados.
+
+Esta e apenas a intuicao de latencia. A Fase 6 aprofunda Redis, Memcached, politicas de evicao, invalidacao, persistencia e ataques ao cache.
 
 ### Exemplo pratico: por que microservicos com muitos hops ficam lentos?
 
@@ -393,22 +324,17 @@ Algoritmos comuns:
 
 O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, responda: o gargalo foi CPU, I/O, banco de dados, ou rede? Como voce sabe?
 
+### Desafio da fase
+
+Depois de rodar os labs, faca o [Desafio 00 - Diagnostico da Pizzaria Monolito](../exercicios/desafio_00_diagnostico.md).
+
+Use a rubrica em [`exercicios/desafio_00_rubrica.md`](../exercicios/desafio_00_rubrica.md) para avaliar sua resposta. Depois compare com a resposta modelo em [`exercicios/desafio_00_resposta_modelo.md`](../exercicios/desafio_00_resposta_modelo.md).
+
 ---
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| SDF | System Design (Fundamentos) | `~/Documentos/livros/livros/system-design-e-arquitetura/fundamentos-basicos/system-design.pdf` |
-| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-blueprint.pdf` |
-| CTI | Cracking GAAM Technical Interviews | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/cracking-gamam-technical-interviews.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
-| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
-| MEM | What Every Programmer Should Know About Memory | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/what-every-programmer-should-know-about-memory.pdf` |
-| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase
 

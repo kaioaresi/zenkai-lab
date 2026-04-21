@@ -139,7 +139,7 @@ Problema: requer buffer em memoria para spans incompletos, mais complexo
 | Implementacao simples | Facil (flag no inicio) | Complexa (requer collector) |
 | Erros sao criticos | Nao recomendado | Obrigatorio |
 
-**Para SRE**: OpenTelemetry Collector suporta tail-based sampling com filtros configuráveis. Uma configuracao tipica: manter 100% dos traces com erro, 100% dos traces com latencia > 2s, e 1% dos traces normais. Isso captura problemas sem custo proibitivo.
+**Para SRE**: OpenTelemetry Collector suporta tail-based sampling com filtros configuraveis. Uma configuracao tipica: manter 100% dos traces com erro, 100% dos traces com latencia > 2s, e 1% dos traces normais. Isso captura problemas sem custo proibitivo.
 
 #### OpenTelemetry
 
@@ -366,7 +366,7 @@ Consumer lag e a diferenca entre o offset mais recente no topico e o offset do c
 | Lag com picos periodicos | Batch processing, rebalancing | Verificar frequencia de commits e rebalances |
 | Lag zerou e voltou a subir | Consumer reiniciou ou rebalanceou | Verificar logs do consumer group |
 
-**Para SRE**: monitore lag por consumer group E por partition. Lag agregado pode esconder uma partition parada. Use `kafka-consumer-groups.sh --describe` ou ferramentas como Burrow para monitoramento contínuo.
+**Para SRE**: monitore lag por consumer group E por partition. Lag agregado pode esconder uma partition parada. Use `kafka-consumer-groups.sh --describe` ou ferramentas como Burrow para monitoramento continuo.
 
 ### Monitoramento End-to-End
 
@@ -508,9 +508,9 @@ Teste de performance nao e apenas "rodar muitas requests". Cada tipo responde um
 ### Metodologia minima
 
 1. Defina objetivo: `500 RPS`, `p99 < 300ms`, `error rate < 0.1%`.
-2. Aqueça cache e conexoes antes de medir, ou declare que o teste mede cold start.
+2. Aqueca cache e conexoes antes de medir, ou declare que o teste mede cold start.
 3. Gere carga de fora do sistema testado; o gerador nao pode ser o gargalo.
-4. Meça cliente e servidor: latencia vista pelo usuario, CPU, memoria, I/O, rede, filas e banco.
+4. Meca cliente e servidor: latencia vista pelo usuario, CPU, memoria, I/O, rede, filas e banco.
 5. Registre ambiente, versao, massa de dados e configuracao. Teste sem contexto nao e reproduzivel.
 
 ### Como ler resultado
@@ -530,7 +530,23 @@ Teste de performance nao e apenas "rodar muitas requests". Cada tipo responde um
 |---|---|---|
 | Metricas e alertas | `labs-golang/lab_09_metricas/main.go` | Exposicao de metricas Prometheus em Go, counters, gauges, histograms |
 | Structured logging | `labs-golang/lab_09_structured_logging/main.go` | Logging estruturado com correlation_id e niveis, comparacao com log nao estruturado |
-| Distributed tracing | `labs-golang/lab_09_tracing/main.go` | Instrumentacao com OpenTelemetry, propagacao de contexto entre servicos |
+| Distributed tracing | `labs-golang/lab_09_tracing/main.go` | Trace ID propagado entre servicos simulados e identificacao do gargalo |
+
+### Como rodar
+
+```bash
+cd labs-golang
+go run ./lab_09_structured_logging
+go run ./lab_09_tracing
+go run ./lab_09_metricas
+```
+
+O lab de metricas sobe um servidor em `http://localhost:8091`. Em outro terminal:
+
+```bash
+curl http://localhost:8091/produtos
+curl http://localhost:8091/metrics
+```
 
 ### O que observar nos labs
 
@@ -542,14 +558,7 @@ Teste de performance nao e apenas "rodar muitas requests". Cada tipo responde um
 
 ## Aprofundamento nos Livros
 
-### Onde encontrar os PDFs
-
-| Sigla | Livro | Caminho |
-|---|---|---|
-| BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
-| KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
-| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
-| SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
+As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
 
 ### Leituras para esta fase
 

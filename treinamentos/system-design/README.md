@@ -9,7 +9,7 @@
 
 ## A Filosofia deste Curso
 
-Imagine que voce quer construir uma casa. Voce nao comeca pelo telhado — comeca pelo alicerce.
+Imagine que voce quer construir uma casa. Voce nao comeca pelo telhado -- comeca pelo alicerce.
 Mas e se eu te dissesse que a MAIORIA dos engenheiros comeca pelo telhado? Eles querem logo
 colocar o sistema no ar, sem pensar na fundacao.
 
@@ -30,18 +30,14 @@ do mundo real**, e termina com voce **construindo infraestrutura real na AWS**.
 
 ```
     FASE 0                FASE 1              FASE 2
- Fundamentos           Comunicacao        Consistencia
- dos 7 Pilares         entre sistemas      dos dados
+ Fundamentos           Comunicacao        Consistencia e
+ dos 7 Pilares         entre sistemas      Modelagem
      |                    |                    |
      v                    v                    v
- [Pilares]        [Async correto]    [Strong vs Eventual]
+ [Pilares]        [Async correto]    [Dados corretos]
      |                    |                    |
      +--------------------+--------------------+
-                          |
-                    FASE 2.5
-               Modelagem de Dados
-              Modelagem e acesso
-                          |
+                          | 
                     VOCE ESTA AQUI:
                   Entende os fundamentos
                           |
@@ -88,7 +84,7 @@ disponibilidade, confiabilidade, escalabilidade, manutenibilidade e tolerancia a
 | Pilar | Onde aparece no curso |
 |---|---|
 | Comunicacao | [Fase 1 - Comunicacao](./fase-01-comunicacao/README.md) |
-| Consistencia | [Fase 2 - Consistencia](./fase-02-consistencia/README.md) e [Fase 2.5 - Modelagem de Dados](./fase-02-5-modelagem-de-dados/README.md) |
+| Consistencia | [Fase 2 - Consistencia e Modelagem de Dados](./fase-02-consistencia/README.md) |
 | Disponibilidade | [Fase 3 - Disponibilidade, Confiabilidade e Tolerancia a Falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md) |
 | Confiabilidade | [Fase 3 - Disponibilidade, Confiabilidade e Tolerancia a Falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md) |
 | Escalabilidade | [Fase 4 - Escalabilidade](./fase-04-escalabilidade/README.md) |
@@ -97,6 +93,22 @@ disponibilidade, confiabilidade, escalabilidade, manutenibilidade e tolerancia a
 
 As fases 6, 7 e 8 aprofundam estrategias de producao que atravessam os pilares:
 performance/cache, distribuicao global e seguranca nas fronteiras de confianca.
+
+## Como Evitar Redundancia no Estudo
+
+Alguns conceitos aparecem mais de uma vez porque sistemas reais tambem misturam esses temas.
+A regra do curso e: **a primeira aparicao define o vocabulario; a fase dedicada aprofunda a operacao**.
+
+| Conceito | Introducao | Aprofundamento | Uso pratico |
+|---|---|---|---|
+| SLI, SLO, SLA e error budget | Fase 0 | Fase 9 | Alertas, dashboards, incident response |
+| CAP | Fase 0 | Fase 2 | Consistencia, quorum, replication lag |
+| PACELC | - | Fase 5 | Defesa de trade-offs em design review/entrevista |
+| Circuit breaker e bulkhead | Fase 1 | Fase 3 | Contencao de falhas e blast radius |
+| Back-of-envelope estimation | Fase 0 | Fase 5 e Guia Staff | Estimativas para escolher arquitetura |
+| Cache e hierarquia de memoria | Fase 0 | Fase 6 | Hit ratio, TTL, invalidacao e Redis/Memcached |
+| CDN, edge cache e rate limiting | Fase 7 | Fase 8 | Protecao de borda e fronteiras de confianca |
+| Logs, metricas e traces | Fase 0 | Fase 9 | Operacao continua e diagnostico |
 
 ---
 
@@ -127,7 +139,7 @@ chmod +x setup.sh && ./setup.sh
 
 # 4. Opcional: rode a trilha Go
 cd labs-golang
-go run lab_00_monolito.go
+go run ./lab_00_monolito
 ```
 
 ---
@@ -176,13 +188,13 @@ tem equivalentes em Go em [`./labs-golang/`](./labs-golang/README.md).
 
 ## Fases do Curso
 
-### Ato 1: Os Fundamentos (Fases 0-2.5)
+### Ato 1: Os Fundamentos (Fases 0-2)
 *De "o que e System Design?" ate "eu entendo como modelar dados e consistencia"*
 
 - [Fase 0 - Fundamentos dos 7 Pilares](./fase-00-fundamentos-7-pilares/README.md) - O que diabos e System Design e por que eu deveria me importar?
+- [Desafio 00 - Diagnostico da Pizzaria Monolito](./exercicios/desafio_00_diagnostico.md) - Diagnostique gargalo, disponibilidade e primeira evolucao arquitetural
 - [Fase 1 - Comunicacao](./fase-01-comunicacao/README.md) - Como sistemas falam entre si sem se perder, duplicar ou afogar consumidores
-- [Fase 2 - Consistencia](./fase-02-consistencia/README.md) - Quando os dados mentem: consistencia em sistemas distribuidos
-- [Fase 2.5 - Modelagem de Dados](./fase-02-5-modelagem-de-dados/README.md) - Modelagem, indices, particionamento e access patterns first
+- [Fase 2 - Consistencia e Modelagem de Dados](./fase-02-consistencia/README.md) - Consistencia, transacoes, access patterns, indices e particionamento
 
 ### Ato 2: A Arquitetura (Fases 3-5)
 *De "entendo os conceitos" ate "sei projetar sistemas resilientes"*
@@ -210,6 +222,7 @@ tem equivalentes em Go em [`./labs-golang/`](./labs-golang/README.md).
 ### Guia de Entrevista
 
 - [Guia de Entrevista Staff](./guia-entrevista-staff/README.md) - Estrutura de resposta, estimativas, defesa de trade-offs e postura de Staff
+- [Referencias do Curso](./REFERENCIAS.md) - Siglas e caminhos locais dos PDFs usados nos aprofundamentos
 
 ### O Grande Desafio
 - [Desafio Final - O Arquiteto](./desafio-final/README.md) - Projete e implemente um sistema completo na AWS
@@ -225,7 +238,7 @@ Os topicos abaixo foram incorporados ao roteiro para fechar lacunas comuns em en
 | Protocolos de rede, TCP/UDP, TLS, DNS, MTU e diagnostico de latencia | [Fase 0](./fase-00-fundamentos-7-pilares/README.md) |
 | Load balancers L4/L7, reverse proxies, algoritmos de balanceamento e sticky sessions | [Fase 0](./fase-00-fundamentos-7-pilares/README.md) |
 | API Gateway, BFF, RPC, modular monolith vs microservicos e Event Sourcing | [Fase 1](./fase-01-comunicacao/README.md) |
-| RAID, IOPS, throughput, latencia de disco e write penalty | [Fase 2.5](./fase-02-5-modelagem-de-dados/README.md) |
+| RAID, IOPS, throughput, latencia de disco e write penalty | [Fase 2](./fase-02-consistencia/README.md) |
 | Scale Cube, teoria das filas, Little's Law e governanca de feature flags | [Fase 4](./fase-04-escalabilidade/README.md) |
 | Cases de core banking, votacao em massa, notificacoes omnichannel e e-commerce com Saga | [Fase 5](./fase-05-trade-offs-manutenibilidade/README.md) |
 | Service mesh, data plane, control plane, mTLS e traffic shifting | [Fase 8](./fase-08-seguranca-fronteiras-confianca/README.md) |
