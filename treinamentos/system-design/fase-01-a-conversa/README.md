@@ -1096,6 +1096,109 @@ Beneficio: se o email-service tem um bug e começa a falhar, a fila do email-ser
 
 ---
 
+## API Gateway, BFF e RPC
+
+Quando o numero de clientes e servicos cresce, expor cada microservico diretamente vira um problema de seguranca, versionamento e acoplamento. Tres padroes aparecem com frequencia.
+
+### API Gateway
+
+O API Gateway e a porta de entrada externa. Ele centraliza preocupacoes transversais antes de a request chegar ao backend.
+
+- **Routing**: `/checkout/*` vai para checkout-service, `/catalog/*` vai para catalog-service
+- **Auth e authz**: valida token e claims antes de rotear
+- **Rate limiting e throttling**: protege backends de abuso e picos
+- **TLS termination**: encerra HTTPS na borda
+- **Request validation**: rejeita payload invalido cedo
+- **Metering**: coleta uso por cliente, rota ou tenant
+
+**Trade-off**: simplifica clientes e padroniza politicas, mas vira componente critico. Precisa ser altamente disponivel, observavel e simples.
+
+### BFF (Backend for Frontend)
+
+BFF e um backend especializado por experiencia de usuario: web, mobile, admin, parceiros. Ele agrega chamadas e formata respostas para um cliente especifico.
+
+```
+Mobile App -> Mobile BFF -> catalog-service
+                         -> pricing-service
+                         -> recommendation-service
+
+Admin UI   -> Admin BFF  -> catalog-service
+                         -> audit-service
+                         -> reporting-service
+```
+
+Use BFF quando clientes diferentes precisam de shapes diferentes, ritmos de evolucao diferentes ou regras de composicao diferentes. Evite quando ele vira apenas um proxy fino sem logica real.
+
+### RPC
+
+RPC e chamada remota com aparencia de chamada local. gRPC e o exemplo moderno mais comum: contrato `.proto`, serializacao binaria, HTTP/2 e suporte a streaming.
+
+**Armadilha**: RPC esconde a rede. Chamada remota falha, demora, duplica, sofre timeout e precisa de retry/idempotencia. Trate como operacao distribuida, nao como funcao local.
+
+---
+
+## Monolito, Modular Monolith e Microservicos
+
+Separar servicos e uma decisao de organizacao, deploy, dados e operacao. Nao e uma evolucao automatica de maturidade.
+
+| Estilo | Quando faz sentido | Custo principal |
+|---|---|---|
+| **Monolito** | Produto pequeno, um time, dominio ainda mudando | Deploy unico, acoplamento interno crescente |
+| **Modular monolith** | Quer limites claros sem rede entre modulos | Disciplina arquitetural; limites podem degradar |
+| **Microservicos** | Times independentes, dominios estaveis, escala/ownership distintos | Rede, observabilidade, consistencia, deploy, incidentes distribuidos |
+
+### Quando separar um servico
+
+- O dominio tem ownership claro e muda em ritmo diferente
+- O componente precisa escalar de forma independente
+- O componente tem requisitos de confiabilidade ou seguranca diferentes
+- O limite de dados e transacoes esta claro
+- O time consegue operar mais um deploy, mais dashboards, mais alertas e mais failure modes
+
+### Quando nao separar
+
+- A motivacao e apenas "microservicos sao modernos"
+- O banco continuaria compartilhado por todos
+- As chamadas entre servicos seriam sincronicamente encadeadas no caminho critico
+- O time ainda nao tem observabilidade, CI/CD e runbooks maduros
+
+**Regra pratica**: comece com modular monolith quando o dominio ainda esta mudando. Extraia microservicos quando o limite ja ficou obvio e o custo operacional se paga.
+
+---
+
+## Event Sourcing
+
+Event sourcing armazena cada mudanca como um evento imutavel, em vez de armazenar apenas o estado atual.
+
+```
+Estado atual:
+  conta.saldo = 120
+
+Event sourcing:
+  ContaCriada(+0)
+  DepositoRealizado(+200)
+  SaqueRealizado(-80)
+  => saldo projetado = 120
+```
+
+### Quando usar
+
+- Auditoria completa e replay sao requisitos centrais
+- Dominio financeiro, ledger, pedidos, estoque ou workflow com historico importante
+- Voce precisa reconstruir read models ou corrigir bugs reprocessando eventos
+- O sistema combina bem com CQRS: writes como eventos, reads como projecoes
+
+### Custo
+
+- Versao de schema de eventos vira problema permanente
+- Read models sao eventualmente consistentes
+- Debugging exige entender fluxo temporal, nao apenas tabela atual
+- Reprocessamento pode ser caro e precisa de idempotencia
+
+**Diferenca para CDC**: CDC captura mudancas feitas no banco. Event sourcing faz dos eventos o source of truth. CDC e mecanismo de integracao; event sourcing e modelo de persistencia.
+
+---
+
 ## Tabela de Trade-offs
 
 | Decisao | Ganho | Perda |
@@ -1110,6 +1213,9 @@ Beneficio: se o email-service tem um bug e começa a falhar, a fila do email-ser
 | Circuit breaker | Fail fast, protege chamador | Estado adicional, pode rejeitar requests validos |
 | Exactly-once (Kafka EOS) | Sem duplicatas observaveis | Latencia maior, mais complexidade |
 | SNS + SQS em vez de so SNS | Consumidores isolados, retry por servico | Mais filas para monitorar |
+| BFF por cliente | UX otimizada, menos overfetch/underfetch | Mais backends para manter e versionar |
+| Microservicos em vez de modular monolith | Ownership e escala independentes | Mais rede, mais consistencia eventual, mais operacao |
+| Event sourcing | Auditoria e replay completos | Complexidade de schema, projecoes e reprocessamento |
 
 ---
 
@@ -1151,6 +1257,7 @@ cd labs-golang/lab_01_comparacao && go run main.go
 | BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
 | KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
 | MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
+| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-blueprint.pdf` |
 | SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
 
 ### Leituras para esta fase (sequencia recomendada)
@@ -1171,6 +1278,8 @@ cd labs-golang/lab_01_comparacao && go run main.go
 | Gateway Pattern | MSP | Gateway Pattern | API Gateway como ponto unico de entrada: auth, routing, rate limiting |
 | Circuit Breaker Pattern | MSP | Circuit Breaker Pattern | Protecao contra cascading failures em microsservicos |
 | Saga Pattern | MSP | Saga Pattern | Transacoes distribuidas via sequencia de eventos locais com compensacao |
+| Como microservicos colaboram | BBG | p.38-39 | Padroes de colaboracao e interacao entre microservicos |
+| API Gateway, request dispatching e BFF | SDB | poster completo | Gateway como ponto de entrada, roteamento, throttling, auth, request dedup e composicao |
 | Async communication em detalhe | SDA | cap 6 | Protocolos e mecanismos de comunicacao assincrona na AWS |
 
 ---
@@ -1191,6 +1300,9 @@ Antes de avancar para a Fase 2, voce deve saber responder:
 - [ ] Como funciona o circuit breaker e em que estado ele protege o chamador?
 - [ ] Qual a diferenca entre idempotencia e deduplicacao? Pode ter os dois?
 - [ ] Como o Kafka implementa exactly-once semantics (idempotent producer + transactions)?
+- [ ] Qual a diferenca entre API Gateway e BFF? Quando voce usaria os dois?
+- [ ] Quando um modular monolith e melhor que microservicos?
+- [ ] O que e event sourcing e qual a diferenca para apenas publicar eventos apos gravar no banco?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

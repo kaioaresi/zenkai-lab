@@ -420,6 +420,31 @@ Usar S3 como se fosse filesystem (milhares de PUTs pequenos por segundo) ou usar
 
 ---
 
+## RAID, IOPS e Performance de Disco
+
+RAID combina multiplos discos para melhorar performance, disponibilidade ou ambos. Em cloud, voce raramente monta RAID manualmente em aplicacoes comuns, mas precisa entender o modelo para avaliar EBS, storage local, bancos e clusters que usam disco intensivamente.
+
+| RAID | Como funciona | Ganho | Risco/custo |
+|---|---|---|---|
+| **RAID 0** | Striping sem redundancia | Mais throughput e capacidade | Se um disco falha, perde tudo |
+| **RAID 1** | Espelhamento | Alta disponibilidade, leitura pode melhorar | Custo 2x de storage |
+| **RAID 5** | Striping com paridade distribuida | Boa eficiencia de espaco | Write penalty, rebuild lento e arriscado |
+| **RAID 6** | Paridade dupla | Tolera 2 falhas | Write penalty maior |
+| **RAID 10** | Striping + espelhamento | Boa performance e redundancia | Custo alto de capacidade |
+
+### IOPS, throughput e latencia
+
+- **IOPS**: quantas operacoes de I/O por segundo. Importa para banco com leitura/escrita aleatoria.
+- **Throughput**: quantos MB/s. Importa para backup, scan, analytics, streaming e replicacao.
+- **Latencia**: quanto tempo cada operacao demora. Importa diretamente no p99 da aplicacao.
+- **Queue depth**: quantas operacoes ficam esperando no device. Queue alta com latencia alta indica saturacao.
+
+**Write penalty**: RAID com paridade precisa ler dados/paridade antigos e escrever dados/paridade novos. Uma escrita logica pode virar varias operacoes fisicas. Isso explica por que RAID 5/6 pode ser ruim para workloads com muitas escritas aleatorias.
+
+**Para SRE**: em bancos, monitore IOPS usado, throughput, latencia de volume, queue depth e espaco livre. Disco cheio ou saturado costuma aparecer como p99 alto antes de virar erro explicito.
+
+---
+
 ## Choosing the Right Database
 
 Nao existe banco universal. A decisao depende do access pattern, do modelo de consistencia e da escala necessaria.
@@ -511,6 +536,7 @@ Ao rodar, pergunte-se: se eu tivesse escolhido a partition key errada, como isso
 | Vertical vs horizontal partitioning | BBG | p.82-83 | Sharding strategies, partition key design, hot partition |
 | Globally unique IDs | BBG | p.22-23 | UUID, Snowflake, auto-increment distribuido -- trade-offs |
 | Block vs file vs object storage | BBG | p.94-95 | Quando usar S3 vs EBS vs EFS |
+| Why SSD is fast | BBG | p.47-48 | Random I/O, sequential I/O, latencia e diferenca pratica entre SSD e HDD |
 | Which DB for metrics collection | BBG | p.126 | Time-series DBs, InfluxDB, Prometheus |
 | CQRS Pattern | MSP | CQRS Pattern | Separacao de read/write model, quando faz sentido, custos |
 | Relational databases e ACID | SDA | cap 2 (livro completo) | Modelagem relacional, transacoes, checkpointing, recovery |
@@ -532,6 +558,8 @@ Antes de avancar para a Fase 3, voce deve saber responder:
 - [ ] O que e CQRS, qual problema ele resolve e por que voce nao usaria em um CRUD simples?
 - [ ] Explique os trade-offs entre UUID v4, UUID v7 e Snowflake ID como primary key em tabelas com bilhoes de linhas.
 - [ ] Qual a diferenca entre block, file e object storage? Quando voce escolhe cada um?
+- [ ] Qual a diferenca entre IOPS, throughput e latencia de disco?
+- [ ] Por que RAID 5/6 tem write penalty e quando RAID 10 faz mais sentido?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

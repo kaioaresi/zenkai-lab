@@ -494,6 +494,36 @@ Pod
 
 ---
 
+## Testes de Carga, Estresse, Spike e Soak
+
+Teste de performance nao e apenas "rodar muitas requests". Cada tipo responde uma pergunta diferente.
+
+| Tipo | Pergunta que responde | Como executar | Sinal principal |
+|---|---|---|---|
+| **Load test** | O sistema aguenta a carga esperada? | Carga alvo realista por tempo definido | p95/p99, error rate, throughput |
+| **Stress test** | Onde o sistema quebra? | Aumenta carga ate falhar | ponto de saturacao, fila, erro dominante |
+| **Spike test** | Como reage a pico subitissimo? | Salta de carga baixa para muito alta | auto-scaling, cold start, queda de cache |
+| **Soak test** | Existe degradacao com o tempo? | Carga moderada por horas/dias | memory leak, conexoes presas, disco crescendo |
+
+### Metodologia minima
+
+1. Defina objetivo: `500 RPS`, `p99 < 300ms`, `error rate < 0.1%`.
+2. Aqueça cache e conexoes antes de medir, ou declare que o teste mede cold start.
+3. Gere carga de fora do sistema testado; o gerador nao pode ser o gargalo.
+4. Meça cliente e servidor: latencia vista pelo usuario, CPU, memoria, I/O, rede, filas e banco.
+5. Registre ambiente, versao, massa de dados e configuracao. Teste sem contexto nao e reproduzivel.
+
+### Como ler resultado
+
+- Throughput para de subir e latencia sobe: saturacao.
+- CPU baixa e p99 alto: provavel I/O, lock, dependencia externa ou fila.
+- Error rate sobe depois de p99 subir: o sistema estava degradando antes de falhar.
+- Consumer lag cresce continuamente: produtores estao acima da capacidade dos consumidores.
+
+**Para SRE**: o objetivo do teste nao e provar que "aguenta". E descobrir o limite, o modo de falha e o alarme que dispara antes do usuario perceber.
+
+---
+
 ## Labs
 
 | Lab | Arquivo | O que exercita |
@@ -528,6 +558,7 @@ Pod
 | Diagnosticar CPU, I/O, memory | BBG | p.70 | Ferramentas e sinais para identificar tipo de gargalo |
 | Which database for metrics collection | BBG | p.126 | Time-series DBs: InfluxDB, Prometheus, TimescaleDB |
 | Metrics monitoring and alerting system | BBG | p.129 | Arquitetura: collection, storage, alerting |
+| Back-of-the-envelope estimation | BBG | p.157 | Como transformar usuarios, requests e storage em hipoteses de teste de carga |
 | Kafka Monitoring: metricas de broker | KDG | cap 10, p.211-235 | Under-replicated partitions, request handler idle, bytes in/out |
 | Kafka Monitoring: consumer lag | KDG | cap 10, p.243 | Como medir e alertar sobre lag |
 | Kafka Monitoring: end-to-end | KDG | cap 10, p.244 | Monitoramento completo de pipeline |
@@ -552,6 +583,9 @@ Antes de seguir para o desafio final, voce deve saber responder:
 - [ ] Dado um sistema com p99 alto e CPU normal, qual sua sequencia de diagnostico para identificar se e I/O, memoria ou lock contention?
 - [ ] O que e o sidecar pattern e como ele adiciona observabilidade sem modificar o codigo da aplicacao?
 - [ ] Quais os Golden Signals e como eles se mapeiam para RED e USE?
+- [ ] Qual a diferenca entre load test, stress test, spike test e soak test?
+- [ ] Quais metricas voce coleta no cliente e no servidor durante um teste de carga?
+- [ ] Como voce identifica o ponto de saturacao de um sistema?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

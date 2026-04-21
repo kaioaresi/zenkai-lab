@@ -197,6 +197,23 @@ tem equivalentes em Go em [`./labs-golang/`](./labs-golang/README.md).
 
 ---
 
+## Cobertura Reforcada
+
+Os topicos abaixo foram incorporados ao roteiro para fechar lacunas comuns em entrevistas e arquitetura de producao:
+
+| Topico | Onde estudar |
+|---|---|
+| Protocolos de rede, TCP/UDP, TLS, DNS, MTU e diagnostico de latencia | [Fase 0](./fase-00-o-alicerce/README.md) |
+| Load balancers L4/L7, reverse proxies, algoritmos de balanceamento e sticky sessions | [Fase 0](./fase-00-o-alicerce/README.md) |
+| API Gateway, BFF, RPC, modular monolith vs microservicos e Event Sourcing | [Fase 1](./fase-01-a-conversa/README.md) |
+| RAID, IOPS, throughput, latencia de disco e write penalty | [Fase 2.5](./fase-02-5-o-mapa-dos-dados/README.md) |
+| Scale Cube, teoria das filas, Little's Law e governanca de feature flags | [Fase 4](./fase-04-o-crescimento/README.md) |
+| Cases de core banking, votacao em massa, notificacoes omnichannel e e-commerce com Saga | [Fase 5](./fase-05-a-balanca/README.md) |
+| Service mesh, data plane, control plane, mTLS e traffic shifting | [Fase 8](./fase-08-a-fronteira/README.md) |
+| Testes de carga, estresse, spike e soak | [Fase 9](./fase-09-o-painel-de-controle/README.md) |
+
+---
+
 ## Desafio Final: "O E-Commerce que Escala"
 
 Ao final do curso, voce tera projetado e implementado um **sistema de e-commerce** na AWS que inclui:

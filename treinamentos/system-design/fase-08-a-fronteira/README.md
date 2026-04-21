@@ -359,6 +359,41 @@ Exemplos: Consul, Eureka, Kubernetes DNS + Service.
 
 ---
 
+## Service Mesh
+
+Service mesh e uma camada de infraestrutura para controlar comunicacao service-to-service. Em vez de cada aplicacao implementar retries, timeouts, mTLS, metrics e policy, um proxy sidecar intercepta o trafego e aplica essas regras de forma padronizada.
+
+### Data plane vs control plane
+
+| Plano | Responsabilidade | Exemplos |
+|---|---|---|
+| **Data plane** | Proxies que processam trafego real entre servicos | Envoy sidecar, Linkerd proxy |
+| **Control plane** | Configura certificados, rotas, policies e descoberta | Istiod, Linkerd control plane |
+
+```
+service-a -> sidecar-a -> mTLS -> sidecar-b -> service-b
+                ^                       ^
+                |                       |
+          control plane configura certificados, rotas e policies
+```
+
+### O que o mesh entrega
+
+- **mTLS automatico** entre servicos
+- **Service identity** baseada em workload, nao em IP
+- **Traffic shifting** para canary e blue/green
+- **Retries, timeouts e circuit breaking** padronizados
+- **Observabilidade L7**: latencia, error rate, throughput por rota e por servico
+- **Authorization policy** service-to-service
+
+### Quando usar
+
+Use quando voce tem dezenas de servicos, multiplos times, necessidade forte de mTLS/policy e maturidade para operar mais uma camada critica. Evite em sistemas pequenos: o mesh adiciona consumo de CPU/memoria, aumenta hops, dificulta debugging e pode virar o proprio ponto de falha operacional.
+
+**Regra pratica**: antes de adotar mesh, garanta que timeouts, retries, dashboards, logs, tracing e ownership ja estao minimamente maduros. Mesh amplifica disciplina; nao substitui disciplina.
+
+---
+
 ## Seguranca em Pagamentos
 
 Sistemas de pagamento operam sob requisitos de seguranca mais rigorosos. Dois exemplos relevantes:
@@ -396,6 +431,7 @@ Em sistemas que processam cartao de credito:
 | Secrets manager em vez de env vars | Rotacao, auditoria, acesso granular | Dependencia adicional, latencia no boot |
 | Sidecar para seguranca em vez de lib no servico | Transparente, sem mudar codigo | Mais recursos por pod, debugging mais complexo |
 | JWT curto + refresh token em vez de JWT longo | Revogacao efetiva em minutos | Mais round-trips ao auth server |
+| Service mesh em vez de libraries por servico | mTLS, policy e observabilidade padronizados | Control plane critico, overhead e curva operacional |
 
 ---
 
@@ -436,6 +472,7 @@ Quando disponibilizados, os labs cobrirao:
 |---|---|---|
 | BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
 | MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
+| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-blueprint.pdf` |
 | SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
 
 ### Leituras para esta fase
@@ -449,6 +486,7 @@ Quando disponibilizados, os labs cobrirao:
 | Gateway Pattern | MSP | Gateway Pattern | API Gateway: auth, routing, rate limiting |
 | Service Registry Pattern | MSP | Service Registry | Service discovery dinamico |
 | Sidecar Pattern | MSP | Sidecar Pattern | Logging, auth, config como sidecar |
+| Service mesh: Gateway, Sidecar e Registry | MSP + SDB | patterns + poster | Como proxies, discovery, routing e policies se combinam em ambientes de microservicos |
 | SWIFT payment network | BBG | p.77-79 | Seguranca em rede de pagamentos internacionais |
 | Payment security | BBG | p.138 | Tokenizacao, PCI compliance, encryption |
 | Fallacy: secure network | SDA | cap 1, p.21 | Por que assumir rede segura e perigoso, security-first mindset e threat modeling |
@@ -471,6 +509,8 @@ Antes de avancar para a Fase 9, voce deve saber responder:
 - [ ] Como secrets devem ser gerenciados em producao? Por que `.env` no repositorio e inaceitavel?
 - [ ] Como Gateway, Sidecar e Service Registry trabalham juntos para seguranca em microservicos?
 - [ ] O que e tokenizacao no contexto de pagamentos e por que PCI compliance importa para SRE?
+- [ ] Qual a diferenca entre data plane e control plane em service mesh?
+- [ ] Quando service mesh e justificavel e quando ele e complexidade prematura?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

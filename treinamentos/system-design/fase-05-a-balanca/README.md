@@ -239,6 +239,37 @@ Cliente -> API Gateway -> Payment Service -> Validacao
 
 ---
 
+## Case: Core Banking
+
+Core banking e mais rigoroso que um payment checkout comum. O sistema precisa manter contas, saldos, lancamentos, transferencias, limites, bloqueios, conciliacao e auditoria sob regras regulatorias.
+
+### Modelo mental
+
+- **Ledger append-only** e source of truth: nao edite saldo historico.
+- **Saldo materializado** e uma projecao: serve leitura rapida, mas pode ser reconstruido do ledger.
+- **Lancamento dobrado**: toda movimentacao tem debito e credito. O sistema precisa fechar em zero.
+- **Idempotencia por comando**: transferencia repetida com mesma chave retorna o mesmo resultado.
+- **Reconciliacao diaria**: compara ledger interno, processadores externos, bancos parceiros e extratos.
+
+```
+TransferCommand(idempotency_key)
+        |
+        v
+Validation -> Account Lock/Version Check -> Append Ledger Entries
+        |                                      |
+        |                                      v
+        +------------------------------> Balance Projection
+                                               |
+                                               v
+                                      Reconciliation Jobs
+```
+
+### Trade-off central
+
+Core banking geralmente aceita menor throughput em troca de corretude, rastreabilidade e previsibilidade. Feed, notificacao e analytics podem ser eventuais; saldo disponivel e ledger nao.
+
+---
+
 ## Design de Flash Sales
 
 Flash sale e o oposto do sistema financeiro em filosofia: **velocidade e disponibilidade dominam**, mas voce ainda nao pode vender mais do que tem (overselling).
@@ -288,6 +319,85 @@ Usuarios -> CDN (pagina estatica) -> API Gateway (rate limit)
 
 ---
 
+## Case: Sistema de Votacao em Massa
+
+Um sistema de votacao estilo reality show tem caracteristicas proprias: picos extremos em janelas curtas, alta exposicao publica, risco de fraude e resultado que precisa ser explicavel.
+
+### Decisoes principais
+
+- **Ingestao altamente disponivel**: aceitar votos rapidamente, com validacao minima no caminho critico.
+- **Deduplicacao e antifraude**: limitar por usuario/dispositivo/IP/regra de negocio.
+- **Fila/stream no write path**: separar recebimento do voto de agregacao.
+- **Agregacao eventual**: contador em tempo real pode ser aproximado; resultado oficial vem de job auditavel.
+- **Rate limiting na borda**: absorver bots antes do backend.
+- **Auditoria**: armazenar eventos brutos por janela para recontagem.
+
+```
+CDN/WAF -> API Gateway(rate limit) -> Vote Ingest -> Stream
+                                                 -> Raw Vote Storage
+Stream -> Dedup/Aggregator -> Live Counter
+Raw Vote Storage -> Audit/Recount -> Official Result
+```
+
+**Trade-off**: consistencia forte em cada voto derruba throughput. O desenho maduro aceita ingestao eventual, mas garante auditoria e recontagem deterministica.
+
+---
+
+## Case: Notificacoes Omnichannel
+
+Omnichannel significa escolher e coordenar canais como email, SMS, push, WhatsApp e in-app. O problema nao e apenas enviar mensagens; e respeitar preferencia, prioridade, custo, janela de contato, deduplicacao e fallback.
+
+### Componentes
+
+- **Preference service**: canal permitido, opt-in/opt-out, idioma, horario.
+- **Template service**: conteudo versionado por canal.
+- **Decision engine**: escolhe canal por prioridade, custo e urgencia.
+- **Channel adapters**: integracoes com provedores externos.
+- **Retry e DLQ por canal**: SMS e email falham de formas diferentes.
+- **Deduplicacao cross-channel**: nao enviar email e push duplicados se a regra diz "apenas um contato".
+
+```
+Evento -> Notification Orchestrator
+             |-> Preferences
+             |-> Templates
+             |-> Decision Engine
+                    |-> Email Queue -> Provider
+                    |-> SMS Queue   -> Provider
+                    |-> Push Queue  -> Provider
+                    |-> WhatsApp    -> Provider
+```
+
+**Trade-off**: orquestracao central facilita politica global, mas vira ponto critico. Coreografar por eventos reduz acoplamento, mas torna rastreabilidade e dedup mais dificeis.
+
+---
+
+## Case: E-commerce com Saga
+
+Checkout de e-commerce cruza estoque, pagamento, pedido, nota fiscal, antifraude e notificacao. Uma transacao ACID unica entre todos esses sistemas e fragil. Saga divide o fluxo em transacoes locais com compensacoes.
+
+```
+CreateOrder
+  -> ReserveInventory
+  -> AuthorizePayment
+  -> ConfirmOrder
+  -> EmitInvoice
+  -> NotifyCustomer
+
+Compensacoes:
+  PaymentFailed -> ReleaseInventory -> CancelOrder
+  InvoiceFailed -> RefundPayment -> ReleaseInventory -> CancelOrder
+```
+
+### Decisoes
+
+- Use **orquestracao** quando voce precisa de visibilidade central do estado da saga.
+- Use **coreografia** quando os dominios sao independentes e o fluxo e simples.
+- Cada passo precisa ser **idempotente**.
+- Cada evento precisa ter **correlation_id** para tracing e suporte.
+- Estados intermediarios devem ser visiveis para atendimento: `PENDING_PAYMENT`, `RESERVED`, `CONFIRMED`, `CANCELLED`.
+
+---
+
 ## Tabela de Trade-offs
 
 | Decisao | Ganho | Perda |
@@ -300,6 +410,10 @@ Usuarios -> CDN (pagina estatica) -> API Gateway (rate limit)
 | Rate limit agressivo | Sistema sobrevive a picos | Falsos positivos bloqueiam usuarios validos |
 | Ledger append-only | Auditoria e compliance | Storage crescente, queries complexas |
 | Fila virtual | UX controlada sob carga | Implementacao complexa, latencia percebida |
+| Core banking com ledger append-only | Corretude e auditoria | Queries e reprocessamento mais complexos |
+| Votacao com agregacao eventual | Aguenta picos extremos | Resultado ao vivo pode divergir do oficial |
+| Omnichannel orquestrado | Politica global e dedup centralizados | Orquestrador vira componente critico |
+| Saga em checkout | Evita transacao distribuida forte | Estados intermediarios e compensacoes complexas |
 
 ---
 
@@ -367,6 +481,7 @@ O objetivo e **sentir** o trade-off CAP na pratica. Nao e teoria -- e o que acon
 | BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
 | KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
 | CTI | Cracking GAAM Technical Interviews | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/cracking-gamam-technical-interviews.pdf` |
+| MSP | Microservices Architecture Design Patterns | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/microservices-architecture-design-patterns.pdf` |
 | SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
 
 ### Leituras para esta fase
@@ -381,6 +496,8 @@ O objetivo e **sentir** o trade-off CAP na pratica. Nao e teoria -- e o que acon
 | Design a payment system | BBG | p.153 | Arquitetura completa de sistema de pagamentos com idempotencia e reconciliacao |
 | Design a flash sale system | BBG | p.155 | Estrategias para lidar com picos extremos sem overselling |
 | Pull vs push models | BBG | p.117 | Comparacao detalhada de modelos de distribuicao de dados |
+| Notification flow | BBG | p.32, p.107-110 | Decisoes de envio, email receiving/sending flow e padroes de notificacao |
+| Saga Pattern | MSP | Saga Pattern | Transacoes distribuidas via passos locais e compensacoes |
 | Como Big Tech avalia system design | CTI | completo | Framework de avaliacao, o que entrevistadores procuram, como estruturar respostas |
 | Fallacies of Distributed Computing | SDA | cap 1, p.20-22 | As 8 falacias com mapeamento para AWS Well-Architected Framework |
 | System Design Trade-offs completos | SDA | cap 1, p.22-26 | Time vs space, latency vs throughput, performance vs scalability, CAP e PACELC |
@@ -401,6 +518,10 @@ Antes de avancar para a Fase 6, voce deve saber responder:
 - [ ] O que e two-phase (reserve + capture) e por que nao cobrar direto?
 - [ ] Desenhe a arquitetura de uma flash sale para 100K usuarios e 1000 unidades. Onde esta o gargalo?
 - [ ] O que e backpressure e por que e critico em sistemas push?
+- [ ] Como voce desenharia core banking com ledger append-only e reconciliacao?
+- [ ] Por que um sistema de votacao em massa deve separar ingestao, agregacao ao vivo e resultado oficial?
+- [ ] Quais componentes sao necessarios em notificacoes omnichannel?
+- [ ] Como uma saga de checkout compensa falhas em estoque, pagamento e pedido?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

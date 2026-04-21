@@ -43,6 +43,26 @@ Comece vertical ate doer. Scale out adiciona complexidade operacional significat
 
 ---
 
+## Scale Cube
+
+O Scale Cube e um modelo mental para pensar em tres formas independentes de escalar um sistema.
+
+| Eixo | Estrategia | Exemplo | Trade-off |
+|---|---|---|---|
+| **X-axis** | Clonar instancias iguais | 10 replicas stateless atras de um load balancer | Simples, mas exige estado externo |
+| **Y-axis** | Separar por funcao/dominio | catalog-service, payment-service, notification-service | Mais autonomia, mais rede e operacao |
+| **Z-axis** | Separar por dados/tenant | shard por `user_id`, regiao ou tenant | Escala dados, mas cria roteamento e resharding |
+
+Na pratica, a ordem conservadora costuma ser:
+
+1. **X-axis**: replique a aplicacao stateless.
+2. **Y-axis**: separe dominios quando ownership e ritmo de mudanca justificarem.
+3. **Z-axis**: particione dados quando volume, isolamento ou compliance exigirem.
+
+**Erro comum**: pular direto para Y-axis porque "microservicos escalam". Muitas vezes o problema era X-axis simples: mais replicas, load balancer e estado fora da instancia.
+
+---
+
 ## Auto-Scaling
 
 Auto-scaling e o ajuste automatico do numero de instancias baseado em metricas. Em vez de provisionar para o pico e pagar pelo ocioso, voce escala sob demanda.
@@ -189,6 +209,20 @@ Capacity planning e a pratica de estimar quanto recurso o sistema precisa para a
 4. **Network bandwidth**: quantos MB/s de entrada e saida?
 5. **IOPS**: quantas operacoes de disco por segundo o banco precisa?
 
+### Teoria das filas na pratica
+
+Sistemas saturados se comportam como filas. Mesmo antes de falhar, a latencia cresce de forma nao linear quando a utilizacao se aproxima de 100%.
+
+- **Arrival rate (lambda)**: quantas requisicoes chegam por segundo.
+- **Service rate (mu)**: quantas requisicoes o sistema consegue processar por segundo.
+- **Utilization (rho)**: `lambda / mu`. Acima de 70-80%, pequenas variacoes ja aumentam muito a fila.
+- **Queue depth**: quantas requisicoes esperam processamento.
+- **Little's Law**: `L = lambda * W`, onde `L` e itens no sistema, `lambda` e taxa de chegada, `W` e tempo medio no sistema.
+
+Exemplo: se chegam 100 requests/s e o tempo medio no sistema e 200ms, entao ha em media `100 * 0.2 = 20` requests em andamento. Se o tempo sobe para 2s, agora ha 200 requests em andamento. Isso consome conexoes, memoria, goroutines/threads e pode virar cascading failure.
+
+**Para SRE**: alertar so em CPU perde saturacao de filas. Monitore queue depth, tempo em fila, active requests, connection pool usage e consumer lag.
+
 ### Exemplo: sistema de pedidos
 
 - 10M pedidos/mes = ~4 pedidos/segundo (media), ~40/s no pico (10x)
@@ -297,6 +331,7 @@ Como colocar codigo novo em producao sem derrubar o sistema.
 | Replicacao sincrona | Consistencia forte | Latencia maior, disponibilidade reduzida (se replica cai, escrita trava) |
 | Replicacao assincrona | Baixa latencia, alta disponibilidade | Dados podem estar stale, risco de perda se primario cai antes de replicar |
 | Canary deploy | Blast radius minimo | Mais complexidade de infra, metricas por versao, rollback automatizado |
+| Feature flags | Deploy desacoplado de release | Precisa governanca: dono, prazo de remocao, rollback testado |
 
 ---
 
@@ -321,6 +356,10 @@ Voce configurou auto-scaling por CPU. O sistema esta com latencia alta, mas CPU 
 ### 5. Deploy big bang em producao
 
 "Funciona em staging, manda tudo de uma vez." Staging nao tem o trafego real, os dados reais, nem os edge cases reais. Se quebra, 100% dos usuarios sao afetados. **Regra**: canary ou rolling primeiro, sempre. Big bang so para servicos internos sem impacto externo.
+
+### 6. Feature flag permanente
+
+Feature flag criada para reduzir risco de release vira codigo permanente. Se ninguem remove, o sistema acumula caminhos condicionais que ninguem testa. **Regra**: toda flag precisa de dono, data de expiracao, dashboard e plano de remocao.
 
 ---
 
@@ -369,6 +408,7 @@ docker compose -f lab_04_go.docker-compose-scaled.yml down
 |---|---|---|
 | BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
 | KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
+| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-blueprint.pdf` |
 | SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
 
 ### Leituras para esta fase
@@ -381,6 +421,7 @@ docker compose -f lab_04_go.docker-compose-scaled.yml down
 | How does Twitter work | BBG | p.24-25 | Fan-out on write vs fan-out on read, e por que o Twitter mudou de abordagem |
 | How Amazon builds and operates software | BBG | p.33-34 | Praticas de deploy, ownership, e operacao em escala massiva |
 | Deployment strategies | BBG | p.30-31 | Blue/green, canary, rolling -- comparacao visual com trade-offs |
+| Scale Cube e decomposicao de escala | SDB | poster completo | Separacao entre replicas, microservicos e sharding como eixos diferentes de escala |
 | Hardware selection para Kafka | KDG | cap 2, p.28-37 | Como dimensionar disco, memoria, CPU e rede para brokers Kafka |
 | Kafka Clusters: how many brokers? | KDG | cap 2, p.31-32 | Criterios para decidir o tamanho do cluster: throughput, retencao, replicacao |
 | Production concerns | KDG | cap 2, p.36-37 | Garbage collection, datacenter layout, colocacao com ZooKeeper |
@@ -402,6 +443,9 @@ Antes de avancar para a Fase 5, voce deve saber responder:
 - [ ] O que e consistent hashing e por que facilita resharding?
 - [ ] Qual a diferenca entre deploy canary e blue/green? Quando voce escolhe cada um?
 - [ ] Por que sharding deve ser a ultima opcao, nao a primeira?
+- [ ] Explique os eixos X, Y e Z do Scale Cube com exemplos.
+- [ ] Como Little's Law ajuda a relacionar QPS, latencia e requests em andamento?
+- [ ] Por que feature flags precisam de governanca e prazo de remocao?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

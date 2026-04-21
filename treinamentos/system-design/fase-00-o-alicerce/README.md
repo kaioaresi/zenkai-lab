@@ -339,6 +339,45 @@ Cada componente desse mapa sera aprofundado em uma fase do treinamento. O objeti
 
 ---
 
+## Fundamentos de Rede que Voce Precisa Dominar
+
+System design nao exige decorar todos os campos de um pacote TCP, mas exige saber onde a rede cria latencia, perda, limite de throughput e modos de falha.
+
+| Conceito | O que significa | Impacto no design |
+|---|---|---|
+| **TCP** | Conexao confiavel, ordenada, com controle de congestionamento | Bom para HTTP, gRPC, bancos e filas; handshake e retransmissoes adicionam latencia |
+| **UDP** | Datagrama sem conexao, sem garantia de entrega | Base de DNS, QUIC e streaming; aplicacao/protocolo precisa lidar com perda |
+| **TLS** | Criptografia e autenticacao sobre a conexao | Protege dados, mas adiciona handshake; pode terminar no load balancer ou gateway |
+| **DNS** | Traduz nome para IP com cache em varios niveis | TTL alto reduz carga, mas atrasa failover; TTL baixo aumenta flexibilidade e custo |
+| **MTU** | Tamanho maximo do pacote na rede | MTU inconsistente causa fragmentacao ou perda silenciosa, comum em VPN/tunelamento |
+| **Bandwidth** | Capacidade maxima de transferencia por segundo | Uploads, video, replicacao e backup podem saturar rede antes de CPU |
+| **Latency** | Tempo de ida e volta ou resposta | Cada hop remoto no caminho critico soma no p99 |
+
+**Regra pratica de SRE**: quando um sistema "esta lento", separe o diagnostico em DNS, handshake TCP/TLS, tempo no load balancer, tempo na aplicacao, tempo em dependencias e tempo de transferencia. Sem essa decomposicao, voce so tem uma media agregada que nao explica nada.
+
+---
+
+## Load Balancers e Proxies Reversos
+
+Um load balancer distribui trafego entre instancias. Um reverse proxy recebe requests em nome dos backends e pode aplicar roteamento, TLS termination, compressao, headers, rate limit e observabilidade.
+
+| Camada | Exemplo | O que decide | Quando usar |
+|---|---|---|---|
+| **L4** | NLB, TCP proxy | IP, porta, conexao TCP | Baixa latencia, trafego TCP puro, TLS pass-through |
+| **L7** | ALB, Nginx, Envoy, HAProxy | HTTP path, host, headers, cookies | APIs HTTP, path-based routing, auth, observabilidade por rota |
+| **Reverse proxy** | Nginx, Envoy, Traefik | Encaminhamento e politicas antes do backend | Centralizar TLS, gzip, retries, headers, timeouts |
+
+Algoritmos comuns:
+
+- **Round robin**: simples, distribui sequencialmente; funciona quando instancias sao similares.
+- **Weighted round robin**: usa pesos; bom para canary ou instancias de tamanhos diferentes.
+- **Least connections**: manda para quem tem menos conexoes ativas; util para requests longos.
+- **Hash/stickiness**: mantem usuario ou sessao no mesmo backend; simplifica sessao, mas reduz balanceamento perfeito.
+
+**Armadilha**: sticky session parece conveniente, mas esconde estado dentro da instancia. Se a instancia morre, a sessao vai junto. Prefira servicos stateless com sessao em Redis, banco ou token assinado.
+
+---
+
 ## Labs
 
 | Lab | Arquivo | O que exercita |
@@ -364,7 +403,7 @@ O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, 
 |---|---|---|
 | BBG | ByteByteGo - The Big Archive | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/bytebytego-the-big-archive.pdf` |
 | SDF | System Design (Fundamentos) | `~/Documentos/livros/livros/system-design-e-arquitetura/fundamentos-basicos/system-design.pdf` |
-| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/sd-blueprint.pdf` |
+| SDB | System Design Blueprint | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-blueprint.pdf` |
 | CTI | Cracking GAAM Technical Interviews | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/cracking-gamam-technical-interviews.pdf` |
 | SDA | System Design on AWS | `~/Documentos/livros/livros/system-design-e-arquitetura/intermediario/system-design-on-aws.pdf` |
 | KDG | Kafka - The Definitive Guide | `~/Documentos/livros/livros/system-design-e-arquitetura/avancado/kafka-the-definitive-guide.pdf` |
@@ -379,6 +418,7 @@ O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, 
 | Mapa mental de arquitetura completa | SDB | poster completo | Visao end-to-end de todos os componentes e como se conectam |
 | IaaS vs PaaS vs SaaS | BBG | p.6 | Modelo de responsabilidade em cada camada de cloud |
 | Back-of-envelope estimation | BBG | p.157-158 | Como estimar QPS, storage, bandwidth com numeros reais. Inclui exemplo pratico de como estimativas evitam decisoes prematuras (ex: sharding desnecessario) |
+| Load balancing, API Gateway e reverse proxy | SDB | poster completo | Responsabilidades de load balancer, gateway, TLS termination, throttling, request routing e algoritmos de distribuicao |
 | Hierarquia de memoria e CPU caches | MEM | secao 1-3 (p.1-14) | Entenda POR QUE L1/L2/RAM tem latencias tao diferentes: arquitetura de hardware, Northbridge/Southbridge, e como a distancia fisica do processador afeta velocidade |
 | Latencia vs Throughput trade-off | SDA | cap 1, p.22-24 | A relacao entre latencia e throughput: otimizar um pode piorar o outro. Contexto AWS para decisoes praticas |
 | Reliability: MTBF, MTTR e SLOs | SDA | cap 1, p.15-16 | Como medir confiabilidade com MTBF e MTTR, e a relacao entre reliability e availability. Contexto para entender por que SLIs/SLOs precisam medir a experiencia real do usuario |
@@ -403,6 +443,9 @@ Antes de avancar para a Fase 1, voce deve saber responder:
 - [ ] Cite 3 decisoes de system design que impactam diretamente a operabilidade do sistema para SRE
 - [ ] O que e blast radius e como voce limita a propagacao de falhas na arquitetura?
 - [ ] No teorema CAP, por que a escolha real em producao e entre CP e AP, nao entre os tres?
+- [ ] Qual a diferenca entre load balancing L4 e L7? Quando voce usaria cada um?
+- [ ] Por que sticky session e perigoso para alta disponibilidade?
+- [ ] Como voce separa latencia de DNS, TCP/TLS, proxy, aplicacao e banco durante um incidente?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 
