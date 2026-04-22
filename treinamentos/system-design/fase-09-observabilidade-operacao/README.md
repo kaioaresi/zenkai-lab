@@ -554,6 +554,60 @@ curl http://localhost:8091/metrics
 2. **Structured logging**: compare a facilidade de busca entre log texto livre e log JSON. Filtre por correlation_id para seguir uma request.
 3. **Tracing**: observe como spans formam a arvore de uma requisicao e como identificar o servico gargalo se torna trivial com traces.
 
+### Modelo 3: Diagnostico de Incidente com Observabilidade
+
+Situacao real:
+
+```text
+Usuarios relatam lentidao no checkout.
+A media de latencia parece aceitavel, mas p99 esta alto.
+Logs existem, mas sem correlation_id a investigacao demora.
+Traces mostram que um servico especifico concentra o tempo.
+```
+
+Antes de adicionar mais dashboards, diagnostique:
+
+1. Qual SLI representa a experiencia do usuario?
+2. O problema aparece em p95/p99 antes da taxa de erro?
+3. Existe correlation_id nos logs?
+4. O trace mostra qual span e o gargalo?
+5. O alerta dispara antes ou depois do usuario perceber?
+6. Existe runbook para investigar?
+7. As metricas tem labels uteis sem cardinalidade explosiva?
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| media normal e p99 alto | cauda escondida pela media |
+| erro sobe depois da latencia | degradacao precede falha |
+| logs sem correlation_id | investigacao manual e lenta |
+| trace aponta um span lento | dependencia gargalo |
+| alertas demais e pouco acionaveis | ruido operacional |
+| sem SLO/error budget | prioridade de confiabilidade indefinida |
+
+Roteiro da analise:
+
+```text
+1. Gere requests e leia /metrics.
+2. Compare media, p95 e p99.
+3. Use logs estruturados para seguir uma request.
+4. Use tracing para identificar o gargalo.
+5. Defina SLI, SLO, alertas e runbook.
+6. Declare quais sinais seriam dashboard, alerta ou apenas debug.
+```
+
+Se nao puder rodar os labs, use as evidencias prontas em
+[`exercicios/evidencias/desafio_09_resultados_exemplo.md`](../exercicios/evidencias/desafio_09_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 09 - Diagnostico de Incidente com Observabilidade](../exercicios/desafio_09_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_09_template.md`](../exercicios/resposta_desafio_09_template.md)
+e avalie com a rubrica em [`exercicios/desafio_09_rubrica.md`](../exercicios/desafio_09_rubrica.md).
+
 ---
 
 ## Aprofundamento nos Livros

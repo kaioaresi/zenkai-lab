@@ -909,6 +909,58 @@ cd labs-golang/lab_02_comparacao && go run main.go
 - Pergunte-se: se eu tivesse escolhido uma partition key ruim, como isso afetaria o comportamento sob carga?
 - Pergunte-se: se o indice certo nao existisse, qual seria o impacto no p99?
 
+### Modelo de Diagnostico: Inconsistencia, Duplicidade e Stale Reads
+
+Situacao real:
+
+```text
+Usuarios relatam que o status do pedido muda para "pago" e depois volta para "pendente".
+Alguns pagamentos aparecem duplicados apos retry.
+Leituras feitas logo depois da escrita nem sempre mostram o valor atualizado.
+```
+
+Antes de trocar banco ou exigir consistencia forte em tudo, diagnostique:
+
+1. Qual operacao exige read-after-write correto?
+2. Qual fluxo aceita consistencia eventual?
+3. A escrita possui idempotency key?
+4. Existe optimistic locking ou versao do registro?
+5. Existe reconciliacao para corrigir divergencias?
+6. A partition key distribui carga ou cria hot partition?
+7. Os indices sustentam os access patterns reais?
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| Escrita forte tem p99 alto | coordenacao/replicacao sincrona |
+| Escrita eventual e rapida, mas leitura vem stale | replication lag |
+| Mesmo pagamento aparece duas vezes | falta de idempotencia |
+| Atualizacao sobrescreve valor novo | lost update/ausencia de versionamento |
+| Uma chave concentra carga | hot partition |
+| Query degrada conforme dados crescem | indice ou modelo inadequado |
+
+Roteiro da analise:
+
+```text
+1. Compare strong e eventual.
+2. Meca latencia de escrita e taxa de stale reads.
+3. Classifique quais campos precisam de consistencia forte.
+4. Proponha idempotencia, versionamento e reconciliacao onde fizer sentido.
+5. Declare o trade-off: menor latencia vs leitura possivelmente antiga.
+```
+
+Se nao puder rodar o lab, use as evidencias prontas em
+[`exercicios/evidencias/desafio_02_resultados_exemplo.md`](../exercicios/evidencias/desafio_02_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 02 - Diagnostico de Inconsistencia](../exercicios/desafio_02_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_02_template.md`](../exercicios/resposta_desafio_02_template.md)
+e avalie com a rubrica em [`exercicios/desafio_02_rubrica.md`](../exercicios/desafio_02_rubrica.md).
+
 ## Aprofundamento nos Livros
 
 As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).

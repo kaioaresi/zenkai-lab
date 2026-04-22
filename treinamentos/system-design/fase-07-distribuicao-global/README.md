@@ -467,6 +467,60 @@ O mapa do mundo e pre-renderizado em **tiles** (imagens quadradas de 256x256 pix
 3. **Pub/Sub**: simule invalidacao de cache e observe a propagacao para multiplos nodes
 4. **Leaderboard**: o desafio de cachear dados que mudam frequentemente -- qual TTL e aceitavel?
 
+### Modelo de Diagnostico: Latencia Global e CDN
+
+Situacao real:
+
+```text
+Usuarios distantes reclamam de latencia.
+O time quer multi-regiao, mas ainda nao sabe se o problema esta em DNS, rede, origem,
+cache miss, TTL ruim ou falta de CDN.
+```
+
+Antes de propor multi-regiao, diagnostique:
+
+1. O conteudo e estatico, semi-estatico ou personalizado?
+2. Qual edge atende cada regiao?
+3. O request foi HIT ou MISS?
+4. Qual hit ratio por edge?
+5. Quanto trafego ainda chega na origem?
+6. O TTL e adequado para a frequencia de mudanca?
+7. A invalidacao propaga para todos os edges?
+8. Existe risco de cachear dado privado?
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| muitos MISSes em asset estatico | TTL/cache-control ruim |
+| origem recebe quase todo trafego | CDN mal configurada ou baixa localidade |
+| HIT rapido e MISS lento | origem distante ou lenta |
+| expiracao simultanea de conteudo popular | miss storm |
+| dado de usuario aparece no edge | cache privado configurado errado |
+| purge demora por regiao | invalidacao distribuida lenta |
+
+Roteiro da analise:
+
+```text
+1. Compare latencia de HIT e MISS.
+2. Calcule hit ratio global e por edge.
+3. Calcule reducao de carga na origem.
+4. Classifique quais rotas podem ir para CDN.
+5. Defina TTL, Cache-Control, Vary e estrategia de invalidacao.
+6. Declare quando CDN basta e quando multi-regiao seria necessario.
+```
+
+Se nao puder rodar os labs, use as evidencias prontas em
+[`exercicios/evidencias/desafio_07_resultados_exemplo.md`](../exercicios/evidencias/desafio_07_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 07 - Diagnostico de Latencia Global](../exercicios/desafio_07_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_07_template.md`](../exercicios/resposta_desafio_07_template.md)
+e avalie com a rubrica em [`exercicios/desafio_07_rubrica.md`](../exercicios/desafio_07_rubrica.md).
+
 ---
 
 ## Aprofundamento nos Livros

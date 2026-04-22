@@ -465,6 +465,59 @@ Redis 6.0+ introduziu I/O threads para leitura/escrita de sockets, mas o process
 
 O objetivo e ver como hit ratio, eviction rate e latencia se relacionam. Mude o tamanho do cache e o TTL e observe o impacto.
 
+### Modelo de Diagnostico: Cache e Performance
+
+Situacao real:
+
+```text
+Um endpoint de leitura ficou lento.
+O time quer colocar Redis, mas ainda nao sabe quais dados sao hot, qual hit ratio esperado,
+qual TTL e aceitavel, nem se dado stale causaria problema.
+```
+
+Antes de adicionar cache, diagnostique:
+
+1. A lentidao esta em CPU, banco, rede ou serializacao?
+2. O endpoint e read-heavy?
+3. Existe conjunto pequeno de chaves quentes?
+4. Qual hit ratio minimo justifica o cache?
+5. O dado pode ficar stale por quanto tempo?
+6. Qual politica de evicao faz sentido?
+7. Como invalidar cache sem derrubar o banco?
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| p99 acompanha latencia do banco | cache pode ajudar se leitura repetir |
+| hit ratio baixo | cache mal dimensionado ou workload sem localidade |
+| eviction alta | cache pequeno ou TTL ruim |
+| muitos misses simultaneos na mesma chave | cache breakdown |
+| muitos TTLs expiram juntos | cache avalanche |
+| misses para chaves inexistentes | cache penetration |
+| escrita fica mais lenta com cache | custo de write-through |
+
+Roteiro da analise:
+
+```text
+1. Compare sem cache e com cache.
+2. Registre latencia, throughput, DB reads e hit ratio.
+3. Observe evolucao do hit ratio ao aquecer.
+4. Explique o impacto de TTL, capacidade e invalidacao.
+5. Declare quando cache nao e a primeira solucao.
+```
+
+Se nao puder rodar o lab, use as evidencias prontas em
+[`exercicios/evidencias/desafio_06_resultados_exemplo.md`](../exercicios/evidencias/desafio_06_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar o lab ou analisar as evidencias prontas, faca o
+[Desafio 06 - Diagnostico de Cache e Performance](../exercicios/desafio_06_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_06_template.md`](../exercicios/resposta_desafio_06_template.md)
+e avalie com a rubrica em [`exercicios/desafio_06_rubrica.md`](../exercicios/desafio_06_rubrica.md).
+
 ---
 
 ## Aprofundamento nos Livros

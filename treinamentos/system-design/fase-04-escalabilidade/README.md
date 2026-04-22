@@ -398,6 +398,69 @@ docker compose -f lab_04_go.docker-compose-scaled.yml down
 - O ganho nao e 4x perfeito por causa do overhead do load balancer e contencao de CPU
 - Se um worker morrer, os outros continuam atendendo -- resiliencia sem complexidade
 
+### Modelo 2: Diagnostico em Docker
+
+Situacao real:
+
+```text
+Uma aplicacao foi empacotada em Docker Compose.
+Com uma instancia, o p99 fica alto em pico.
+Com quatro instancias e nginx, o throughput melhora, mas nao escala perfeitamente.
+O time precisa descobrir se o limite esta na app, no host, no balanceador ou em estado compartilhado.
+```
+
+Antes de propor Kubernetes ou sharding, diagnostique:
+
+1. Quantos containers estao rodando?
+2. O nginx distribui requests entre instancias?
+3. Algum container concentra trafego?
+4. CPU do host saturou?
+5. A aplicacao e stateless?
+6. Existe volume, arquivo local ou sessao presa a instancia?
+7. O gargalo e compute-bound, I/O-bound ou no load balancer?
+
+Comandos uteis:
+
+```bash
+docker compose ps
+docker compose logs --tail=50
+docker stats
+curl -s http://localhost:8080/info
+```
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| 1 instancia com p99 alto e CPU alta | compute-bound, scale out pode ajudar |
+| 4 instancias melhoram menos que 4x | overhead, CPU do host ou LB |
+| uma instancia recebe quase tudo | balanceamento ruim ou sticky session |
+| replicas quebram estado de usuario | app nao e stateless |
+| todos containers lentos juntos | gargalo compartilhado no host ou dependencia |
+| falha de um container nao derruba tudo | redundancia efetiva na camada app |
+
+Roteiro da analise:
+
+```text
+1. Rode benchmark contra instancia unica.
+2. Rode benchmark contra 4 instancias com nginx.
+3. Compare throughput, p95/p99 e distribuicao por instancia.
+4. Observe docker stats durante o teste.
+5. Declare se scale out resolveu o gargalo ou apenas mudou o limite.
+6. Defina a proxima melhoria: stateless, autoscaling, banco externo ou capacity planning.
+```
+
+Se nao puder rodar o lab, use as evidencias prontas em
+[`exercicios/evidencias/desafio_04_resultados_exemplo.md`](../exercicios/evidencias/desafio_04_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 04 - Diagnostico de Escalabilidade em Docker](../exercicios/desafio_04_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_04_template.md`](../exercicios/resposta_desafio_04_template.md)
+e avalie com a rubrica em [`exercicios/desafio_04_rubrica.md`](../exercicios/desafio_04_rubrica.md).
+
 ---
 
 ## Aprofundamento nos Livros

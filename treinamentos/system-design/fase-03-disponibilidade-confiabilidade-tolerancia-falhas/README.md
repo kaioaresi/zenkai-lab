@@ -514,6 +514,58 @@ cd labs-golang/lab_03_escudo && go run main.go
 
 Compare os numeros finais de disponibilidade entre os cenarios. A diferenca entre "sem redundancia" e "com failover + recovery" e o valor concreto do escudo.
 
+### Modelo de Diagnostico: Falha Parcial e Health Check Enganoso
+
+Situacao real:
+
+```text
+O processo esta vivo e responde /health, mas nao consegue falar com banco ou fila.
+O load balancer continua enviando trafego para a instancia.
+Usuarios recebem erro mesmo com "tudo verde" no painel basico.
+```
+
+Antes de adicionar mais replicas, diagnostique:
+
+1. O health check mede liveness ou readiness?
+2. O load balancer remove instancia ruim do pool?
+3. Quanto tempo leva para detectar e remover a instancia?
+4. Existe failover automatico ou alguem precisa agir manualmente?
+5. Qual e o blast radius quando uma instancia ou dependencia falha?
+6. Qual RTO/RPO realista do modelo atual?
+7. Existe runbook para recovery?
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| Processo vivo, requests falham | readiness ausente ou fraca |
+| Todas replicas dependem do mesmo recurso | SPOF compartilhado |
+| Falha de um no derruba tudo | falta de redundancia efetiva |
+| Failover demora demais | health interval/threshold mal calibrado |
+| Retry amplifica falha | resiliencia sem backoff/circuit breaker |
+| Recuperacao depende de pessoa | RTO alto e operacionalmente fragil |
+
+Roteiro da analise:
+
+```text
+1. Compare servidor unico, redundancia e failover com recovery.
+2. Registre disponibilidade e eventos de failover.
+3. Explique diferenca entre liveness e readiness.
+4. Estime RTO/RPO para o modelo sem redundancia.
+5. Proponha health checks, failover, circuit breaker e reducao de blast radius.
+```
+
+Se nao puder rodar o lab, use as evidencias prontas em
+[`exercicios/evidencias/desafio_03_resultados_exemplo.md`](../exercicios/evidencias/desafio_03_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 03 - Diagnostico de Falha Parcial](../exercicios/desafio_03_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_03_template.md`](../exercicios/resposta_desafio_03_template.md)
+e avalie com a rubrica em [`exercicios/desafio_03_rubrica.md`](../exercicios/desafio_03_rubrica.md).
+
 ---
 
 ## Aprofundamento nos Livros

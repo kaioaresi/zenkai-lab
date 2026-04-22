@@ -473,6 +473,57 @@ go run ./lab_08_multi_tenant
 2. **Rate limiter**: token bucket permite burst curto; sliding window reduz abuso na fronteira entre janelas.
 3. **Multi-tenancy**: consulta segura bloqueia acesso cruzado; consulta insegura sem `tenant_id` vaza dado de outro tenant.
 
+### Modelo de Diagnostico: Fronteiras de Confianca
+
+Situacao real:
+
+```text
+Uma API valida token, mas ainda permite acesso indevido a rotas administrativas,
+vazamento entre tenants ou abuso de endpoints sensiveis por falta de rate limit efetivo.
+```
+
+Antes de adicionar service mesh ou trocar o provedor de identidade, diagnostique:
+
+1. Autenticacao e autorizacao estao separadas?
+2. O backend valida role/permissao ou confia no frontend?
+3. O `tenant_id` vem do token/contexto confiavel ou do payload do cliente?
+4. Toda query filtra por tenant?
+5. Tokens expirados e assinaturas invalidas sao rejeitados?
+6. Rate limiting existe na borda e na aplicacao?
+7. Secrets aparecem em codigo, Dockerfile ou logs?
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| token valido acessa rota admin sem role | authn sem authz |
+| usuario troca tenant_id no payload | fronteira de tenant quebrada |
+| query sem tenant_id retorna dado cruzado | vazamento multi-tenant |
+| burst derruba endpoint sensivel | rate limit ausente ou fraco |
+| segredo em log/imagem | secret management falho |
+| permissao so no frontend | autorizacao bypassavel |
+
+Roteiro da analise:
+
+```text
+1. Teste token valido, token expirado, sem token e role insuficiente.
+2. Teste consulta segura e consulta insegura multi-tenant.
+3. Compare algoritmos de rate limit.
+4. Liste fronteiras de confianca: cliente, gateway, app, banco.
+5. Proponha validacoes, policies, rate limit e gestao de secrets.
+```
+
+Se nao puder rodar os labs, use as evidencias prontas em
+[`exercicios/evidencias/desafio_08_resultados_exemplo.md`](../exercicios/evidencias/desafio_08_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 08 - Diagnostico de Fronteira de Confianca](../exercicios/desafio_08_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_08_template.md`](../exercicios/resposta_desafio_08_template.md)
+e avalie com a rubrica em [`exercicios/desafio_08_rubrica.md`](../exercicios/desafio_08_rubrica.md).
+
 ---
 
 ## Aprofundamento nos Livros

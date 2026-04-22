@@ -472,6 +472,59 @@ cd labs-golang/lab_05_cap_test && go run main.go
 
 O objetivo e **sentir** o trade-off CAP na pratica. Nao e teoria -- e o que acontece quando a rede falha entre seus nos.
 
+### Modelo de Diagnostico: Design Review de Trade-offs
+
+Situacao real:
+
+```text
+O time quer escolher entre CP e AP durante uma partition.
+Ao mesmo tempo, alguem sugere Kafka, microservicos e multi-regiao sem declarar requisitos.
+Seu papel e conduzir um design review: problema, evidencias, alternativas, decisao e custo.
+```
+
+Antes de defender uma arquitetura, diagnostique:
+
+1. Qual requisito e inegociavel: disponibilidade, consistencia, latencia, custo ou simplicidade?
+2. O sistema esta em partition ou em operacao normal?
+3. A decisao e CAP ou PACELC?
+4. Qual impacto para o usuario se o dado ficar stale?
+5. Qual impacto se a operacao for recusada?
+6. Qual volume estimado de QPS, storage e bandwidth?
+7. A equipe consegue operar a complexidade proposta?
+
+Use esta leitura para classificar:
+
+| Evidencia | Decisao provavel |
+|---|---|
+| saldo, pagamento ou estoque critico | favorecer CP/consistencia |
+| feed, analytics ou recomendacao | favorecer AP/disponibilidade |
+| pico previsivel e extremo | fila, backpressure e pre-warming |
+| baixa maturidade operacional | manter arquitetura simples |
+| requisitos vagos | parar e estimar antes de escolher servico |
+| proposta sem custo declarado | trade-off incompleto |
+
+Roteiro da analise:
+
+```text
+1. Rode o lab de CAP.
+2. Compare comportamento CP e AP durante partition.
+3. Declare requisitos e premissas numericas.
+4. Liste 2 ou 3 alternativas viaveis.
+5. Escolha uma e explique o custo.
+6. Diga explicitamente o que voce nao faria agora.
+```
+
+Se nao puder rodar o lab, use as evidencias prontas em
+[`exercicios/evidencias/desafio_05_resultados_exemplo.md`](../exercicios/evidencias/desafio_05_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 05 - Design Review de Trade-offs](../exercicios/desafio_05_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_05_template.md`](../exercicios/resposta_desafio_05_template.md)
+e avalie com a rubrica em [`exercicios/desafio_05_rubrica.md`](../exercicios/desafio_05_rubrica.md).
+
 ---
 
 ## Aprofundamento nos Livros

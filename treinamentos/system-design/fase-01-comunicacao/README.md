@@ -1250,6 +1250,59 @@ cd labs-golang/lab_01_comparacao && go run main.go
 - **Assincrono**: ~500 req/s, p99 baixo, zero falhas
 - A diferenca e de ~100x. Isso demonstra por que async e o default para workloads pesados.
 
+### Modelo de Diagnostico: Cascading Failure por Comunicacao Sincrona
+
+Situacao real:
+
+```text
+Um servico de pedidos chama uma dependencia lenta dentro do request HTTP.
+Em horario de pico, a dependencia demora, os requests acumulam, o caller abre mais conexoes,
+retries aumentam a carga e o incidente se espalha para outros fluxos.
+```
+
+Antes de propor fila ou microservico, diagnostique:
+
+1. Qual chamada esta no caminho critico?
+2. O tempo do request e gasto na aplicacao ou esperando dependencia?
+3. Existe timeout explicito?
+4. Existe retry? Com backoff e jitter ou imediato?
+5. A operacao e idempotente para permitir retry seguro?
+6. Existe bulkhead separando recursos por dependencia?
+7. Existe circuit breaker para falhar rapido quando a dependencia esta ruim?
+
+Use esta leitura para classificar:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| p95/p99 sobe junto com concorrencia | dependencia lenta ou fila interna |
+| Erros aumentam depois de alguns segundos | timeouts acumulando |
+| Throughput nao cresce com mais clientes | gargalo serial no caminho critico |
+| Retries aumentam durante falha | retry storm |
+| Um endpoint lento degrada outros endpoints | falta de bulkhead |
+| Requests repetidos criam duplicidade | falta de idempotencia |
+
+Roteiro da analise:
+
+```text
+1. Rode sync e async lado a lado.
+2. Compare throughput, erro e latencia.
+3. Explique por que o sync prende o caller.
+4. Explique por que async melhora absorcao de pico, mas cria consistencia eventual.
+5. Defina timeout, retry, idempotencia, DLQ e metricas minimas.
+```
+
+Se nao puder rodar o lab, use as evidencias prontas em
+[`exercicios/evidencias/desafio_01_resultados_exemplo.md`](../exercicios/evidencias/desafio_01_resultados_exemplo.md).
+
+### Desafio da fase
+
+Depois de rodar os labs ou analisar as evidencias prontas, faca o
+[Desafio 01 - Diagnostico de Cascading Failure](../exercicios/desafio_01_diagnostico.md).
+
+Use o template em [`exercicios/resposta_desafio_01_template.md`](../exercicios/resposta_desafio_01_template.md),
+avalie com a rubrica em [`exercicios/desafio_01_rubrica.md`](../exercicios/desafio_01_rubrica.md)
+e depois compare sua linha de raciocinio com as evidencias.
+
 ---
 
 ## Aprofundamento nos Livros
