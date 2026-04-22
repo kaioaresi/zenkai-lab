@@ -313,22 +313,239 @@ Algoritmos comuns:
 
 | Lab | Arquivo | O que exercita |
 |---|---|---|
-| Monolito que quebra | `labs-golang/lab_00_monolito/main.go` | API simples em Go com SQLite, single worker -- sinta os limites |
+| Monolito que quebra | `labs-golang/lab_00_monolito/main.go` | API simples em Go com processamento serial -- sinta os limites |
 | Load test | `labs-golang/lab_00_load_test/main.go` | Bombardeie o monolito com 10, 50, 200 clientes e observe onde quebra |
+
+### Modelo 1: Diagnostico Local de Sistema Legado
+
+Esta fase comeca pelo cenario mais comum em operacao: voce recebeu acesso a uma maquina onde
+um sistema legado ja esta rodando. Antes de propor AWS, Docker, Kubernetes ou microservicos,
+voce precisa descobrir **o que existe, como mede, onde falha e qual risco operacional esta exposto**.
+
+Historia do lab:
+
+```text
+Voce recebeu acesso a uma maquina antiga da pizzaria.
+A aplicacao roda direto no host.
+Existe um processo HTTP escutando na porta 8000.
+Os pedidos sao processados no mesmo processo que recebe requests.
+Em horario de pico, clientes reclamam de lentidao e alguns pedidos falham.
+Seu trabalho e diagnosticar antes de propor arquitetura.
+```
+
+#### Passo 1: Inventario do processo
+
+Descubra qual processo representa a aplicacao e se existe apenas uma instancia.
+
+```bash
+ps aux | grep -E "uvicorn|lab_00|go run|pizzaria"
+pgrep -af "uvicorn|lab_00|pizzaria"
+```
+
+Perguntas que voce deve responder:
+
+- Qual processo esta atendendo a aplicacao?
+- Qual usuario executa o processo?
+- Existe uma ou varias instancias?
+- Se o processo morrer, existe supervisor ou restart automatico?
+
+#### Passo 2: Portas e endpoints
+
+Descubra onde a aplicacao escuta e quais endpoints basicos existem.
+
+```bash
+ss -lntp
+curl -s http://localhost:8000/health
+curl -s http://localhost:8000/cardapio
+```
+
+Perguntas que voce deve responder:
+
+- Qual porta esta exposta?
+
+```text
+Resposta:
+Como estou executando uma app golang, apenas executar o ss não vai trazer a porta correta, pois o pid pai não vai bater com pid descrito no ss, para isso eu preciso pegar a arvore de dependencias do processo pai e descobrir os processos filho ao qual vão me mostrar o pid filho com a porta correta `ps -ef --forest | grep "<pid pai>"` esse pid filho eu executo um `ss -lntp | grep <id filho>` ai me mostrar qual porta a app está usando, que nesse caso é a '8000'
+```
+
+- Existe health check?
+
+```text
+Resposta: sim existe "curl localhost:8000/health"
+
+```
+
+- Existe readiness check ou apenas um endpoint que diz que o processo esta vivo?
+
+```text
+Resposta: Não, apenas liveness
+```
+
+- A aplicacao depende de algum banco, arquivo, fila ou servico local?
+
+```text
+Resposta: Executando o `ss -lntp`, `ps aux | grep -E ""`, `env | grep -Ei "db|data"`  e `lsoft -i -Np <pid filho>` não identifiquei nenhum outra db no host, possivelmente está salvando local
+```
+
+#### Passo 3: Logs
+
+Procure logs antes de rodar carga. Sem logs, diagnostico vira adivinhacao.
+
+```bash
+journalctl -n 50 --no-pager
+ls -lah logs/ 2>/dev/null
+tail -n 50 app.log 2>/dev/null
+```
+
+Perguntas que voce deve responder:
+
+- Consigo ver cada request?
+
+```text
+Resposta: Não, stdout está exebindo direto no terminal
+```
+
+- O log mostra status HTTP, duracao e erro?
+
+```text
+Resposta: Não, retorno apenas via resquest
+```
+
+- Existe `request_id` ou `correlation_id`?
+
+```text
+Resposta: Não.
+```
+
+- O log permite saber se a falha foi na app, no banco, na fila ou na rede?
+
+```text
+Resposta: Não.
+```
+
+
+#### Passo 4: Carga controlada
+
+Rode carga leve, media e pesada. Se sua maquina local variar muito, use as evidencias prontas
+em [`exercicios/evidencias/desafio_00_resultados_exemplo.md`](../exercicios/evidencias/desafio_00_resultados_exemplo.md).
+
+Terminal 1:
+
+```bash
+make lab0-go
+```
+
+Terminal 2:
+
+```bash
+make lab0-test-go CLIENTS=10 REQUESTS=5
+make lab0-test-go CLIENTS=50 REQUESTS=5
+make lab0-test-go CLIENTS=200 REQUESTS=5
+```
+
+Registre:
+
+| Cenario | Clientes | Requests/cliente | Sucesso | Falha | Throughput | Latencia media | Latencia maxima |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Leve | 10 | 5 |  |  |  |  |  |
+| Medio | 50 | 5 |  |  |  |  |  |
+| Pesado | 200 | 5 |  |  |  |  |  |
+
+#### Passo 5: Recursos durante o teste
+
+Enquanto a carga roda, observe o host.
+
+```bash
+top
+vmstat 1
+free -h
+df -h
+```
+
+Se estiver disponivel no seu ambiente:
+
+```bash
+iostat 1
+```
+
+Use esta tabela para classificar o gargalo:
+
+| Evidencia | Diagnostico provavel |
+|---|---|
+| CPU perto de 100% | CPU-bound |
+| Memoria cheia ou swap ativa | Pressao de memoria |
+| Disco com espera alta | I/O-bound |
+| Muitas conexoes esperando | Concorrencia, rede ou fila interna |
+| Latencia sobe mas throughput para de crescer | Gargalo serial ou fila interna |
+| Erros/timeouts crescem com concorrencia | Saturacao ou dependencia lenta |
+
+No lab da pizzaria, o gargalo esperado e **processamento serial/concorrencia**: uma unica unidade
+de trabalho aceita pedido por vez, entao a fila cresce quando muitos clientes chegam juntos.
+
+#### Passo 6: Disponibilidade e risco
+
+Agora pare de olhar apenas para performance. Pergunte o que acontece se algo cai.
+
+- Existe apenas uma maquina?
+- Existe apenas um processo?
+- O estado esta local no processo, arquivo ou banco local?
+- Existe backup?
+- Existe restart automatico?
+- Existe load balancer removendo instancia ruim?
+- Existe health check externo?
+
+Se a resposta for "sim" para maquina unica e processo unico, voce encontrou um single point of
+failure. Estime:
+
+```text
+RTO = quanto tempo ate alguem perceber, acessar e restaurar
+RPO = quanto dado pode ser perdido desde a ultima gravacao/backup confiavel
+```
+
+#### Passo 7: Primeira evolucao arquitetural
+
+A primeira resposta nao deve ser Kubernetes, Kafka ou microservicos. Para este cenario, a evolucao
+conservadora e:
+
+```text
+Cliente
+  |
+  v
+[Load Balancer]
+  |
+  +---------------------+
+  |                     |
+  v                     v
+[App stateless #1]   [App stateless #2]
+  |                     |
+  +----------+----------+
+             |
+             v
+       [Banco externo]
+             |
+             v
+       [Fila de pedidos]
+             |
+             v
+          [Worker]
+```
+
+Explique o trade-off: voce reduz risco e melhora escala, mas adiciona componentes, custo e
+necessidade de observabilidade.
 
 ### O que observar nos labs:
 
-1. **Com 10 clientes**: tudo funciona, latencia baixa
-2. **Com 50 clientes**: latencia sobe, alguns timeouts comecam
-3. **Com 200 clientes**: falhas em cascata, throughput despenca
+1. **Com 10 clientes**: o sistema ainda deve concluir a maior parte das requests
+2. **Com 50 clientes**: latencia e timeouts devem crescer
+3. **Com 200 clientes**: falhas em cascata e espera excessiva devem ficar evidentes
 
-O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, responda: o gargalo foi CPU, I/O, banco de dados, ou rede? Como voce sabe?
+O objetivo e **sentir** o problema antes de estudar a solucao. Depois de rodar, responda: o gargalo foi CPU, I/O, banco de dados, rede, fila interna ou concorrencia? Como voce sabe?
 
 ### Desafio da fase
 
-Depois de rodar os labs, faca o [Desafio 00 - Diagnostico da Pizzaria Monolito](../exercicios/desafio_00_diagnostico.md).
+Depois de rodar os labs ou analisar as evidencias prontas, faca o [Desafio 00 - Diagnostico da Pizzaria Monolito](../exercicios/desafio_00_diagnostico.md).
 
-Use a rubrica em [`exercicios/desafio_00_rubrica.md`](../exercicios/desafio_00_rubrica.md) para avaliar sua resposta. Depois compare com a resposta modelo em [`exercicios/desafio_00_resposta_modelo.md`](../exercicios/desafio_00_resposta_modelo.md).
+Use o template em [`exercicios/resposta_desafio_00_template.md`](../exercicios/resposta_desafio_00_template.md) para estruturar sua resposta. Depois avalie com a rubrica em [`exercicios/desafio_00_rubrica.md`](../exercicios/desafio_00_rubrica.md) e compare com a resposta modelo em [`exercicios/desafio_00_resposta_modelo.md`](../exercicios/desafio_00_resposta_modelo.md).
 
 ---
 

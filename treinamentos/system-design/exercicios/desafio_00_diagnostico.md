@@ -16,6 +16,17 @@ Seu trabalho e fazer um diagnostico tecnico e propor uma evolucao simples.
 
 ## Como Executar o Lab
 
+Voce pode seguir por dois caminhos:
+
+| Caminho | Quando usar | Evidencia |
+|---|---|---|
+| Coleta local | quando sua maquina consegue rodar o lab com estabilidade | seus proprios numeros do load test |
+| Analise com evidencias prontas | quando ambiente local distorce os resultados ou voce quer focar no raciocinio | `exercicios/evidencias/desafio_00_resultados_exemplo.md` |
+
+Use o template em `exercicios/resposta_desafio_00_template.md` para organizar a entrega.
+
+### Caminho A: Coleta local
+
 Terminal 1:
 
 ```bash
@@ -36,6 +47,41 @@ Opcional, usando Go:
 make lab0-go
 make lab0-test-go CLIENTS=50 REQUESTS=5
 ```
+
+Antes de responder, faca tambem o diagnostico local basico:
+
+```bash
+ps aux | grep -E "uvicorn|lab_00|go run|pizzaria"
+pgrep -af "uvicorn|lab_00|pizzaria"
+ss -lntp
+curl -s http://localhost:8000/health
+curl -s http://localhost:8000/cardapio
+```
+
+Durante a carga, observe recursos:
+
+```bash
+top
+vmstat 1
+free -h
+df -h
+```
+
+Se disponivel:
+
+```bash
+iostat 1
+```
+
+### Caminho B: Analise com evidencias prontas
+
+Se voce nao puder rodar o lab, use:
+
+```text
+exercicios/evidencias/desafio_00_resultados_exemplo.md
+```
+
+Neste caso, deixe explicito na resposta que os numeros vieram das evidencias prontas.
 
 ## Entrega
 
@@ -131,3 +177,5 @@ Veja tambem:
 
 - `exercicios/desafio_00_resposta_modelo.md`
 - `exercicios/desafio_00_rubrica.md`
+- `exercicios/resposta_desafio_00_template.md`
+- `exercicios/evidencias/desafio_00_resultados_exemplo.md`

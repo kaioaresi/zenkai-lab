@@ -14,6 +14,14 @@ Use esta rubrica para avaliar a resposta em 100 pontos.
 
 Nota maxima exige explicar como a evidencia levou a conclusao.
 
+Evidencias locais que fortalecem a resposta:
+
+- inventario do processo e porta em uso
+- resultado de health endpoint
+- observacao de CPU, memoria, disco e conexoes durante a carga
+- analise dos logs existentes e dos campos que faltam
+- distincao entre throughput total do teste e pedidos processados com sucesso
+
 ## 2. Disponibilidade e Impacto - 20 pontos
 
 | Pontos | Criterio |
