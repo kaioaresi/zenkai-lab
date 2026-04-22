@@ -1,5 +1,22 @@
 # Resposta Desafio 07: Diagnostico de Latencia Global
 
+## Contrato de Resposta Guiada
+
+Antes de concluir, garanta que sua resposta tenha:
+
+| Item | Resposta curta |
+|---|---|
+| Sistema real usado como contexto |  |
+| Escala assumida | usuarios: / QPS: / dados:  |
+| Restricao dominante | latencia / consistencia / disponibilidade / custo / seguranca / operacao |
+| Decisao arquitetural principal |  |
+| Alternativa rejeitada |  |
+| Trade-off explicito | Estou aceitando [custo] em troca de [beneficio]. |
+| Gargalo ou falha provavel |  |
+| Metrica que valida a decisao |  |
+
+Resposta sem numeros, decisao e trade-off explicito ainda esta conceitual.
+
 ## 1. Evidencias Coletadas
 
 | Edge | Hits | Misses | Total | Hit ratio | Latencia HIT | Latencia MISS |
@@ -68,6 +85,15 @@ Quando multi-regiao entra:
 - 
 
 ## 6. Reflexao Feynman
+
+```text
+
+```
+
+## 7. Versao de Entrevista (20-40 segundos)
+
+Fale como se estivesse em entrevista internacional. Precisa conter contexto, escala,
+decisao e trade-off.
 
 ```text
 

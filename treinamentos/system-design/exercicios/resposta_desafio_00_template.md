@@ -4,6 +4,23 @@ Use este template para organizar sua analise. Preencha com numeros reais do seu 
 as evidencias de `exercicios/evidencias/desafio_00_resultados_exemplo.md` quando nao puder rodar
 o lab localmente.
 
+## Contrato de Resposta Guiada
+
+Antes de concluir, garanta que sua resposta tenha:
+
+| Item | Resposta curta |
+|---|---|
+| Sistema real usado como contexto |  |
+| Escala assumida | usuarios: / QPS: / dados:  |
+| Restricao dominante | latencia / consistencia / disponibilidade / custo / seguranca / operacao |
+| Decisao arquitetural principal |  |
+| Alternativa rejeitada |  |
+| Trade-off explicito | Estou aceitando [custo] em troca de [beneficio]. |
+| Gargalo ou falha provavel |  |
+| Metrica que valida a decisao |  |
+
+Resposta sem numeros, decisao e trade-off explicito ainda esta conceitual.
+
 ## 1. Inventario do Processo
 
 | Item | Resposta |
@@ -246,6 +263,15 @@ Readiness:
 ## 12. Reflexao Feynman
 
 Explique em ate 5 frases:
+
+```text
+
+```
+
+## 13. Versao de Entrevista (20-40 segundos)
+
+Fale como se estivesse em entrevista internacional. Precisa conter contexto, escala,
+decisao e trade-off.
 
 ```text
 

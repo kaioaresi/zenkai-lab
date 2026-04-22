@@ -22,6 +22,10 @@ Depois, reconstrua melhor.
 Cada fase comeca com uma **pergunta que voce NAO sabe responder**, passa por uma **analogia
 do mundo real**, e termina com voce **construindo infraestrutura real na AWS**.
 
+Este nao e um curso de definicoes. Toda resposta precisa virar uma decisao arquitetural:
+contexto real, numeros aproximados, restricoes, alternativa rejeitada e trade-off explicito.
+Resposta sem decisao e considerada incompleta.
+
 ---
 
 ## Mapa da Jornada
@@ -119,9 +123,52 @@ A regra do curso e: **a primeira aparicao define o vocabulario; a fase dedicada 
 | Pergunta Gatilho | 2 min | Uma pergunta que voce NAO consegue responder ainda |
 | Analogia Feynman | 5 min | O conceito explicado como se fosse para uma crianca |
 | Conceito Core (30%) | 15 min | A teoria minima necessaria |
-| Lab Guiado (40%) | 30 min | Construa algo funcional na AWS passo a passo |
-| Desafio (20%) | 20 min | Modifique o lab para resolver um problema novo |
-| Reflexao (10%) | 5 min | O que voce entendeu? Explique em 1 frase |
+| Lab Guiado (40%) | 30 min | Construa algo funcional com objetivo, hipotese, metricas e conclusao |
+| Desafio Guiado (20%) | 20 min | Resolva um problema novo usando evidencias, numeros e trade-offs |
+| Resposta de Entrevista (10%) | 5 min | Explique a decisao em 20-40 segundos |
+
+## Padrao Obrigatorio: Labs e Exercicios Guiados
+
+Labs e exercicios nao sao tarefas soltas. Cada lab e cada desafio deve guiar raciocinio
+arquitetural, nao apenas execucao de comandos.
+
+Todo lab deve declarar:
+
+- objetivo arquitetural
+- cenario real usado como referencia
+- hipotese antes da execucao
+- comandos minimos para reproduzir
+- metricas esperadas e metricas coletadas
+- gargalo ou falha provavel
+- conclusao em formato de trade-off
+
+Todo exercicio/desafio deve exigir:
+
+- escala aproximada: usuarios, QPS, volume de dados, latencia alvo ou RTO/RPO
+- restricao dominante: latencia, consistencia, disponibilidade, custo, seguranca ou operacao
+- decisao arquitetural principal
+- alternativa rejeitada e motivo
+- trade-off no formato: `Estou aceitando [custo] em troca de [beneficio]`
+- uma fala final de entrevista com 20-40 segundos
+
+Se a resposta nao tiver numeros, contexto real e decisao, ela ainda esta no nivel conceitual.
+
+## Padrao de Resposta Entrevista-Ready
+
+Use este checklist no final de cada fase:
+
+| Item | Pergunta de controle |
+|---|---|
+| Contexto | Qual sistema real estou projetando ou diagnosticando? |
+| Escala | Qual ordem de grandeza guia a decisao? |
+| Restricao | O que manda mais: latencia, consistencia, disponibilidade, custo ou seguranca? |
+| Decisao | O que eu escolheria agora? |
+| Nao decisao | O que eu evitaria agora? |
+| Trade-off | Estou aceitando qual custo em troca de qual beneficio? |
+| Falha provavel | Onde isso quebra primeiro? |
+| Observabilidade | Qual metrica prova que a decisao funcionou? |
+
+Resposta boa nao lista ferramentas. Resposta boa conecta problema, escala, escolha e risco.
 
 ---
 
@@ -223,6 +270,31 @@ tem equivalentes em Go em [`./labs-golang/`](./labs-golang/README.md).
 
 - [Guia de Entrevista Staff](./guia-entrevista-staff/README.md) - Estrutura de resposta, estimativas, defesa de trade-offs e postura de Staff
 - [Referencias do Curso](./REFERENCIAS.md) - Siglas e caminhos locais dos PDFs usados nos aprofundamentos
+
+### Trilha Staff+ de Review Arquitetural
+
+Depois das fases principais, refaca os desafios como revisao de arquitetura existente:
+
+- **Architecture Review:** identifique gargalo, SPOF, acoplamento e decisao fraca.
+- **Design Critique:** critique uma proposta que usa ferramenta demais para problema pequeno.
+- **Incident Review:** explique degradacao usando metricas, logs, traces e linha do tempo.
+- **Migration Plan:** proponha evolucao incremental sem big bang rewrite.
+- **Cost/Latency Review:** defenda onde gastar mais e onde simplificar.
+- **Scaling Bottleneck Review:** mostre qual componente quebra primeiro e qual metrica confirma.
+
+Formato obrigatorio da revisao:
+
+```text
+Contexto:
+Escala:
+Restricao dominante:
+Problema principal:
+Decisao recomendada:
+Alternativa rejeitada:
+Trade-off: Estou aceitando [custo] em troca de [beneficio].
+Primeira metrica para validar:
+Risco que permanece:
+```
 
 ### O Grande Desafio
 - [Desafio Final - O Arquiteto](./desafio-final/README.md) - Projete e implemente um sistema completo na AWS

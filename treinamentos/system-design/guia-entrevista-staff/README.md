@@ -529,3 +529,111 @@ Para cada exercicio de system design, responda em voz alta:
 7. O custo dessa complexidade paga retorno agora?
 
 Se voce nao consegue responder isso, o design ainda nao esta pronto.
+
+---
+
+## Trilha Staff+: Review Arquitetural
+
+Staff+ nao e apenas desenhar um sistema novo. Em entrevistas fortes e trabalho real, voce tambem
+precisa revisar sistemas existentes, identificar risco, propor migracao incremental e defender
+decisoes sob restricoes.
+
+Use esta trilha depois de cada desafio do curso.
+
+### 1. Architecture Review
+
+Leia a arquitetura como se ela ja estivesse em producao.
+
+Responda:
+
+- Qual e o gargalo mais provavel?
+- Qual e o ponto unico de falha?
+- Qual acoplamento aumenta blast radius?
+- Qual decisao parece correta no papel, mas cara de operar?
+- Qual metrica provaria que o problema existe?
+
+### 2. Design Critique
+
+Critique a proposta sem cair em gosto pessoal.
+
+Formato:
+
+```text
+O problema real e:
+A solucao proposta otimiza:
+O custo escondido e:
+Eu manteria:
+Eu removeria:
+Eu adiaria:
+```
+
+### 3. Incident Review
+
+Transforme o desafio em incidente.
+
+Formato:
+
+```text
+Sintoma do usuario:
+Primeiro sinal tecnico:
+Hipotese principal:
+Evidencia que confirma:
+Mitigacao imediata:
+Correcao estrutural:
+Metrica para evitar recorrencia:
+```
+
+### 4. Migration Plan
+
+Proponha evolucao incremental. Evite big bang rewrite.
+
+Formato:
+
+```text
+Estado atual:
+Estado alvo:
+Primeiro passo reversivel:
+Como medir sucesso:
+Como fazer rollback:
+Risco que continua:
+```
+
+### 5. Cost/Latency Review
+
+Decida onde vale pagar complexidade.
+
+Formato obrigatorio:
+
+```text
+Eu pagaria custo em:
+Porque isso protege:
+Eu simplificaria:
+Porque o retorno nao paga:
+Trade-off: Estou aceitando [custo] em troca de [beneficio].
+```
+
+### 6. Scaling Bottleneck Review
+
+Mostre onde o sistema quebra primeiro.
+
+Formato:
+
+```text
+Com escala atual:
+Com 10x escala:
+Primeiro componente a saturar:
+Metrica que denuncia:
+Mitigacao de curto prazo:
+Mudanca estrutural:
+```
+
+### Rubrica Staff+
+
+| Nivel | Sinal |
+|---|---|
+| Superficial | Lista problemas genericos sem evidencia |
+| Senior | Identifica gargalo e propoe correcao plausivel |
+| Staff | Explica trade-off, sequencia migracao e risco residual |
+| Staff+ | Conecta arquitetura, operacao, custo, negocio e plano incremental |
+
+Regra: se a revisao nao disser o que **nao** fazer agora, ela ainda esta fraca.

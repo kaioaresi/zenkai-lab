@@ -6,6 +6,7 @@ Saida: /home/aresi/projetos/zenkai-lab/pdfs/system-design-treinamento.pdf
 """
 
 import markdown
+import re
 from pathlib import Path
 from weasyprint import HTML, CSS
 
@@ -15,6 +16,7 @@ OUTPUT_PDF = Path("/home/aresi/projetos/zenkai-lab/pdfs/system-design-treinament
 # Ordem exata dos arquivos no PDF
 FILE_ORDER = [
     "README.md",
+    "REFERENCIAS.md",
     # Fase 00
     "fase-00-fundamentos-7-pilares/README.md",
     # Fase 01
@@ -40,6 +42,10 @@ FILE_ORDER = [
     # Desafio Final
     "desafio-final/README.md",
 ]
+
+LOCAL_PDF_PATH_RE = re.compile(
+    r"(?P<path>(?:~|/home/[A-Za-z0-9_.-]+)[^`\s|)]*/(?P<filename>[^/`\s|)]+\.pdf))"
+)
 
 CSS_STYLE = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
@@ -507,6 +513,18 @@ def md_to_html(text: str) -> str:
     return md.convert(text)
 
 
+def normalize_reference_pdf_paths(text: str) -> str:
+    """Mostra apenas o nome do PDF quando a referencia aponta para caminho local."""
+    text = LOCAL_PDF_PATH_RE.sub(lambda match: match.group("filename"), text)
+    text = text.replace(
+        "`~/Documentos/livros/livros/system-design-e-arquitetura`",
+        "`system-design-on-aws.pdf`",
+    )
+    text = text.replace("Caminho local", "PDF de referencia")
+    text = text.replace("caminhos locais dos PDFs", "nomes dos PDFs")
+    return text
+
+
 def build_html() -> str:
     sections = []
 
@@ -516,7 +534,7 @@ def build_html() -> str:
             print(f"  ! Arquivo nao encontrado: {rel_path}")
             continue
 
-        content = filepath.read_text(encoding="utf-8")
+        content = normalize_reference_pdf_paths(filepath.read_text(encoding="utf-8"))
 
         # Capa de secao para READMEs de fase
         phase_info = get_phase_label(rel_path)
