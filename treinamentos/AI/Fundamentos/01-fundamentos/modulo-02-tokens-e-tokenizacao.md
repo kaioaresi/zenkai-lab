@@ -231,11 +231,13 @@ A frase em ingles 10 tokens e 44 caracteres com custo de $0.0001 já em pt br to
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `fundamentos-basicos/modelos-praticos-de-linguas-grandes.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 
 Use essas referencias assim:
 
+- `ai-engineering.pdf`: para framing geral de token, tokenizacao e relacao entre custo, contexto e input do modelo
 - `modelos-praticos-de-linguas-grandes.pdf`: para entender tokenizacao como etapa que converte texto em unidades operacionais e conecta vocabulario, ids e representacao vetorial
 - `foundation-of-large-language-models.pdf`: para ganhar precisao na ideia de token sequence, pretraining e relacao entre tokenizacao e modelagem autoregressiva
 

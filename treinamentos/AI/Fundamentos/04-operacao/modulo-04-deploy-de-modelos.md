@@ -119,6 +119,7 @@ Escreva uma recomendacao de deploy para um caso de uso especifico com justificat
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `avancado/generative-ai-on-aws.pdf`
 - `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`

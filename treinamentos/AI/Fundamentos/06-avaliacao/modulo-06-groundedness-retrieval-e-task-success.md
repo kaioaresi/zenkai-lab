@@ -80,5 +80,6 @@ Entregue um relatorio com task success, retrieval quality e tool success rate po
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`
 - `avancado/llm-engineers-handbook.pdf`

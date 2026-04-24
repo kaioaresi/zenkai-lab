@@ -5,7 +5,7 @@
 ## Perfil da fase
 
 - Formato dominante: `30% teoria / 70% pratica`
-- Tipo de pratica: implementacao guiada, experimentacao, avaliacao de relevancia, integracao de ferramentas, depuracao de fluxo e validacao com rubrica
+- Tipo de pratica: implementacao guiada, experimentacao, avaliacao de relevancia, integracao de tools, depuracao de workflow e validacao com rubrica
 - Pre-requisito: Fase 1 concluida
 - Saida esperada: o aluno consegue montar integracoes reais com LLMs sem depender de receita cega, entendendo fluxo, limites e trade-offs
 
@@ -50,11 +50,29 @@ Ao final desta fase, o aluno deve entregar:
 
 ## Referencias-base do acervo
 
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf` <- livro-base canonico do treinamento
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/hands-on-rag-for-production.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/mcp-guide-book.pdf`
-- `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/generative-ai-with-langchain-2e-leonid-kuligin.pdf`
-- `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/Generative-Al-with-LangChain.pdf`
+- `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/generative-ai-with-langchain.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
+
+## Regra desta fase
+
+- usar `ai-engineering.pdf` como leitura principal para escolher entre prompt, contexto, RAG e agentic patterns
+- quando o topico for pipeline de RAG em profundidade, usar `hands-on-rag-for-production.pdf`
+- quando o topico for framework, implementacao e workflows com LangChain, usar `generative-ai-with-langchain.pdf`
+- quando o topico for MCP, A2A e workflows conectados, usar `intelligent-workflows-with-llms-mcp-a2a-and-more.pdf` e `mcp-guide-book.pdf`
+
+## Como esta fase se ancora no livro base
+
+- `Chapter 5`: prompt engineering e contexto como componentes de aplicacao
+- `Chapter 6`: RAG, arquitetura de retrieval e introducao a agentic patterns
+
+## Onde o livro base nao basta sozinho
+
+- implementacao detalhada com LangChain e LangGraph
+- MCP como protocolo e operacao de tools externas
+- pipelines de RAG em nivel mais operacional e avaliacao detalhada de retrieval
 
 ## Observacao pedagogica
 

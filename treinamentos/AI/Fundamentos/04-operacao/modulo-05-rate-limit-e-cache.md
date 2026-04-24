@@ -122,6 +122,7 @@ Produza uma estrategia minima de rate limit e cache para uma aplicacao de AI com
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `fundamentos-basicos/how-to-lower-your-llm-costs.pdf`
 - `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`

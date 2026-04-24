@@ -91,6 +91,7 @@ Crie um desenho de orquestracao com rotas, papeis e criterios de escalonamento, 
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
 - `avancado/agentic-architectural-patterns-for-building-multi-agent-systems.pdf`
 - `avancado/mastering-multi-agent-systems.pdf`

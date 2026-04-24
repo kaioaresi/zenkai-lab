@@ -134,6 +134,7 @@ Escreva uma definicao propria de agente em no maximo 5 linhas, um exemplo valido
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `fundamentos-basicos/ai-agents.pdf`
 - `fundamentos-basicos/ai-agents-in-20-terms.pdf`
 - `intermediario/building-applications-with-ai-agents.pdf`

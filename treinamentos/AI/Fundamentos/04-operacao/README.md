@@ -42,11 +42,32 @@ Ao final desta fase, o aluno deve entregar:
 
 ## Referencias-base do acervo
 
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf` <- livro-base canonico do treinamento
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/llm-engineers-handbook.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/fundamentos-basicos/how-to-lower-your-llm-costs.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/generative-ai-on-aws.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`
+
+## Regra desta fase
+
+- usar `ai-engineering.pdf` como leitura principal para custo, latencia, adaptacao e servico de modelos
+- quando o topico for producao, pipeline e MLOps em profundidade, usar `llm-engineers-handbook.pdf`
+- quando o foco for reducao de custo e eficiencia de tokens, usar `how-to-lower-your-llm-costs.pdf`
+- quando o topico exigir fine-tuning pratico ou deploy em stack especifica, usar os materiais especializados correspondentes
+
+## Como esta fase se ancora no livro base
+
+- `Chapter 7`: fine-tuning e criterio de adaptacao
+- `Chapter 8`: dataset engineering como suporte para adaptacao
+- `Chapter 9`: inferencia, latencia, custo e optimization
+- `Chapter 10`: arquitetura, feedback e desenho de aplicacoes operaveis
+
+## Onde o livro base nao basta sozinho
+
+- MLOps e LLMOps em nivel de pipeline real
+- deploy em provedores e stacks especificas
+- observabilidade detalhada, CI/CD/CT e rotinas de producao
 
 ## Observacao pedagogica
 

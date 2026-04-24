@@ -170,12 +170,14 @@ Para cada frase abaixo, diga se ela e tecnicamente fraca, razoavel ou forte:
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `avancado/a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`
 
 Use essas referencias assim:
 
+- `ai-engineering.pdf`: para pensar trade-offs entre modelo, dados, contexto, avaliacao e adaptacao
 - `foundation-of-large-language-models.pdf`: para ligar generalizacao, adaptacao e limites do modelo de forma conceitualmente mais precisa
 - `llm-engineers-handbook.pdf`: para leitura de avaliacao, qualidade de dados e impacto de ajuste estreito em sistemas reais
 - `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: para observar riscos de especializacao excessiva em processos de fine-tuning

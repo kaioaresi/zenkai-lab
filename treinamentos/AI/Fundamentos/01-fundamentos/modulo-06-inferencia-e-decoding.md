@@ -213,12 +213,14 @@ Um sistema de extracao JSON esta falhando de forma intermitente. Liste tres caus
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `fundamentos-basicos/how-to-lower-your-llm-costs.pdf`
 
 Use essas referencias assim:
 
+- `ai-engineering.pdf`: para sampling, structured outputs e criterio de escolha de estrategias de geracao
 - `foundation-of-large-language-models.pdf`: para a geracao autoregressiva e a passagem formal de distribuicao para escolha do proximo token
 - `llm-engineers-handbook.pdf`: para inferencia como problema tecnico de latencia, throughput e otimização
 - `how-to-lower-your-llm-costs.pdf`: para ligar escolhas de geracao a custo e consumo de tokens

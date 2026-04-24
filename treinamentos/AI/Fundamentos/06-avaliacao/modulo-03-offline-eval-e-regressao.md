@@ -76,5 +76,6 @@ Produza uma pequena tabela com baseline, variante e resultado por caso.
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `fundamentos-basicos/how-to-lower-your-llm-costs.pdf`

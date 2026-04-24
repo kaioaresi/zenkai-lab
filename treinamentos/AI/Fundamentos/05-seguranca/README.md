@@ -51,10 +51,31 @@ Ao final desta fase, o aluno deve entregar:
 
 ## Referencias-base do acervo
 
-- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf` <- livro-base canonico do treinamento
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/llm-security-developers-playbook.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/international-ai-safety-report.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering-system-design-patterns-2025.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`
+
+## Regra desta fase
+
+- usar `ai-engineering.pdf` como ancora para riscos gerais de aplicacoes com AI
+- quando o topico for seguranca propriamente dita, considerar que o livro-base nao basta
+- para prompt injection, abuso, controle e protecao, usar `llm-security-developers-playbook.pdf`
+- para seguranca, governanca e risco sistemico, usar `international-ai-safety-report.pdf`
+- para guardrails e padroes aplicados, usar os livros de `ai-engineering-system-design-patterns`
+
+## Como esta fase se ancora no livro base
+
+- `Chapter 5`: prompt engineering e defesa contra uso ruim de contexto
+- `Chapter 6`: riscos de RAG e agentes como padroes de sistema
+- `Chapter 10`: arquitetura, feedback, manutencao e desenho responsavel de aplicacoes
+
+## Onde o livro base nao basta sozinho
+
+- prompt injection em profundidade
+- privacidade, governanca e modelos de risco
+- controles de acesso, auditoria e seguranca operacional especializada
 
 ## Observacao pedagogica
 

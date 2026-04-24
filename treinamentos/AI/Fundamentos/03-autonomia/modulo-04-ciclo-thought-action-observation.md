@@ -121,6 +121,7 @@ Escreva um fluxo completo de `Thought -> Action -> Observation` para um caso rea
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `fundamentos-basicos/ai-agents-in-20-terms.pdf`
 - `intermediario/building-applications-with-ai-agents.pdf`
 - `avancado/towards-a-science-of-scaling-agent-systems.pdf`

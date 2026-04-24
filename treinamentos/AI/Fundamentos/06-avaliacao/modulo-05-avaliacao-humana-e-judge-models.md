@@ -129,5 +129,6 @@ Produza um relato curto com onde a automacao ajudou e onde ela nao deve substitu
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`

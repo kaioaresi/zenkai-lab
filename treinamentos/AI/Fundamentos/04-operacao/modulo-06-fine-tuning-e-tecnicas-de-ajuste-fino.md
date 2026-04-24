@@ -62,7 +62,7 @@ Fine-tuning completo exige atualizar todos os bilhoes de parametros do modelo â€
 - quando o dataset de ajuste e pequeno demais (risco de overfitting)
 - quando a tarefa muda frequentemente (fine-tuning congela o comportamento)
 
-Referencia do acervo: `avancado/a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`
+Referencia do acervo: `avancado/ai-engineering.pdf`
 
 ## Mapa mental do fluxo
 
@@ -115,6 +115,7 @@ Escreva uma recomendacao tecnica de ajuste fino com justificativa, tecnica escol
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`

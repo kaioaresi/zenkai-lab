@@ -42,49 +42,76 @@ Ao final desta fase, o aluno deve entregar:
 
 ## Referencias-base do acervo
 
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf` <- livro-base canonico do treinamento
 - `~/Documentos/livros/livros/ia-llms-e-agentes/fundamentos-basicos/modelos-praticos-de-linguas-grandes.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/foundation-of-large-language-models.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/llm-engineers-handbook.pdf`
+
+## Regra desta fase
+
+- usar `ai-engineering.pdf` como leitura principal
+- quando faltar rigor em fundamentos internos de LLMs, usar `foundation-of-large-language-models.pdf`
+- quando faltar intuicao visual ou progressao pedagogica, usar `modelos-praticos-de-linguas-grandes.pdf`
+- quando o tema tocar inferencia aplicada e impacto operacional, usar `llm-engineers-handbook.pdf`
+
+## Como esta fase se ancora no livro base
+
+- `Chapter 1`: visao geral de foundation models, uso de aplicacoes e arquitetura geral
+- `Chapter 2`: fundamentos do modelo, token, arquitetura, post-training, sampling e natureza probabilistica
+- `Chapter 5`: apoio para prompt engineering, contexto e eficiencia de contexto
+
+## Onde o livro base nao basta sozinho
+
+- teoria interna de Transformer e pretraining em nivel mais rigoroso
+- tokenizacao e embeddings com profundidade mais pedagogica
+- formulacao mais precisa de alignment e generalizacao
 
 ## Mapa de referencias por modulo
 
 ### Modulo 02 - Tokens e Tokenizacao
 
+- `ai-engineering.pdf`: visao geral de token, tokenizacao e papel disso na modelagem
 - `modelos-praticos-de-linguas-grandes.pdf`: tokenizacao, vocabulario e passagem de texto para representacao operacional
 - `foundation-of-large-language-models.pdf`: formulacao mais precisa de token, token sequence e papel da tokenizacao no pretraining
 
 ### Modulo 03 - Embeddings
 
+- `ai-engineering.pdf`: embeddings e uso de similaridade em sistemas com foundation models
 - `modelos-praticos-de-linguas-grandes.pdf`: intuicao de embeddings densos e diferenca entre representacoes estaticas e contextuais
 - `llm-engineers-handbook.pdf`: embeddings em sistemas reais, similaridade vetorial e uso em retrieval
 - `foundation-of-large-language-models.pdf`: embeddings e representacao sequencial no pipeline de modelos de linguagem
 
 ### Modulo 04 - Arquitetura Transformer
 
+- `ai-engineering.pdf`: panorama de arquitetura, model size e implicacoes de design
 - `modelos-praticos-de-linguas-grandes.pdf`: transicao de RNNs para attention e motivacao da arquitetura Transformer
 - `foundation-of-large-language-models.pdf`: self-attention, masking, variantes de pretraining e comportamento autoregressivo
 - `llm-engineers-handbook.pdf`: leitura aplicada do impacto arquitetural em inferencia e custo
 
 ### Modulo 05 - Janela de Contexto
 
+- `ai-engineering.pdf`: contexto como componente central da construcao de aplicacoes com foundation models
 - `modelos-praticos-de-linguas-grandes.pdf`: definicao de context length e implicacao em modelos generativos
 - `llm-engineers-handbook.pdf`: custo, latencia e limites praticos do uso de contexto
 - `how-to-lower-your-llm-costs.pdf`: uso eficiente de tokens e reducao de desperdicio
 
 ### Modulo 06 - Inferencia e Decoding
 
+- `ai-engineering.pdf`: sampling, structured outputs e impacto de decisoes de geracao
 - `foundation-of-large-language-models.pdf`: formulacao de geracao sequencial e previsao autoregressiva
 - `modelos-praticos-de-linguas-grandes.pdf`: passagem de logits para decisao de token e parametros de geracao
 - `llm-engineers-handbook.pdf`: inferencia como problema de latencia, throughput e otimização
 
 ### Modulo 07 - Pos-treinamento e Alignment
 
+- `ai-engineering.pdf`: comparacao entre prompt engineering, RAG e fine-tuning
 - `foundation-of-large-language-models.pdf`: adaptacao via fine-tuning e papel das instrucoes
 - `llm-engineers-handbook.pdf`: supervised fine-tuning, preference alignment e avaliacao
 - `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: base de aprofundamento para ajuste supervisionado
 
 ### Modulo 08 - Overfitting e Underfitting em LLMs
 
+- `ai-engineering.pdf`: como avaliar quando ajustar modelo, contexto ou dados
 - `foundation-of-large-language-models.pdf`: relacao entre pretraining, adaptacao e capacidade de generalizacao
 - `llm-engineers-handbook.pdf`: avaliacao, qualidade de dados e riscos de ajuste estreito
 - `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: sinais de especializacao excessiva em cenarios de fine-tuning

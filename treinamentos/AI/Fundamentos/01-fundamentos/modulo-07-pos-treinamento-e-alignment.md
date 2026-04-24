@@ -212,12 +212,14 @@ Um modelo ficou mais educado depois de um novo ajuste, mas passou a recusar tare
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `avancado/a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`
 
 Use essas referencias assim:
 
+- `ai-engineering.pdf`: para comparar prompt engineering, RAG e fine-tuning como estrategias de adaptacao
 - `foundation-of-large-language-models.pdf`: para entender adaptacao por instrucoes, fine-tuning e papel do pretraining na generalizacao
 - `llm-engineers-handbook.pdf`: para supervised fine-tuning, preference alignment e necessidade de avaliacao
 - `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: para aprofundar tecnicas de ajuste supervisionado em cenarios praticos

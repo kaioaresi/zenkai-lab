@@ -75,6 +75,6 @@ Depois compare:
 
 ## Referencia do acervo
 
-- `intermediario/generative-ai-with-langchain-2e-leonid-kuligin.pdf`
-- `intermediario/Generative-Al-with-LangChain.pdf`
+- `avancado/ai-engineering.pdf`
+- `intermediario/generative-ai-with-langchain.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`

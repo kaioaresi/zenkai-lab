@@ -115,5 +115,6 @@ Escreva um plano de experimento com objetivo, hipoteses, metricas e criterio de 
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`

@@ -418,6 +418,11 @@ Escreva uma explicacao propria de LLM em no maximo 8 linhas contendo:
 
 Conteudo aprofundado e adaptado a partir de:
 
+- `avancado/ai-engineering.pdf`
 - `fundamentos-basicos/modelos-praticos-de-linguas-grandes.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
+
+Leitura principal deste modulo:
+
+- `ai-engineering.pdf`: para framing geral de LLMs, foundation models, stack de aplicacoes e limites práticos do sistema

@@ -74,5 +74,6 @@ Entregue uma planilha ou tabela com exemplo, resposta esperada e criterio de ava
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`

@@ -76,7 +76,7 @@ Exemplos de tecnicas de jailbreak (para entender e defender):
 - red teaming periodico do sistema
 
 Referencia:
-- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `avancado/llm-security-developers-playbook.pdf`
 - OWASP LLM Top 10: https://owasp.org/www-project-top-10-for-large-language-model-applications/
 
 ## Mapa mental do fluxo
@@ -135,5 +135,6 @@ Escreva um checklist curto com pelo menos 5 medidas para reduzir prompt injectio
 
 ## Referencia do acervo
 
-- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `avancado/ai-engineering.pdf`
+- `avancado/llm-security-developers-playbook.pdf`
 - `avancado/international-ai-safety-report.pdf`

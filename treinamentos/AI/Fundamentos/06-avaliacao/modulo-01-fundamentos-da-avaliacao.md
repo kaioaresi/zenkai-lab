@@ -78,5 +78,6 @@ Escreva uma definicao curta de qualidade para um caso de uso escolhido e liste c
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`

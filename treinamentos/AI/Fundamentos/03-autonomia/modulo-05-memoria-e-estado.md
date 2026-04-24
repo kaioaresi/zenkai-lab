@@ -116,7 +116,8 @@ Desenhe um modelo simples de memoria e estado para um agente e justifique o que 
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `fundamentos-basicos/ai-agents.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
-- `avancado/building-al-agent-platforms.pdf`
+- `avancado/building-ai-agent-platforms.pdf`
 - `avancado/agentic-mesh.pdf`

@@ -100,6 +100,7 @@ Use pelo menos tres criterios:
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`
-- `intermediario/generative-ai-with-langchain-2e-leonid-kuligin.pdf`
+- `intermediario/generative-ai-with-langchain.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`

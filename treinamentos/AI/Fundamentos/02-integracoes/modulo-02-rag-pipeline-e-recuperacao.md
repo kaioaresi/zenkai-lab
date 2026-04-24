@@ -138,5 +138,6 @@ Depois teste:
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`

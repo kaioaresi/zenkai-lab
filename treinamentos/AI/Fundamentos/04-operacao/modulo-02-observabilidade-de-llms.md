@@ -103,5 +103,6 @@ Crie uma lista minima de eventos e campos que deveriam ser registrados em uma ap
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`

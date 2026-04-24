@@ -44,6 +44,30 @@ O projeto nao pode ser apenas uma demo funcional. Ele precisa provar:
 - que os riscos foram tratados
 - que existe criterio de qualidade
 
+## Livro base do projeto
+
+Para o projeto integrador, a referencia principal de arquitetura e decisao passa a ser:
+
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf`
+
+Regra complementar:
+
+- quando a arquitetura final depender fortemente de autonomia, usar `building-applications-with-ai-agents.pdf`
+- quando depender fortemente de operacao e deploy, usar `llm-engineers-handbook.pdf`
+- quando depender fortemente de seguranca, usar os livros especializados da fase `05-seguranca`
+- quando depender fortemente de avaliacao de RAG, usar `hands-on-rag-for-production.pdf`
+
+## Como o projeto se ancora no livro base
+
+O projeto deve refletir a progressao editorial do `ai-engineering.pdf`:
+
+- entendimento do problema e da aplicacao
+- criterio de avaliacao
+- escolhas de prompt, contexto, RAG, agentes ou fine-tuning
+- estrategia de dados e adaptacao
+- decisoes de inferencia, custo e latencia
+- arquitetura final com feedback e manutencao
+
 ## Pre-requisitos
 
 - fases `01` a `06` estudadas

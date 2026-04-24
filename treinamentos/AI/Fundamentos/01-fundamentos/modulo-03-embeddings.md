@@ -239,12 +239,14 @@ Um sistema de RAG recupera trechos sobre "janela de contexto" quando o usuario p
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `fundamentos-basicos/modelos-praticos-de-linguas-grandes.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 
 Use essas referencias assim:
 
+- `ai-engineering.pdf`: para o papel de embeddings na representacao, na similaridade e na construcao de aplicacoes com retrieval
 - `modelos-praticos-de-linguas-grandes.pdf`, paginas 84-85: por que tokens precisam de representacao numerica e como o LLM guarda embeddings para o vocabulario.
 - `modelos-praticos-de-linguas-grandes.pdf`, paginas 86-88: diferenca entre token embeddings de entrada e representacoes contextualizadas produzidas pelo modelo.
 - `modelos-praticos-de-linguas-grandes.pdf`, paginas 88-90: text embeddings para frases e documentos inteiros.

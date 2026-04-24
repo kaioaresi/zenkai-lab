@@ -89,7 +89,7 @@ Alem de vazamento por prompt, LLMs podem expor dados de treinamento por outros v
 - em fine-tuning com dados proprios: usar differential privacy quando possivel
 - ao usar APIs publicas: nao enviar dados que nao possam ser expostos
 
-Referencia do acervo: `avancado/international-ai-safety-report.pdf`
+Referencia do acervo: `avancado/ai-engineering.pdf`
 
 ## Mapa mental do fluxo
 
@@ -144,5 +144,6 @@ Produza uma pequena politica de privacidade operacional para uma aplicacao com L
 
 ## Referencia do acervo
 
-- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `avancado/ai-engineering.pdf`
+- `avancado/llm-security-developers-playbook.pdf`
 - `avancado/international-ai-safety-report.pdf`

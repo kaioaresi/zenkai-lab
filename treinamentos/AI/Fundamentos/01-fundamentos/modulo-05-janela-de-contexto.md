@@ -168,12 +168,14 @@ Voce tem um assistente com historico longo e base documental grande. Para cada p
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `fundamentos-basicos/how-to-lower-your-llm-costs.pdf`
 
 Use essas referencias assim:
 
+- `ai-engineering.pdf`: para ligar contexto, context efficiency e limites praticos de aplicacoes com foundation models
 - `foundation-of-large-language-models.pdf`: para a definicao precisa de contexto em modelos generativos e seu papel na previsao sequencial
 - `llm-engineers-handbook.pdf`: para custo, latencia e efeitos praticos de contexto longo em sistemas
 - `how-to-lower-your-llm-costs.pdf`: para relacionar contexto com economia de tokens e reducao de desperdicio

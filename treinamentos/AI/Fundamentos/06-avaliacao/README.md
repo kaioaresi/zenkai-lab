@@ -41,10 +41,30 @@ Ao final desta fase, o aluno deve entregar:
 
 ## Referencias-base do acervo
 
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf` <- livro-base canonico do treinamento
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/llm-engineers-handbook.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/hands-on-rag-for-production.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/fundamentos-basicos/how-to-lower-your-llm-costs.pdf`
+
+## Regra desta fase
+
+- usar `ai-engineering.pdf` como leitura principal para metodologia de avaliacao
+- quando o topico for avaliacao de sistemas em producao, usar `llm-engineers-handbook.pdf`
+- quando o foco for groundedness, retrieval quality e RAG eval, usar `hands-on-rag-for-production.pdf`
+- quando o sistema envolver workflows com MCP e agentes conectados, usar `intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
+
+## Como esta fase se ancora no livro base
+
+- `Chapter 3`: metodologia de avaliacao, metricas e limites de medir foundation models
+- `Chapter 4`: construcao de pipeline de avaliacao confiavel
+- `Chapter 10`: feedback do usuario e manutencao de qualidade no sistema
+
+## Onde o livro base nao basta sozinho
+
+- avaliacao de RAG com groundedness e retrieval quality em profundidade
+- rotinas de avaliacao em producao com stack operacional
+- workflows avaliativos para MCP e agentes conectados
 
 ## Observacao pedagogica
 

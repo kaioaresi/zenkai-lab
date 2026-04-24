@@ -107,6 +107,7 @@ Desenhe um sistema multi-agent minimo para um caso concreto, explique por que el
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/building-applications-with-ai-agents.pdf`
 - `intermediario/startup-technical-guide-ai-agents-final.pdf`
 - `avancado/mastering-multi-agent-systems.pdf`

@@ -30,6 +30,42 @@ O aluno percorre uma sequencia que vai de entendimento do modelo ate operacao se
 - `06-avaliacao`: ensina a provar qualidade, regressao e confiabilidade do sistema
 - `projeto-integrador`: obriga a juntar tudo em um unico sistema com criterio tecnico
 
+## Livro base oficial
+
+O livro-base canonico do treinamento inteiro passa a ser:
+
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf`
+
+Regra de uso:
+
+1. usar `ai-engineering.pdf` como ancora principal de leitura e criterio
+2. quando um topico nao estiver bem coberto nele, recorrer ao livro complementar mais adequado da fase
+3. explicitar esse fallback no README da fase ou no modulo correspondente
+
+## Regra de apoio por lacuna
+
+Quando o livro-base nao cobrir bem um tema, usar esta hierarquia:
+
+- fundamentos internos de LLMs: `foundation-of-large-language-models.pdf`
+- didatica e intuicao visual: `modelos-praticos-de-linguas-grandes.pdf`
+- integracoes com framework e fluxos de orquestracao: `generative-ai-with-langchain.pdf`
+- autonomia e sistemas agentic: `building-applications-with-ai-agents.pdf`
+- operacao, RAG, fine-tuning e producao: `llm-engineers-handbook.pdf`
+- seguranca especializada: `llm-security-developers-playbook.pdf` e `international-ai-safety-report.pdf`
+- avaliacao aplicada e RAG eval: `llm-engineers-handbook.pdf` e `hands-on-rag-for-production.pdf`
+
+## Mapa do treinamento no livro base
+
+O treinamento inteiro passa a ser lido com esta ancora editorial:
+
+- `01-fundamentos`: `Chapter 1`, `Chapter 2` e partes de `Chapter 5`
+- `02-integracoes`: `Chapter 5` e `Chapter 6`
+- `03-autonomia`: `Chapter 6` e partes de `Chapter 10`
+- `04-operacao`: `Chapter 7`, `Chapter 8`, `Chapter 9` e `Chapter 10`
+- `05-seguranca`: partes de `Chapter 5`, `Chapter 6` e `Chapter 10`, com apoio obrigatorio externo
+- `06-avaliacao`: `Chapter 3`, `Chapter 4` e partes de `Chapter 10`
+- `projeto-integrador`: leitura transversal do livro inteiro, com foco em decisao arquitetural
+
 ## Perfil de saida
 
 Ao concluir o programa, a pessoa deve ser capaz de:
@@ -102,6 +138,7 @@ Toda evolucao futura do treinamento deve seguir estas regras:
 2. sempre conectar teoria a um problema real
 3. toda fase deve ter criterio claro de conclusao
 4. toda melhoria estrutural deve refletir no projeto integrador
+5. manter `ai-engineering.pdf` como referencia canonica, salvo decisao editorial explicita em contrario
 
 ## Fechamento
 

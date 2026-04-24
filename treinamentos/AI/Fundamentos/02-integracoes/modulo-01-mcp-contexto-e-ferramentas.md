@@ -90,5 +90,6 @@ Depois provoque duas falhas:
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/mcp-guide-book.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`

@@ -241,6 +241,7 @@ Uma pessoa diz: "se o modelo tem attention, ele deveria lembrar qualquer parte d
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - Paper RoPE: https://arxiv.org/abs/2104.09864
@@ -248,6 +249,7 @@ Uma pessoa diz: "se o modelo tem attention, ele deveria lembrar qualquer parte d
 
 Use essas referencias assim:
 
+- `ai-engineering.pdf`: para framing de arquitetura, model size e impacto de escolhas arquiteturais no comportamento do sistema
 - `foundation-of-large-language-models.pdf`: para self-attention, masking, diferenca entre modelos causais e nao causais e precisao no comportamento autoregressivo
 - `llm-engineers-handbook.pdf`: para traduzir arquitetura em impacto de custo, inferencia e engenharia de sistemas
 - `modelos-praticos-de-linguas-grandes.pdf`: como apoio complementar para a transicao historica de RNNs para atencao

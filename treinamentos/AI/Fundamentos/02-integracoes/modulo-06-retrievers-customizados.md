@@ -91,5 +91,6 @@ Depois registre se o ganho veio de busca hibrida, reranking, metadados ou ajuste
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `intermediario/hands-on-rag-for-production.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`

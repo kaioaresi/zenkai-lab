@@ -1,13 +1,13 @@
 # Fase 3 - Autonomia
 
-> Objetivo: transformar o entendimento de LLMs e integracoes em sistemas agenticos com decisao, memoria, coordenacao e orquestracao controlada.
+> Objetivo: transformar o entendimento de LLMs e integracoes em sistemas agentic com decisao, memoria, coordenacao e orquestracao controlada.
 
 ## Perfil da fase
 
 - Formato dominante: `50% teoria / 50% pratica`
 - Tipo de pratica: perguntas guiadas, discussao com AI, desenho de arquitetura, simulacao de fluxos, pequenos experimentos conceituais e evidencias auditaveis
 - Pre-requisito: conclusao da fase de fundamentos e no minimo compreensao basica de ferramentas, contexto e integracao de APIs
-- Saida esperada: o aluno consegue distinguir assistente, workflow, agente e sistema multi-agente, desenhar o ciclo de decisao e justificar escolhas de orquestracao
+- Saida esperada: o aluno consegue distinguir assistente, workflow deterministico, agente e sistema multiagente, desenhar o ciclo de decisao e justificar escolhas de orquestracao
 
 ## Ordem dos modulos
 
@@ -32,13 +32,14 @@ Cada modulo deve ser estudado nesta sequencia:
 
 Ao final desta fase, o aluno deve entregar:
 
-- um diagrama de um agente simples com ferramentas, memoria e criterios de parada
+- um diagrama de um agente simples com tools, memoria e criterios de parada
 - uma comparacao entre single-agent, supervisor e multi-agent para um problema real
 - uma proposta de orquestracao com limites de autonomia, handoffs e intervencao humana
 - uma explicacao escrita do ciclo `Thought -> Action -> Observation` aplicado a um caso de uso, com raciocinio resumido, acoes observaveis e evidencias de verificacao
 
 ## Referencias-base do acervo
 
+- `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/ai-engineering.pdf` <- livro-base canonico do treinamento
 - `~/Documentos/livros/livros/ia-llms-e-agentes/fundamentos-basicos/ai-agents.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/fundamentos-basicos/ai-agents-in-20-terms.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/intermediario/building-applications-with-ai-agents.pdf`
@@ -46,6 +47,24 @@ Ao final desta fase, o aluno deve entregar:
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/mastering-multi-agent-systems.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/agentic-architectural-patterns-for-building-multi-agent-systems.pdf`
 - `~/Documentos/livros/livros/ia-llms-e-agentes/avancado/buildingapplicationswithaiagents-designingandimplementingmultiagentsystems.pdf`
+
+## Regra desta fase
+
+- usar `ai-engineering.pdf` como leitura principal para a ideia de agentes como padrao de aplicacao
+- quando faltar profundidade em arquitetura agentic, usar `building-applications-with-ai-agents.pdf`
+- quando o topico exigir multiagentes em profundidade, usar `mastering-multi-agent-systems.pdf` e `agentic-architectural-patterns-for-building-multi-agent-systems.pdf`
+- materiais como `ai-agents.pdf` e `ai-agents-in-20-terms.pdf` ficam como apoio introdutorio, nao como ancora principal
+
+## Como esta fase se ancora no livro base
+
+- `Chapter 6`: agentes, RAG versus agentic pattern e trade-offs de aplicacao
+- `Chapter 10`: arquitetura de aplicacoes com foundation models, feedback e criterio de sistema
+
+## Onde o livro base nao basta sozinho
+
+- taxonomias mais profundas de agentes
+- topologias multiagente e colaboracao entre agentes
+- memoria, orquestracao e agentic patterns em maior detalhe
 
 ## Observacao pedagogica
 

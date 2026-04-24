@@ -95,5 +95,6 @@ Escreva uma matriz curta de acesso por papel para um sistema com LLM e ferrament
 
 ## Referencia do acervo
 
-- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `avancado/ai-engineering.pdf`
+- `avancado/llm-security-developers-playbook.pdf`
 - `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`

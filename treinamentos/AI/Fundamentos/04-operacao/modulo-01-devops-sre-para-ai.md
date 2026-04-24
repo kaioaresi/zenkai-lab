@@ -88,6 +88,7 @@ Escreva uma politica operacional curta para uma aplicacao de AI com regras de es
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/llm-engineers-handbook.pdf`
 - `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`
 - `avancado/generative-ai-on-aws.pdf`

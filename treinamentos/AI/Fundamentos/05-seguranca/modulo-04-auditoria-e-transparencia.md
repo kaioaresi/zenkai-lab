@@ -108,6 +108,7 @@ Produza um modelo simples de log estruturado para um sistema com LLM, tools e fa
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/international-ai-safety-report.pdf`
 - `avancado/ai-engineering-system-design-patterns-2025.pdf`
-- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `avancado/llm-security-developers-playbook.pdf`

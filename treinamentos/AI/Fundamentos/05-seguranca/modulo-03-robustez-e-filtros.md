@@ -91,6 +91,7 @@ Escreva um conjunto curto de regras de entrada e saida para uma aplicacao de LLM
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `avancado/ai-engineering-system-design-patterns-2025.pdf`
 - `avancado/ai-engineering-system-design-patterns-for-applied-ai.pdf`
-- `avancado/the-developers-playbook-for-large-language-model-security.pdf`
+- `avancado/llm-security-developers-playbook.pdf`

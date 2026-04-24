@@ -101,6 +101,7 @@ Produza uma ficha de projeto do agente com objetivo, tools, limites, fallback, c
 
 ## Referencia do acervo
 
+- `avancado/ai-engineering.pdf`
 - `fundamentos-basicos/ai-agents.pdf`
 - `intermediario/building-applications-with-ai-agents.pdf`
 - `intermediario/intelligent-workflows-with-llms-mcp-a2a-and-more.pdf`
