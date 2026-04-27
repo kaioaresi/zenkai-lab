@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="560" viewBox="0 0 1080 560" role="img" aria-labelledby="title desc">
+  <title id="title">Mascara causal em decoder-only</title>
+  <desc id="desc">Matriz de atencao triangular mostrando que cada token so pode olhar para si mesmo e para tokens anteriores.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .text { font: 20px Arial, sans-serif; fill: #0f172a; }
+      .small { font: 14px Arial, sans-serif; fill: #475569; }
+      .axis { font: 16px Arial, sans-serif; fill: #334155; }
+      .cell { fill: #ffffff; stroke: #cbd5e1; stroke-width: 1.5; }
+      .allow { fill: #dbeafe; stroke: #2563eb; stroke-width: 1.5; }
+      .block { fill: #fee2e2; stroke: #dc2626; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1080" height="560"/>
+
+  <text class="text" x="56" y="66">Mascara causal: um token nao pode olhar para o futuro</text>
+  <text class="small" x="56" y="94">Linhas = token atual que consulta. Colunas = tokens que podem ser consultados.</text>
+
+  <text class="axis" x="342" y="144">colunas consultadas</text>
+  <text class="axis" x="82" y="232" transform="rotate(-90 82 232)">token atual</text>
+
+  <text class="axis" x="324" y="178">O</text>
+  <text class="axis" x="392" y="178">ceu</text>
+  <text class="axis" x="464" y="178">esta</text>
+  <text class="axis" x="538" y="178">muito</text>
+  <text class="axis" x="620" y="178">azul</text>
+
+  <text class="axis" x="258" y="222">O</text>
+  <text class="axis" x="242" y="290">ceu</text>
+  <text class="axis" x="242" y="358">esta</text>
+  <text class="axis" x="232" y="426">muito</text>
+  <text class="axis" x="244" y="494">azul</text>
+
+  <rect class="allow" x="300" y="190" width="56" height="56"/>
+  <rect class="block" x="368" y="190" width="56" height="56"/>
+  <rect class="block" x="436" y="190" width="56" height="56"/>
+  <rect class="block" x="504" y="190" width="56" height="56"/>
+  <rect class="block" x="572" y="190" width="56" height="56"/>
+
+  <rect class="allow" x="300" y="258" width="56" height="56"/>
+  <rect class="allow" x="368" y="258" width="56" height="56"/>
+  <rect class="block" x="436" y="258" width="56" height="56"/>
+  <rect class="block" x="504" y="258" width="56" height="56"/>
+  <rect class="block" x="572" y="258" width="56" height="56"/>
+
+  <rect class="allow" x="300" y="326" width="56" height="56"/>
+  <rect class="allow" x="368" y="326" width="56" height="56"/>
+  <rect class="allow" x="436" y="326" width="56" height="56"/>
+  <rect class="block" x="504" y="326" width="56" height="56"/>
+  <rect class="block" x="572" y="326" width="56" height="56"/>
+
+  <rect class="allow" x="300" y="394" width="56" height="56"/>
+  <rect class="allow" x="368" y="394" width="56" height="56"/>
+  <rect class="allow" x="436" y="394" width="56" height="56"/>
+  <rect class="allow" x="504" y="394" width="56" height="56"/>
+  <rect class="block" x="572" y="394" width="56" height="56"/>
+
+  <rect class="allow" x="300" y="462" width="56" height="56"/>
+  <rect class="allow" x="368" y="462" width="56" height="56"/>
+  <rect class="allow" x="436" y="462" width="56" height="56"/>
+  <rect class="allow" x="504" y="462" width="56" height="56"/>
+  <rect class="allow" x="572" y="462" width="56" height="56"/>
+
+  <rect class="allow" x="720" y="212" width="28" height="28"/>
+  <text class="small" x="760" y="232">permitido: olhar para si mesmo e para o passado</text>
+
+  <rect class="block" x="720" y="258" width="28" height="28"/>
+  <text class="small" x="760" y="278">bloqueado: olhar para tokens futuros</text>
+
+  <text class="small" x="720" y="334">Sem essa mascara, o modelo veria a resposta antes de prever.</text>
+</svg>

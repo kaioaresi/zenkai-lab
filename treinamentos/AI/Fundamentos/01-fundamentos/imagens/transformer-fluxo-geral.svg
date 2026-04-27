@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="420" viewBox="0 0 1080 420" role="img" aria-labelledby="title desc">
+  <title id="title">Fluxo geral do Transformer</title>
+  <desc id="desc">Diagrama mostrando tokens, embeddings, informacao posicional, camadas Transformer, logits e token previsto.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#334155"/>
+    </marker>
+    <style>
+      .bg { fill: #f8fafc; }
+      .box { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; rx: 12; }
+      .accent { fill: #dbeafe; stroke: #2563eb; stroke-width: 2; rx: 12; }
+      .warm { fill: #fef3c7; stroke: #d97706; stroke-width: 2; rx: 12; }
+      .mint { fill: #dcfce7; stroke: #16a34a; stroke-width: 2; rx: 12; }
+      .rose { fill: #ffe4e6; stroke: #e11d48; stroke-width: 2; rx: 12; }
+      .text { font: 20px Arial, sans-serif; fill: #0f172a; }
+      .small { font: 14px Arial, sans-serif; fill: #475569; }
+      .mono { font: 15px "Courier New", monospace; fill: #0f172a; }
+      .arrow { stroke: #334155; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .pill { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.5; rx: 14; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1080" height="420"/>
+
+  <rect class="box" x="32" y="120" width="150" height="92"/>
+  <text class="text" x="72" y="156">tokens</text>
+  <text class="mono" x="52" y="184">["O", "gato", "subiu"]</text>
+
+  <path class="arrow" d="M 184 166 L 238 166"/>
+
+  <rect class="accent" x="246" y="120" width="156" height="92"/>
+  <text class="text" x="282" y="156">embeddings</text>
+  <text class="small" x="273" y="184">vetores de entrada</text>
+
+  <path class="arrow" d="M 404 166 L 458 166"/>
+
+  <rect class="mint" x="466" y="120" width="170" height="92"/>
+  <text class="text" x="488" y="156">informacao</text>
+  <text class="text" x="506" y="180">posicional</text>
+
+  <path class="arrow" d="M 638 166 L 694 166"/>
+
+  <rect class="warm" x="702" y="90" width="220" height="152"/>
+  <text class="text" x="744" y="126">camadas Transformer</text>
+  <rect class="pill" x="740" y="148" width="146" height="28"/>
+  <text class="small" x="754" y="167">self-attention</text>
+  <rect class="pill" x="740" y="184" width="146" height="28"/>
+  <text class="small" x="752" y="203">feed-forward</text>
+  <rect class="pill" x="740" y="220" width="146" height="28"/>
+  <text class="small" x="724" y="239">residual + norm</text>
+
+  <path class="arrow" d="M 924 166 L 980 166"/>
+
+  <rect class="rose" x="988" y="120" width="60" height="92"/>
+  <text class="text" x="998" y="156">logits</text>
+  <text class="small" x="998" y="184">scores</text>
+
+  <path class="arrow" d="M 1018 214 L 1018 278"/>
+
+  <rect class="box" x="928" y="286" width="180" height="92"/>
+  <text class="text" x="970" y="322">decoding</text>
+  <text class="small" x="952" y="348">escolha do proximo token</text>
+
+  <text class="small" x="84" y="82">O Transformer fica no meio do pipeline: ele pega vetores de entrada e os transforma em logits condicionados ao contexto.</text>
+</svg>
