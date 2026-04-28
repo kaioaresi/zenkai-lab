@@ -2,66 +2,82 @@
 
 ## Contexto
 
-No modulo anterior, vimos como o texto vira tokens e depois embeddings. O proximo passo e entender como essas representacoes interagem para que o modelo use contexto.
+No modulo anterior, vimos como texto vira tokens e depois embeddings. Falta agora entender como essas representacoes passam a carregar contexto.
 
-O Transformer e a parte do LLM que pega uma sequencia de vetores e atualiza cada posicao com base nas outras. E isso que permite ao modelo tratar dependencias como referencia, ordem, tema e relacao entre palavras distantes.
+O Transformer e a parte do pipeline que pega uma sequencia de vetores e atualiza cada posicao com base nas outras posicoes relevantes. E isso que permite ao modelo tratar ordem, dependencia entre termos, referencia, ambiguidade e relacoes de longo alcance.
+
+Este modulo existe para substituir duas explicacoes ruins:
+
+- "o modelo so presta atencao"
+- "Transformer e uma caixa preta que entende a frase inteira"
+
+Nenhuma das duas ajuda a diagnosticar sistemas reais.
 
 ## Definicao curta
 
-Transformer e uma arquitetura neural para processar sequencias. Ele combina:
+Transformer e uma arquitetura neural para processar sequencias. Em alto nivel, ele combina:
 
-- representacoes vetoriais dos tokens
-- informacao de posicao
-- mecanismos de atencao
-- camadas que refinam essas representacoes ao longo de varios blocos
+- embeddings dos tokens
+- `positional information`
+- mecanismos de `attention`
+- camadas que refinam essas representacoes em varios blocos
+
+O resultado e uma representacao contextualizada da sequencia, usada depois para produzir logits.
 
 ## Conceitos
 
-### Antes do nome "Transformer": qual problema estamos tentando resolver?
+### O problema que a arquitetura tenta resolver
 
-Um LLM recebe uma sequencia, por exemplo:
+Um modelo de linguagem nao pode tratar cada token como uma unidade isolada. Para prever o proximo token, ele precisa responder perguntas como:
+
+- quais tokens anteriores importam mais agora
+- como a ordem muda o significado
+- como conectar palavras distantes na sequencia
+- como atualizar a interpretacao de um token quando o resto da frase muda
+
+Exemplo:
 
 ```text
 "O gato subiu no telhado porque ele viu um passaro."
 ```
 
-Para interpretar `ele`, o modelo precisa relacionar essa palavra a algo anterior no texto. Para prever o proximo token, ele tambem precisa saber:
+Para interpretar `ele`, o modelo precisa relacionar a posicao atual com partes anteriores da sequencia.
 
-- quais tokens anteriores sao relevantes
-- em que ordem eles apareceram
-- que tipo de relacao existe entre eles
+### O limite das arquiteturas recorrentes
 
-Arquiteturas mais antigas, como RNNs e LSTMs, processavam a frase passo a passo. Isso funcionava, mas trazia tres limites praticos:
+Antes do Transformer, arquiteturas como RNNs e LSTMs processavam a sequencia passo a passo.
 
-- a informacao precisava atravessar muitos passos para conectar partes distantes da frase
-- o treino era mais dificil de paralelizar
+Elas foram importantes porque modelavam dependencias sequenciais, mas traziam tres limites praticos:
+
+- informacao distante precisava atravessar muitos passos
+- treino era menos paralelizavel
 - dependencias longas ficavam mais frageis
 
-O Transformer surgiu para resolver isso de forma mais escalavel.
+LSTM melhora a retencao de informacao em relacao a RNN simples, mas ainda mantem o processamento recorrente. O Transformer surge como outra estrategia: em vez de comprimir tudo em uma cadeia temporal, ele permite comparar posicoes diretamente.
 
 ### Conceito-chave 1: sequencia
 
-Uma **sequencia** e uma lista ordenada de elementos.
+Uma sequencia e uma lista ordenada de elementos.
 
 No caso de LLMs, esses elementos sao tokens. A ordem importa porque:
 
 - `cachorro mordeu homem` nao e o mesmo que `homem mordeu cachorro`
-- uma palavra pode mudar de papel dependendo do que veio antes
-- o proximo token depende do contexto acumulado
+- uma mesma palavra muda de papel conforme o entorno
+- o proximo token depende do contexto anterior
 
-Ou seja: o modelo nao recebe "um saco de palavras". Ele recebe uma sequencia ordenada.
+O modelo nao recebe um conjunto solto de palavras. Ele recebe uma sequencia ordenada.
 
 ### Conceito-chave 2: representacao
 
 O modelo nao opera diretamente em palavras. Ele opera em vetores.
 
-Depois da tokenizacao, cada token vira um id, e esse id vira um embedding. Esse embedding e a representacao numerica do token naquele ponto de entrada.
+Depois da tokenizacao, cada token vira um id. Esse id faz lookup em uma matriz de embeddings e vira um vetor de entrada. Mas esse vetor inicial ainda nao expressa o papel contextual do token dentro da frase.
 
-Mas o embedding de entrada ainda nao traz o contexto completo da frase. O trabalho do Transformer e justamente pegar essas representacoes iniciais e transforma-las em representacoes contextualizadas.
+O trabalho do Transformer e transformar representacoes iniciais em representacoes contextualizadas.
 
 ### Conceito-chave 3: contexto
 
-**Contexto** e o conjunto de informacoes ao redor de um token que ajudam a interpretar seu papel.
+Contexto e o conjunto de informacoes ao redor de um token que ajuda a determinar seu papel.
 
 Exemplo:
 
@@ -70,25 +86,25 @@ Exemplo:
 "banco" em "abri conta no banco"
 ```
 
-O token escrito e o mesmo, mas o contexto muda seu sentido.
+O token escrito e o mesmo, mas a interpretacao muda.
 
 O Transformer existe para atualizar a representacao de cada token com base nesse contexto.
 
 ### Intuicao geral do fluxo
 
-O fluxo interno, em nivel alto, e:
+Em nivel alto:
 
 ```text
-tokens -> embeddings -> adicionar posicao -> aplicar camadas Transformer -> gerar logits
+tokens -> embeddings -> positional information -> Transformer blocks -> logits
 ```
 
 ![Fluxo geral do Transformer](./imagens/transformer-fluxo-geral.svg)
 
-### Conceito-chave 4: atencao
+### Conceito-chave 4: attention
 
-**Atencao** e um mecanismo que permite a uma posicao da sequencia medir quais outras posicoes importam mais para ela naquele momento.
+`Attention` e um mecanismo que permite a uma posicao da sequencia medir quais outras posicoes importam mais para ela naquele momento.
 
-Em vez de carregar tudo em um unico estado sequencial, cada token pode "consultar" os outros tokens relevantes.
+Em vez de depender de um unico estado sequencial comprimido, cada token pode consultar outros tokens relevantes.
 
 Na pratica, isso ajuda o modelo a:
 
@@ -97,17 +113,17 @@ Na pratica, isso ajuda o modelo a:
 - detectar relacoes locais e globais
 - redistribuir relevancia dentro da sequencia
 
-Uma forma simples de pensar:
+Uma intuicao simples:
 
-- um token pergunta: "de quem eu preciso para me representar melhor?"
-- os outros tokens oferecem pistas
-- o modelo mistura mais fortemente as partes consideradas relevantes
+- um token pergunta de quem precisa
+- o modelo mede quais posicoes parecem mais relevantes
+- a representacao final mistura mais fortemente o conteudo das posicoes relevantes
 
 ### Conceito-chave 5: self-attention
 
-**Self-attention** significa que os tokens de uma mesma sequencia olham uns para os outros.
+Self-attention significa que os tokens de uma mesma sequencia olham uns para os outros.
 
-Isso e diferente de um caso em que uma sequencia consulta outra. Aqui, a propria frase e usada como fonte de contexto.
+Isso nao quer dizer que todos os tokens recebem o mesmo peso, nem que a operacao produz "entendimento humano". Quer dizer apenas que cada posicao pode incorporar informacao de outras posicoes da mesma entrada.
 
 Exemplo intuitivo:
 
@@ -115,67 +131,68 @@ Exemplo intuitivo:
 "Maria guardou o casaco porque estava frio."
 ```
 
-Ao processar `frio`, o modelo pode atribuir mais peso a `casaco`, `guardou` e `porque` do que a palavras menos informativas para aquela relacao.
+Ao atualizar a representacao de `casaco` ou `frio`, o modelo pode atribuir pesos diferentes a `Maria`, `guardou`, `porque` e `frio`, dependendo do que precisa representar naquela camada.
 
 ![Self-attention em uma sequencia](./imagens/transformer-self-attention.svg)
 
 ### Conceito-chave 6: Query, Key e Value
 
-Os termos `Query`, `Key` e `Value` costumam ser jogados sem explicacao. A leitura mais util e funcional e esta:
+`Query`, `Key` e `Value` descrevem como a atencao compara e mistura informacao.
 
-- `Query`: o que a posicao atual esta procurando
-- `Key`: como cada outra posicao se descreve para ser encontrada
+Uma leitura funcional:
+
+- `Query`: o que a posicao atual procura
+- `Key`: como cada posicao candidata se descreve para comparacao
 - `Value`: qual conteudo cada posicao entrega se for considerada relevante
 
 Analogia curta:
 
-- a `Query` e a pergunta
-- a `Key` e a etiqueta usada para comparar
-- o `Value` e o conteudo carregado
+- `Query` e a pergunta
+- `Key` e a etiqueta usada para comparar
+- `Value` e o conteudo transportado
 
-O modelo compara a `Query` de uma posicao com as `Keys` das outras posicoes. Dessa comparacao surgem pesos de atencao. Esses pesos controlam quanto de cada `Value` entra na representacao final.
+O modelo compara a `Query` de uma posicao com as `Keys` das outras posicoes. Dessa comparacao saem `attention weights`. Esses pesos controlam quanto de cada `Value` entra na nova representacao.
 
-O ponto importante nao e decorar a sigla. E entender a funcao:
+O ponto importante nao e decorar a sigla. E entender a sequencia logica:
 
-- primeiro o modelo mede relevancia
-- depois ele mistura informacao com base nessa relevancia
+1. medir relevancia
+2. ponderar contribuicoes
+3. misturar informacao
 
 ### Conceito-chave 7: ordem e posicao
 
-O mecanismo de atencao, sozinho, nao sabe a ordem natural dos tokens.
+`Attention`, sozinha, nao sabe a ordem natural dos tokens.
 
-Se eu entregar os tokens abaixo sem nenhuma pista de posicao:
+Se eu entregar:
 
 ```text
 ["gato", "mordeu", "cao"]
 ["cao", "mordeu", "gato"]
 ```
 
-o conjunto de palavras e parecido, mas o sentido muda completamente.
+as palavras sao parecidas, mas o sentido nao e.
 
-Por isso o Transformer precisa de **informacao posicional**. Ela informa ao modelo onde cada token aparece na sequencia.
-
-Sem isso, o modelo saberia quais tokens existem, mas teria dificuldade para distinguir suas ordens e papeis.
+Por isso o Transformer precisa de `positional information`. Ela indica onde cada token esta na sequencia. Sem isso, o modelo saberia quais tokens existem, mas teria dificuldade para distinguir ordem e papel sintatico.
 
 ### Variantes modernas de informacao posicional
 
-O paper original usava positional encoding absoluto. Em modelos modernos, aparecem outras variantes:
+O paper original usava `absolute positional encoding`. Em modelos modernos, aparecem outras variantes:
 
-- **RoPE (Rotary Position Embedding)**: injeta posicao nas relacoes de atencao entre tokens. E comum em familias como LLaMA, Mistral e Qwen.
-- **ALiBi (Attention with Linear Biases)**: incorpora distancia diretamente no score de atencao, sem usar embedding posicional tradicional.
+- `RoPE (Rotary Position Embedding)`: incorpora posicao nas relacoes usadas pela atencao
+- `ALiBi (Attention with Linear Biases)`: injeta vieses ligados a distancia no `attention score`
 
-O que interessa neste modulo nao e decorar cada formula, mas entender o problema resolvido:
+O que interessa aqui nao e decorar formula. E entender o problema:
 
 - o modelo precisa distinguir ordem
-- a forma de codificar posicao afeta comportamento em contexto longo
+- a forma de codificar posicao afeta contexto longo, extrapolacao e custo
 
-### Conceito-chave 8: mascara causal
+### Conceito-chave 8: causal mask
 
-Em um LLM gerador de texto, o modelo precisa prever o proximo token usando apenas o passado.
+Em um LLM gerador de texto, o modelo precisa prever o proximo token usando apenas o passado visivel naquele passo.
 
-Se ele pudesse olhar tokens futuros durante a inferencia, haveria vazamento de informacao. O problema deixaria de ser "prever o proximo token" e passaria a ser algo artificialmente facil.
+Se uma posicao pudesse olhar tokens futuros durante a geracao, haveria vazamento de informacao. O problema deixaria de ser previsao autoregressiva.
 
-A **mascara causal** e a regra que impede cada posicao de acessar tokens a sua direita.
+A `causal mask` impede cada posicao de acessar tokens a sua direita.
 
 Exemplo:
 
@@ -184,89 +201,99 @@ entrada: "o ceu esta"
 objetivo: prever o proximo token
 ```
 
-Ao prever depois de `esta`, o modelo pode olhar para `o`, `ceu` e `esta`, mas nao pode olhar para o token que ainda vai ser gerado.
+Ao calcular a distribuicao para o passo seguinte, o modelo pode usar `o`, `ceu` e `esta`, mas nao o token que ainda sera gerado.
+
+Na pratica, essa `causal mask` tambem e aplicada durante o treino autoregressivo, para que cada posicao aprenda a prever usando apenas o prefixo disponivel.
 
 ![Mascara causal em decoder-only](./imagens/transformer-causal-mask.svg)
 
-### Conceito-chave 9: decoder-only
+### Conceito-chave 9: familias de Transformer
 
-Muitos LLMs modernos, como os usados em chat e geracao de texto, sao baseados em arquitetura **decoder-only**.
+Nem todo Transformer e usado do mesmo jeito.
 
-Isso significa, na pratica:
+- `encoder-only`: usa `bidirectional attention` para construir representacoes da entrada; comum em classificacao, retrieval e tarefas de entendimento
+- `encoder-decoder`: separa leitura e geracao; comum em traducao, sumarizacao e transformacao de sequencia
+- `decoder-only`: usa mascara causal e modelagem autoregressiva; comum em LLMs generativos modernos
 
-- a sequencia e processada de forma causal
-- cada passo gera logits para o proximo token
-- a geracao acontece token por token
-
-Nao confunda com outras familias:
-
-- `encoder-only`: foca em compreender a entrada; comum em classificacao e representacao
-- `encoder-decoder`: separa leitura e geracao; comum em traducao e transformacao de texto
-- `decoder-only`: foca em gerar continuacoes condicionadas ao contexto anterior
-
-Para LLMs autoregressivos, `decoder-only + mascara causal` e a combinacao central.
+Para LLMs de chat e completacao, a familia dominante hoje e `decoder-only`. Mas `Transformer` e um nome mais amplo que cobre essas tres configuracoes.
 
 ### Conceito-chave 10: multi-head attention
 
-Uma unica atencao pode ser limitada. Por isso o bloco usa varias **heads**.
+Uma unica operacao de atencao pode ser limitada. Por isso o bloco usa varias `heads`.
 
-Cada head aprende um padrao proprio de comparacao e mistura. Em termos intuitivos, isso permite que o modelo observe relacoes diferentes em paralelo, como:
+Cada `head` aprende um padrao proprio de comparacao e mistura. Isso permite observar relacoes diferentes em paralelo, como:
 
 - proximidade local
 - dependencia gramatical
 - referencia entre termos
-- estrutura mais global da frase
+- padroes mais globais
 
-Nao significa que cada head tenha um "nome humano" fixo. A ideia principal e: varias perspectivas de atencao tornam a representacao mais rica.
+Nao significa que cada head tenha uma funcao fixa e legivel por humanos. A ideia principal e: varias perspectivas tornam a representacao mais rica.
 
 ### Conceito-chave 11: o bloco Transformer nao e so atencao
 
-Uma explicacao ruim costuma reduzir tudo a "o modelo presta atencao". Isso e incompleto.
+Uma explicacao ruim reduz tudo a "o modelo presta atencao". Isso e incompleto.
 
 Um bloco Transformer normalmente combina:
 
-- camada de self-attention
-- conexao residual
-- normalizacao
-- feed-forward network
+- `self-attention`
+- `residual connection`
+- `layer normalization`
+- `feed-forward network`
 
 O papel dessas partes:
 
-- **self-attention**: mistura informacao entre posicoes
-- **residual**: preserva sinal e ajuda treino de redes profundas
-- **normalizacao**: estabiliza a distribuicao das ativacoes
-- **feed-forward**: transforma cada posicao com mais capacidade nao linear depois da mistura contextual
+- `self-attention`: mistura informacao entre posicoes
+- `residual connection`: preserva sinal e ajuda treino de redes profundas
+- `layer normalization`: estabiliza as ativacoes
+- `feed-forward`: transforma cada posicao com mais capacidade nao linear depois da mistura contextual
 
-Ou seja: a atencao decide com quem falar; o resto do bloco ajuda a consolidar e refinar essa informacao.
+Ou seja: a atencao decide com quem falar; o restante do bloco ajuda a consolidar e refinar essa informacao.
 
 ### Conceito-chave 12: repeticao em camadas
 
 Um Transformer nao tem apenas um bloco. Ele empilha varios blocos.
 
-Cada camada pega representacoes ja contextualizadas pela anterior e refina mais um pouco. Assim, o modelo vai construindo niveis de abstracao:
+Cada camada pega representacoes ja atualizadas pela anterior e refina mais um pouco. Isso permite construir niveis progressivos de abstracao.
 
-- relacoes locais nas primeiras camadas
-- composicoes mais ricas em camadas posteriores
+Uma intuicao util:
 
-Isso nao e uma lei rigida, mas e uma intuicao util.
+- camadas iniciais tendem a lidar melhor com padroes mais locais
+- camadas posteriores podem consolidar relacoes mais compostas
+
+Isso nao e uma lei fixa por camada, mas ajuda a formar o modelo mental correto.
+
+### Conceito-chave 13: treino paralelo, geracao sequencial
+
+Aqui existe uma confusao comum.
+
+O Transformer ajudou muito no treino em GPU porque as operacoes sobre a sequencia podem ser paralelizadas melhor do que em arquiteturas recorrentes.
+
+Mas em modelos `decoder-only`, a geracao ainda e sequencial no tempo:
+
+- no treino, varias posicoes do prefixo podem ser processadas em paralelo sob `causal mask`
+- na inferencia, cada novo token depende do token anterior ja escolhido
+
+Entao a arquitetura melhora paralelismo de treino, mas nao elimina a natureza token por token da geracao autoregressiva.
 
 ### Do contexto aos logits
 
-Depois de varias camadas, o modelo gera **logits**.
+Depois de varias camadas, o modelo produz logits.
 
 Logits sao pontuacoes brutas para cada token do vocabulario. Eles ainda nao sao a resposta final.
 
-Depois disso, entra a etapa de inferencia/decoding, que decide qual token sai de fato, por exemplo com:
+Depois disso entra a etapa de inferencia ou `decoding`, que escolhe como converter essas pontuacoes em uma saida concreta, por exemplo com:
 
 - greedy decoding
 - sampling
 - temperature
-- top-k ou top-p
+- top-k
+- top-p
 
 Portanto:
 
-- Transformer produz representacoes e logits
-- decoding transforma logits em decisao de geracao
+- o Transformer produz representacoes e logits
+- o decoding transforma logits em decisao de geracao
 
 ## Por que esse conceito existe
 
@@ -275,15 +302,17 @@ O Transformer existe porque era preciso uma arquitetura melhor para:
 - lidar com dependencias longas
 - treinar em larga escala com mais paralelismo
 - atualizar representacoes com base no contexto inteiro disponivel
+- escalar melhor do que abordagens fortemente recorrentes
 
 ## O que esse conceito explica em sistemas reais
 
 - por que a ordem dos tokens muda o resultado
 - por que contexto longo aumenta custo de memoria e computacao
 - por que um modelo generativo nao deve ver o futuro
-- por que a resposta final depende tanto da arquitetura quanto do decoding
+- por que a arquitetura afeta latencia, throughput e uso de memoria
+- por que a resposta final depende tanto do modelo quanto da politica de decoding
 
-Tambem ajuda a entender por que "mais contexto" nao e gratis: mais tokens significam mais trabalho de atencao e mais custo de inferencia.
+Tambem ajuda a entender por que "mais contexto" nao e gratis: mais tokens significam mais trabalho de `attention` e maior custo de inferencia.
 
 ## O que esse conceito nao resolve sozinho
 
@@ -294,29 +323,33 @@ Arquitetura Transformer nao resolve sozinha:
 - seguranca do sistema
 - qualidade do prompt
 - qualidade do contexto recuperado em RAG
+- alinhamento comportamental
 
 ## Trade-offs do tema
 
 - mais capacidade de relacionar contexto melhora a modelagem, mas aumenta custo
-- contexto maior pode ajudar, mas nao elimina degradacao nem erro
-- atencao melhora acesso relacional, mas nao equivale a entendimento humano
+- janelas maiores ajudam cobertura, mas pressionam memoria e latencia
+- `attention` da acesso relacional, mas nao garante uso perfeito da informacao
+- decoder-only simplifica a familia de modelos generativos, mas mantem geracao sequencial
 
 ## Nao confundir com
 
-- attention != bloco Transformer inteiro
-- self-attention != qualquer tipo de inteligencia ou compreensao humana
-- logits != resposta final
-- decoder-only != unico tipo de Transformer existente
+- `attention` != bloco Transformer inteiro
+- `self-attention` != inteligencia humana
+- `acesso ao contexto` != uso perfeito do contexto
+- `logits` != resposta final
+- `decoder-only` != unico tipo de Transformer
+- `paralelismo de treino` != geracao instantanea de todos os tokens
 
 ## Mapa mental do fluxo
 
 ```mermaid
 flowchart TD
     A[tokens] --> B[embeddings]
-    B --> C[informacao posicional]
-    C --> D[self-attention]
-    D --> E[residual + normalizacao]
-    E --> F[feed-forward]
+    B --> C[positional information]
+    C --> D[self-attention com causal mask quando necessario]
+    D --> E[residual connection + layer normalization]
+    E --> F[feed-forward network]
     F --> G[repeticao em camadas]
     G --> H[logits]
     H --> I[decoding]
@@ -326,15 +359,15 @@ flowchart TD
 
 Se alguem explicar o comportamento de um LLM apenas com "o modelo presta atencao", investigue:
 
-1. a explicacao incluiu posicao, mascara causal e empilhamento de camadas?
+1. a explicacao incluiu posicao, `causal mask` e empilhamento de camadas?
 2. o problema observado e de arquitetura, de contexto fornecido ou de decoding?
-3. a limitacao veio de falta de contexto util ou de custo para processar contexto longo?
+3. a limitacao veio de falta de contexto util, custo de contexto longo ou estrategia de geracao?
 
 Exemplos:
 
-- se o modelo erra o proximo token mesmo com contexto curto e claro, pode haver limite de representacao ou treino
+- se o modelo erra mesmo com contexto curto e claro, pode haver limite de representacao, treino ou alinhamento
 - se ele piora muito em documentos longos, o problema pode envolver janela, custo e degradacao de contexto
-- se a resposta parece incoerente apesar de bons logits candidatos, o problema pode estar na estrategia de decoding
+- se a saida parece instavel apesar de candidatos plausiveis, o problema pode estar no decoding
 
 ## Pratica
 
@@ -342,11 +375,12 @@ Exemplos:
 
 Responda sem consultar:
 
-1. Qual problema o Transformer resolve melhor do que RNNs/LSTMs?
+1. Qual problema o Transformer resolve melhor do que RNNs e LSTMs?
 2. O que significa dizer que um token "usa contexto"?
-3. Por que atencao sozinha nao basta para explicar o bloco Transformer?
-4. Por que um LLM gerador precisa de informacao posicional?
-5. Por que `decoder-only` precisa de mascara causal?
+3. Por que `attention` sozinha nao basta para explicar o bloco Transformer?
+4. Por que um LLM gerador precisa de `positional information`?
+5. Por que `decoder-only` precisa de `causal mask`?
+6. Por que o treino pode ser mais paralelo, mas a geracao continua sequencial?
 
 ### Pratica com AI
 
@@ -355,7 +389,7 @@ Use a AI para:
 - explicar `Query`, `Key` e `Value` com analogias diferentes e criticar onde cada analogia falha
 - comparar `encoder-only`, `encoder-decoder` e `decoder-only`
 - mostrar como o mesmo token muda de representacao quando o contexto muda
-- simular o fluxo `texto -> tokens -> embeddings -> Transformer -> logits -> token`
+- simular o fluxo `texto -> tokens -> embeddings -> Transformer -> logits`
 
 ### Exercicio de consolidacao
 
@@ -363,10 +397,10 @@ Desenhe, no papel ou em texto, este fluxo:
 
 - tokens
 - embeddings
-- posicao
+- positional information
 - self-attention
-- mascara causal
-- feed-forward
+- causal mask
+- feed-forward network
 - logits
 - decoding
 
@@ -386,36 +420,39 @@ Sua resposta deve usar:
 
 ## Falhas comuns
 
-- apresentar `Q`, `K` e `V` como jargao sem dizer sua funcao
-- falar de attention sem explicar o que e contexto
+- apresentar `Q`, `K` e `V` como jargao sem explicar funcao
+- falar de `attention` sem explicar contexto
 - esquecer que ordem precisa ser representada
-- ignorar a mascara causal em modelos gerativos
+- ignorar a `causal mask` em modelos generativos
 - confundir logits com texto final
-- tratar o bloco Transformer como se fosse apenas uma unica operacao
+- tratar o bloco Transformer como se fosse uma unica operacao
+- dizer que o modelo processa tudo em paralelo e concluir errado que a geracao tambem e paralela
 
 ## Checklist de dominio
 
 - consigo explicar por que sequencia e ordem importam
 - consigo explicar como self-attention atualiza a representacao de um token
 - consigo descrever `Query`, `Key` e `Value` de forma funcional
-- consigo explicar por que o modelo precisa de informacao posicional
-- consigo explicar por que LLMs gerativos usam mascara causal
+- consigo explicar por que o modelo precisa de `positional information`
+- consigo explicar por que LLMs gerativos usam `causal mask`
 - consigo distinguir Transformer, logits e decoding
+- consigo explicar a diferenca entre paralelismo de treino e geracao autoregressiva
 
 ## Referencia do acervo
 
 - `avancado/ai-engineering.pdf`
 - `intermediario/foundation-of-large-language-models.pdf`
 - `avancado/llm-engineers-handbook.pdf`
+- Paper Transformer: https://arxiv.org/abs/1706.03762
 - Paper RoPE: https://arxiv.org/abs/2104.09864
 - Paper ALiBi: https://arxiv.org/abs/2108.12409
 
 Use essas referencias assim:
 
-- `foundation-of-large-language-models.pdf`: base para self-attention, masking e comportamento autoregressivo
+- `foundation-of-large-language-models.pdf`: base para `self-attention`, `masking`, familias de arquitetura e comportamento autoregressivo
 - `ai-engineering.pdf`: impacto arquitetural em sistemas reais
 - `llm-engineers-handbook.pdf`: relacao entre arquitetura, inferencia e custo
-- `modelos-praticos-de-linguas-grandes.pdf`: apoio para a motivacao historica e intuicoes de alto nivel
+- `modelos-praticos-de-linguas-grandes.pdf`: apoio para motivacao historica e intuicoes de alto nivel
 
 ## Apoio interno opcional
 

@@ -15,59 +15,63 @@
 
   <rect class="bg" width="1080" height="560"/>
 
-  <text class="text" x="56" y="66">Mascara causal: um token nao pode olhar para o futuro</text>
-  <text class="small" x="56" y="94">Linhas = token atual que consulta. Colunas = tokens que podem ser consultados.</text>
+  <text class="text" x="56" y="66">Mascara causal:</text>
+  <text class="text" x="56" y="92">um token nao pode olhar para o futuro</text>
+  <text class="small" x="56" y="122">Linhas = token atual que consulta. Colunas = tokens que podem ser consultados.</text>
 
-  <text class="axis" x="342" y="144">colunas consultadas</text>
-  <text class="axis" x="82" y="232" transform="rotate(-90 82 232)">token atual</text>
+  <text class="axis" x="342" y="168">colunas consultadas</text>
+  <text class="axis" x="82" y="252" transform="rotate(-90 82 252)">token atual</text>
 
-  <text class="axis" x="324" y="178">O</text>
-  <text class="axis" x="392" y="178">ceu</text>
-  <text class="axis" x="464" y="178">esta</text>
-  <text class="axis" x="538" y="178">muito</text>
-  <text class="axis" x="620" y="178">azul</text>
+  <text class="axis" x="316" y="202">O</text>
+  <text class="axis" x="380" y="202">ceu</text>
+  <text class="axis" x="452" y="202">esta</text>
+  <text class="axis" x="524" y="202">muito</text>
+  <text class="axis" x="600" y="202">azul</text>
 
-  <text class="axis" x="258" y="222">O</text>
-  <text class="axis" x="242" y="290">ceu</text>
-  <text class="axis" x="242" y="358">esta</text>
-  <text class="axis" x="232" y="426">muito</text>
-  <text class="axis" x="244" y="494">azul</text>
+  <text class="axis" x="258" y="244">O</text>
+  <text class="axis" x="242" y="312">ceu</text>
+  <text class="axis" x="242" y="380">esta</text>
+  <text class="axis" x="232" y="448">muito</text>
+  <text class="axis" x="244" y="516">azul</text>
 
-  <rect class="allow" x="300" y="190" width="56" height="56"/>
-  <rect class="block" x="368" y="190" width="56" height="56"/>
-  <rect class="block" x="436" y="190" width="56" height="56"/>
-  <rect class="block" x="504" y="190" width="56" height="56"/>
-  <rect class="block" x="572" y="190" width="56" height="56"/>
+  <rect class="allow" x="300" y="212" width="56" height="56"/>
+  <rect class="block" x="368" y="212" width="56" height="56"/>
+  <rect class="block" x="436" y="212" width="56" height="56"/>
+  <rect class="block" x="504" y="212" width="56" height="56"/>
+  <rect class="block" x="572" y="212" width="56" height="56"/>
 
-  <rect class="allow" x="300" y="258" width="56" height="56"/>
-  <rect class="allow" x="368" y="258" width="56" height="56"/>
-  <rect class="block" x="436" y="258" width="56" height="56"/>
-  <rect class="block" x="504" y="258" width="56" height="56"/>
-  <rect class="block" x="572" y="258" width="56" height="56"/>
+  <rect class="allow" x="300" y="280" width="56" height="56"/>
+  <rect class="allow" x="368" y="280" width="56" height="56"/>
+  <rect class="block" x="436" y="280" width="56" height="56"/>
+  <rect class="block" x="504" y="280" width="56" height="56"/>
+  <rect class="block" x="572" y="280" width="56" height="56"/>
 
-  <rect class="allow" x="300" y="326" width="56" height="56"/>
-  <rect class="allow" x="368" y="326" width="56" height="56"/>
-  <rect class="allow" x="436" y="326" width="56" height="56"/>
-  <rect class="block" x="504" y="326" width="56" height="56"/>
-  <rect class="block" x="572" y="326" width="56" height="56"/>
+  <rect class="allow" x="300" y="348" width="56" height="56"/>
+  <rect class="allow" x="368" y="348" width="56" height="56"/>
+  <rect class="allow" x="436" y="348" width="56" height="56"/>
+  <rect class="block" x="504" y="348" width="56" height="56"/>
+  <rect class="block" x="572" y="348" width="56" height="56"/>
 
-  <rect class="allow" x="300" y="394" width="56" height="56"/>
-  <rect class="allow" x="368" y="394" width="56" height="56"/>
-  <rect class="allow" x="436" y="394" width="56" height="56"/>
-  <rect class="allow" x="504" y="394" width="56" height="56"/>
-  <rect class="block" x="572" y="394" width="56" height="56"/>
+  <rect class="allow" x="300" y="416" width="56" height="56"/>
+  <rect class="allow" x="368" y="416" width="56" height="56"/>
+  <rect class="allow" x="436" y="416" width="56" height="56"/>
+  <rect class="allow" x="504" y="416" width="56" height="56"/>
+  <rect class="block" x="572" y="416" width="56" height="56"/>
 
-  <rect class="allow" x="300" y="462" width="56" height="56"/>
-  <rect class="allow" x="368" y="462" width="56" height="56"/>
-  <rect class="allow" x="436" y="462" width="56" height="56"/>
-  <rect class="allow" x="504" y="462" width="56" height="56"/>
-  <rect class="allow" x="572" y="462" width="56" height="56"/>
+  <rect class="allow" x="300" y="484" width="56" height="56"/>
+  <rect class="allow" x="368" y="484" width="56" height="56"/>
+  <rect class="allow" x="436" y="484" width="56" height="56"/>
+  <rect class="allow" x="504" y="484" width="56" height="56"/>
+  <rect class="allow" x="572" y="484" width="56" height="56"/>
 
-  <rect class="allow" x="720" y="212" width="28" height="28"/>
-  <text class="small" x="760" y="232">permitido: olhar para si mesmo e para o passado</text>
+  <rect class="allow" x="700" y="212" width="28" height="28"/>
+  <text class="small" x="740" y="228">permitido: olhar para si mesmo</text>
+  <text class="small" x="740" y="246">e para o passado</text>
 
-  <rect class="block" x="720" y="258" width="28" height="28"/>
-  <text class="small" x="760" y="278">bloqueado: olhar para tokens futuros</text>
+  <rect class="block" x="700" y="272" width="28" height="28"/>
+  <text class="small" x="740" y="288">bloqueado: olhar para</text>
+  <text class="small" x="740" y="306">tokens futuros</text>
 
-  <text class="small" x="720" y="334">Sem essa mascara, o modelo veria a resposta antes de prever.</text>
+  <text class="small" x="700" y="352">Sem essa mascara, o modelo veria</text>
+  <text class="small" x="700" y="370">a resposta antes de prever.</text>
 </svg>
