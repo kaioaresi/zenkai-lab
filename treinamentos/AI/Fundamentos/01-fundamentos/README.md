@@ -34,7 +34,7 @@ Cada modulo deve ser estudado nesta sequencia:
 
 Ao final desta fase, o aluno deve entregar:
 
-- uma explicacao escrita do pipeline `texto -> tokens -> embeddings -> transformer -> logits -> token`
+- uma explicacao escrita do pipeline `texto -> tokens -> embeddings -> informacao posicional -> transformer -> logits -> token`
 - uma explicacao escrita de como a geracao muda entre `greedy`, `sampling`, `temperature` e `top-p`
 - uma comparacao entre modelo base, modelo instruido e modelo alinhado
 - um mapa dos limites de contexto de um LLM

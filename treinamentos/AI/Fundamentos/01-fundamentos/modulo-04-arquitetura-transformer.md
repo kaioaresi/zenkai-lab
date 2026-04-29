@@ -100,6 +100,9 @@ tokens -> embeddings -> positional information -> Transformer blocks -> logits
 
 ![Fluxo geral do Transformer](./imagens/transformer-fluxo-geral.svg)
 
+![Etapas detalhadas do pipeline do Transformer](./imagens/arquitetura-transformer.png)
+
+
 ### Conceito-chave 4: attention
 
 `Attention` e um mecanismo que permite a uma posicao da sequencia medir quais outras posicoes importam mais para ela naquele momento.
@@ -346,13 +349,21 @@ Arquitetura Transformer nao resolve sozinha:
 ```mermaid
 flowchart TD
     A[tokens] --> B[embeddings]
-    B --> C[positional information]
-    C --> D[self-attention com causal mask quando necessario]
-    D --> E[residual connection + layer normalization]
-    E --> F[feed-forward network]
-    F --> G[repeticao em camadas]
-    G --> H[logits]
-    H --> I[decoding]
+    B --> C[combinacao com positional information]
+    C --> D
+
+    subgraph D[Arquitetura Transformer]
+        E[entrada do bloco Transformer]
+        E --> F[self-attention]
+        M[causal mask quando o modelo e decoder-only] -. condiciona .-> F
+        F --> G[residual connection + layer normalization]
+        G --> H[feed-forward network]
+        H --> I[residual connection + layer normalization]
+        I --> J[repeticao em camadas]
+    end
+
+    J --> K[logits]
+    K --> L[decoding]
 ```
 
 ## Diagnostico aplicado
@@ -389,7 +400,7 @@ Use a AI para:
 - explicar `Query`, `Key` e `Value` com analogias diferentes e criticar onde cada analogia falha
 - comparar `encoder-only`, `encoder-decoder` e `decoder-only`
 - mostrar como o mesmo token muda de representacao quando o contexto muda
-- simular o fluxo `texto -> tokens -> embeddings -> Transformer -> logits`
+- simular o fluxo `texto -> tokens -> embeddings -> positional information -> Transformer -> logits`
 
 ### Exercicio de consolidacao
 
