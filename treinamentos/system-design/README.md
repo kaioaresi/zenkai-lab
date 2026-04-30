@@ -42,7 +42,7 @@ Exemplos importantes:
 
 - `PACELC` nasce em Fundamentos e aprofunda em Trade-offs
 - `Event Sourcing` aparece em Comunicacao pela lente de eventos e em Consistencia pela lente de persistencia
-- `API Gateway e BFF` aparecem em Comunicacao como mecanismo e em Trade-offs como decisao de fronteira
+- `API Gateway e BFF` aparecem em uma fase propria de fronteiras e reaparecem em Trade-offs como decisao de fronteira
 - `SLI/SLO/SLA` aparecem em Fundamentos como vocabulario e em Observabilidade como pratica operacional
 
 ## Mapa da Nova Trilha
@@ -51,51 +51,54 @@ Exemplos importantes:
 o que e system design, requisitos, 7 pilares, CAP, numeros de latencia, estimation e rede.
 
 2. [Fase 1 - Comunicacao e Integracao](./fase-01-comunicacao/README.md)
-sync vs async, protocolos, filas, streaming, ordering, delivery semantics, retries e backpressure.
+sync vs async, protocolos, filas, streaming, ordering, delivery semantics, retries, backpressure e RPC.
 
-3. [Fase 2 - Modelagem de Dados e Consistencia](./fase-02-consistencia/README.md)
+3. [Fase 1B - Fronteiras de API e Composicao](./fase-01b-fronteiras-apis/README.md)
+API Gateway, BFF, composicao por cliente, politica de borda, routing, auth e observabilidade na entrada do sistema.
+
+4. [Fase 2 - Modelagem de Dados e Consistencia](./fase-02-consistencia/README.md)
 isolation levels, MVCC, replicacao, transacoes, CQRS, event sourcing, SQL/NoSQL e partition key.
 
-4. `Fase 3 - Arquitetura de Sistemas`
-principalmente em [fase-01-comunicacao](./fase-01-comunicacao/README.md), com apoio de [fase-05-trade-offs-manutenibilidade](./fase-05-trade-offs-manutenibilidade/README.md) e [fase-08-seguranca-fronteiras-confianca](./fase-08-seguranca-fronteiras-confianca/README.md).
+5. `Fase 3 - Arquitetura de Sistemas`
+principalmente em [fase-01b-fronteiras-apis](./fase-01b-fronteiras-apis/README.md), com apoio de [fase-05-trade-offs-manutenibilidade](./fase-05-trade-offs-manutenibilidade/README.md) e [fase-08-seguranca-fronteiras-confianca](./fase-08-seguranca-fronteiras-confianca/README.md).
 
-5. [Fase 4 - Resiliencia e Tolerancia a Falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md)
+6. [Fase 4 - Resiliencia e Tolerancia a Falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md)
 failure modes, circuit breaker, bulkhead, health checks, failover, redundancia, blast radius e cell-based architecture.
 
-6. `Fase 5 - Consenso e Sistemas Distribuidos`
+7. `Fase 5 - Consenso e Sistemas Distribuidos`
 principalmente em [fase-03-disponibilidade-confiabilidade-tolerancia-falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md), com base adicional em [fase-02-consistencia](./fase-02-consistencia/README.md) e [fase-01-comunicacao](./fase-01-comunicacao/README.md).
 
-7. [Fase 6 - Escalabilidade e Capacidade](./fase-04-escalabilidade/README.md)
+8. [Fase 6 - Escalabilidade e Capacidade](./fase-04-escalabilidade/README.md)
 vertical vs horizontal, scale cube, sharding, hashing, read replicas, lag, capacity planning e teoria das filas.
 
-8. [Fase 7 - Performance e Cache](./fase-06-performance-cache/README.md)
+9. [Fase 7 - Performance e Cache](./fase-06-performance-cache/README.md)
 latencia vs throughput, cache strategies, invalidacao, eviccao, Redis, Memcached e falhas de cache.
 
-9. [Fase 8 - Distribuicao Global e Edge](./fase-07-distribuicao-global/README.md)
+10. [Fase 8 - Distribuicao Global e Edge](./fase-07-distribuicao-global/README.md)
 DNS avancado, CDN, edge caching, request routing, multi-region e erasure coding.
 
-10. [Fase 9 - Seguranca](./fase-08-seguranca-fronteiras-confianca/README.md)
+11. [Fase 9 - Seguranca](./fase-08-seguranca-fronteiras-confianca/README.md)
 auth, OAuth/OIDC, TLS, JWT, rate limiting, secrets, isolamento e pagamentos.
 
-11. [Fase 10 - Observabilidade e Operacao](./fase-09-observabilidade-operacao/README.md)
+12. [Fase 10 - Observabilidade e Operacao](./fase-09-observabilidade-operacao/README.md)
 logs, metrics, traces, pipeline, alerting, SLI/SLO/SLA e error budget.
 
-12. `Fase 11 - Deployment e Delivery`
+13. `Fase 11 - Deployment e Delivery`
 coberta hoje principalmente em [fase-04-escalabilidade](./fase-04-escalabilidade/README.md) e reforcada por [fase-09-observabilidade-operacao](./fase-09-observabilidade-operacao/README.md).
 
-13. `Fase 12 - Casos Reais`
+14. `Fase 12 - Casos Reais`
 coberta principalmente em [fase-05-trade-offs-manutenibilidade](./fase-05-trade-offs-manutenibilidade/README.md) e consolidada no [desafio-final](./desafio-final/README.md).
 
-14. [Desafio Final - O Arquiteto](./desafio-final/README.md)
+15. [Desafio Final - O Arquiteto](./desafio-final/README.md)
 arquitetura, MVP, validacao, defesa e deploy real.
 
-15. [Guia de Entrevista Staff](./guia-entrevista-staff/README.md)
+16. [Guia de Entrevista Staff](./guia-entrevista-staff/README.md)
 roteiros, estimativas, data model, bottlenecks, ambiguity handling e trade-off defense.
 
 ## Ordem Sugerida de Progresso
 
-- `primeira passada`: Fases 0, 1, 2 e 3
-- `segunda passada`: Fases 4, 5, 6 e 7
+- `primeira passada`: Fases 0, 1, 1B e 2
+- `segunda passada`: Fases 3, 4, 5, 6 e 7
 - `terceira passada`: Fases 8, 9, desafio final e guia de entrevista
 
 Essa ordem funciona porque a trilha acumula camadas: primeiro entender como o sistema pensa, depois como ele troca dados e falha, e so entao como ele cresce, se distribui globalmente, se protege e e operado em producao.
@@ -106,6 +109,7 @@ Os modulos atuais do repositorio continuam sendo a fonte principal de conteudo:
 
 - [fase-00-fundamentos-7-pilares](./fase-00-fundamentos-7-pilares/README.md)
 - [fase-01-comunicacao](./fase-01-comunicacao/README.md)
+- [fase-01b-fronteiras-apis](./fase-01b-fronteiras-apis/README.md)
 - [fase-02-consistencia](./fase-02-consistencia/README.md)
 - [fase-03-disponibilidade-confiabilidade-tolerancia-falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md)
 - [fase-04-escalabilidade](./fase-04-escalabilidade/README.md)

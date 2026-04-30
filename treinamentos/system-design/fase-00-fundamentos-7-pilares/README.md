@@ -369,6 +369,132 @@ System design nao exige decorar todos os campos de um pacote TCP, mas exige sabe
 
 **Regra pratica de SRE**: quando um sistema "esta lento", separe o diagnostico em DNS, handshake TCP/TLS, tempo no load balancer, tempo na aplicacao, tempo em dependencias e tempo de transferencia. Sem essa decomposicao, voce so tem uma media agregada que nao explica nada.
 
+### Ferramentas uteis para esse diagnostico
+
+| Parte do problema | Ferramentas praticas | O que ajudam a responder |
+|---|---|---|
+| **DNS** | `dig`, `drill`, `nslookup` | O nome resolve? Qual IP voltou? Quanto tempo a resolucao levou? O TTL esta coerente? |
+| **Caminho de rede** | `ping`, `mtr`, `traceroute` | Ha perda, jitter ou hop anormal antes do destino? |
+| **Handshake TCP/TLS** | `curl -w`, `openssl s_client`, `ss -tan`, `tcpdump` | A conexao demora para abrir? O TLS negocia rapido? Ha SYN retransmitido ou reset? |
+| **Load balancer / proxy** | logs do Nginx, HAProxy, Envoy, ALB; metricas de `upstream_response_time` | A lentidao esta antes do app ou o proxy esta esperando backend? |
+| **Aplicacao** | APM/tracing, logs estruturados, `pprof`, metricas Prometheus | Qual endpoint esta lento? CPU? lock? GC? fila interna? |
+| **Dependencias** | traces, slow query log, `EXPLAIN`, metricas de Redis/Kafka/DB | O tempo sumiu no banco, cache, fila ou chamada HTTP interna? |
+| **Transferencia** | `curl -w`, `iftop`, `nload`, `sar -n`, `tcpdump` | O problema e payload grande, compressao ausente ou rede saturada? |
+| **Carga controlada** | `hey`, `wrk`, `k6`, `ab` | O problema aparece sob concorrencia? O p95/p99 explode ou so a media? |
+
+### Tutorial pratico: decompondo uma request lenta
+
+Suponha que `https://api.exemplo.com/pedidos/123` "esta lento". O objetivo nao e adivinhar. O objetivo e quebrar o tempo total em partes.
+
+1. Meça a request do lado do cliente
+
+```bash
+curl -sS -o /dev/null \
+  -w 'dns=%{time_namelookup}\ntcp=%{time_connect}\ntls=%{time_appconnect}\nttfb=%{time_starttransfer}\ntotal=%{time_total}\n' \
+  https://api.exemplo.com/pedidos/123
+```
+
+Leitura rapida:
+
+- `time_namelookup`: custo de DNS.
+- `time_connect`: tempo ate abrir TCP.
+- `time_appconnect`: tempo ate concluir TLS.
+- `time_starttransfer`: tempo ate o primeiro byte voltar; aqui costuma morar LB + app + dependencias.
+- `time_total`: tempo completo incluindo transferencia do body.
+
+2. Se DNS esta alto, investigue resolucao e cache
+
+```bash
+dig api.exemplo.com
+dig +trace api.exemplo.com
+```
+
+Procure respostas inconsistentes, TTL exageradamente baixo, IP errado ou resolvers lentos.
+
+3. Se TCP/TLS esta alto, valide handshake e caminho
+
+```bash
+openssl s_client -connect api.exemplo.com:443 -servername api.exemplo.com < /dev/null
+mtr -rw api.exemplo.com
+ss -tan | grep ':443'
+```
+
+Se houver perda, retransmissao, SYN pendente ou muitos handshakes lentos, o problema esta antes da aplicacao.
+
+4. Se o gargalo parece estar antes do primeiro byte, abra o proxy/load balancer
+
+Em Nginx, por exemplo, olhe campos como:
+
+- `request_time`: tempo total visto pelo proxy.
+- `upstream_connect_time`: tempo para conectar no backend.
+- `upstream_header_time`: tempo ate o backend responder headers.
+- `upstream_response_time`: tempo total do backend.
+
+Regra pratica:
+
+- `request_time` alto com `upstream_*` baixo: suspeite cliente lento, rede ruim ou transferencia do response.
+- `upstream_header_time` alto: backend ou dependencia esta demorando para produzir resposta.
+- `upstream_connect_time` alto: problema de conexao entre proxy e app.
+
+5. Entre na aplicacao com trace e logs estruturados
+
+Voce quer uma linha do tempo por request:
+
+- request chegou
+- autenticacao
+- consulta no banco
+- chamada para cache
+- chamada HTTP interna
+- serializacao da resposta
+
+Sem `request_id` e sem trace/span por dependencia, voce volta para a adivinhacao.
+
+6. Quebre o tempo da aplicacao em dependencias
+
+Perguntas objetivas:
+
+- Banco: slow query log, `EXPLAIN`, conexoes esgotadas, lock?
+- Redis: latencia de rede ou misses demais?
+- HTTP interno: timeout curto demais, retry em cascata, pool exaurido?
+- Fila: consumidor atrasado, backlog, batch grande demais?
+
+Se uma dependencia domina o span, a lentidao da aplicacao e efeito, nao causa raiz.
+
+7. Confira se o problema esta na transferencia
+
+Quando `ttfb` esta aceitavel mas `total` explode, normalmente o problema e payload ou rede:
+
+- response muito grande
+- compressao ausente
+- cliente lendo devagar
+- link saturado
+
+Ferramentas uteis:
+
+```bash
+curl -I https://api.exemplo.com/pedidos/123
+iftop
+nload
+```
+
+8. Reproduza sob carga, mas olhando percentis
+
+```bash
+hey -n 1000 -c 50 https://api.exemplo.com/pedidos/123
+```
+
+Se a media parece boa mas o p99 explode, o sistema nao esta "saudavel"; ele esta mascarando fila, lock, pool ou dependencia intermitente.
+
+### Heuristica de leitura rapida
+
+- DNS alto: resolver, cache, TTL, falha de rota ate resolvedor.
+- TCP alto: rede, firewall, SYN retransmitido, backlog, saturation.
+- TLS alto: certificado, cipher, CPU no terminador TLS, renegociacao.
+- TTFB alto: proxy, aplicacao ou dependencia.
+- `total - ttfb` alto: transferencia lenta ou payload grande.
+
+O padrao profissional e esse: **meça no cliente, confirme no proxy, quebre na aplicacao, prove na dependencia**.
+
 ---
 
 ## Load Balancers e Proxies Reversos

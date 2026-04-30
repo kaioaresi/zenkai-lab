@@ -1154,46 +1154,14 @@ Beneficio: se o email-service tem um bug e comeca a falhar, a fila do email-serv
 |---|---|---|
 | Pub/Sub messaging: origem e modelo | KDG | cap 1, p.1-16 |
 | At-most-once, at-least-once, exactly-once | BBG | p.80 |
-| Gateway Pattern e routing | MSP | Gateway Pattern |
 
 ---
 
-## Parte 4 - Desenhando Fronteiras Entre Sistemas
+## Parte 4 - Chamadas Remotas Entre Servicos
 
-## API Gateway, BFF e RPC
+`API Gateway` e `BFF` sairam desta fase e foram para uma fase propria: [Fase 1B - Fronteiras de API e Composicao](../fase-01b-fronteiras-apis/README.md). Aqui fica apenas o que ainda pertence diretamente ao problema de comunicacao entre servicos: `RPC`.
 
-Quando o numero de clientes e servicos cresce, expor cada microservico diretamente vira um problema de seguranca, versionamento e acoplamento. Tres padroes aparecem com frequencia.
-
-### API Gateway
-
-O API Gateway e a porta de entrada externa. Ele centraliza preocupacoes transversais antes de a request chegar ao backend.
-
-- **Routing**: `/checkout/*` vai para checkout-service, `/catalog/*` vai para catalog-service
-- **Auth e authz**: valida token e claims antes de rotear
-- **Rate limiting e throttling**: protege backends de abuso e picos
-- **TLS termination**: encerra HTTPS na borda
-- **Request validation**: rejeita payload invalido cedo
-- **Metering**: coleta uso por cliente, rota ou tenant
-
-**Trade-off**: simplifica clientes e padroniza politicas, mas vira componente critico. Precisa ser altamente disponivel, observavel e simples.
-
-### BFF (Backend for Frontend)
-
-BFF e um backend especializado por experiencia de usuario: web, mobile, admin, parceiros. Ele agrega chamadas e formata respostas para um cliente especifico.
-
-```
-Mobile App -> Mobile BFF -> catalog-service
-                         -> pricing-service
-                         -> recommendation-service
-
-Admin UI   -> Admin BFF  -> catalog-service
-                         -> audit-service
-                         -> reporting-service
-```
-
-Use BFF quando clientes diferentes precisam de shapes diferentes, ritmos de evolucao diferentes ou regras de composicao diferentes. Evite quando ele vira apenas um proxy fino sem logica real.
-
-### RPC
+## RPC
 
 RPC e chamada remota com aparencia de chamada local. gRPC e o exemplo moderno mais comum: contrato `.proto`, serializacao binaria, HTTP/2 e suporte a streaming.
 
@@ -1285,7 +1253,6 @@ Event sourcing:
 | Circuit breaker | Fail fast, protege chamador | Estado adicional, pode rejeitar requests validos |
 | Exactly-once (Kafka EOS) | Sem duplicatas observaveis | Latencia maior, mais complexidade |
 | SNS + SQS em vez de so SNS | Consumidores isolados, retry por servico | Mais filas para monitorar |
-| BFF por cliente | UX otimizada, menos overfetch/underfetch | Mais backends para manter e versionar |
 | Microservicos em vez de modular monolith | Ownership e escala independentes | Mais rede, mais consistencia eventual, mais operacao |
 | Event sourcing | Auditoria e replay completos | Complexidade de schema, projecoes e reprocessamento |
 
@@ -1392,11 +1359,9 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 | Por que Kafka e rapido | BBG | p.60-62 | Zero-copy, sequential I/O, page cache, batching -- os 4 pilares de performance |
 | At-most-once, at-least-once, exactly-once | BBG | p.80 | Delivery semantics com diagramas visuais claros |
 | How Slack decides to send a notification | BBG | p.32 | Caso real de fan-out e decisao de delivery em producao |
-| Gateway Pattern | MSP | Gateway Pattern | API Gateway como ponto unico de entrada: auth, routing, rate limiting |
 | Circuit Breaker Pattern | MSP | Circuit Breaker Pattern | Protecao contra cascading failures em microsservicos |
 | Saga Pattern | MSP | Saga Pattern | Transacoes distribuidas via sequencia de eventos locais com compensacao |
 | Como microservicos colaboram | BBG | p.38-39 | Padroes de colaboracao e interacao entre microservicos |
-| API Gateway, request dispatching e BFF | SDB | poster completo | Gateway como ponto de entrada, roteamento, throttling, auth, request dedup e composicao |
 | Async communication em detalhe | SDA | cap 6 | Protocolos e mecanismos de comunicacao assincrona na AWS |
 
 ---
@@ -1424,7 +1389,6 @@ Antes de avancar para a Fase 2, voce deve saber responder:
 - [ ] Como funciona o circuit breaker e em que estado ele protege o chamador?
 - [ ] Qual a diferenca entre idempotencia e deduplicacao? Pode ter os dois?
 - [ ] Como o Kafka implementa exactly-once semantics (idempotent producer + transactions)?
-- [ ] Qual a diferenca entre API Gateway e BFF? Quando voce usaria os dois?
 - [ ] Quando um modular monolith e melhor que microservicos?
 - [ ] O que e event sourcing e qual a diferenca para apenas publicar eventos apos gravar no banco?
 
@@ -1432,4 +1396,4 @@ Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros
 
 ---
 
-**Proximo**: [Fase 2 - Consistencia](../fase-02-consistencia/README.md) - Consistencia, isolation levels, e o que acontece quando os dados mentem
+**Proximo**: [Fase 1B - Fronteiras de API e Composicao](../fase-01b-fronteiras-apis/README.md) - API Gateway, BFF e desenho da borda antes de entrar em consistencia

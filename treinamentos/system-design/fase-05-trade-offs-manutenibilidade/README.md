@@ -51,7 +51,7 @@ Antes de discutir os casos reais, vale explicitar uma decisao que aparece por ba
 - **service-to-service communication** quando a fronteira vira chamada remota
 - **DDD leve** para usar fronteiras de dominio como heuristica, nao como religiao
 
-Aqui o foco nao e reexplicar a mecanica de API Gateway, BFF ou RPC. Essa mecanica ja apareceu na [Fase 1 - Comunicacao](../fase-01-comunicacao/README.md). O foco aqui e decidir **quando o custo operacional dessas fronteiras se paga**.
+Aqui o foco nao e reexplicar a mecanica de API Gateway, BFF ou RPC. `API Gateway` e `BFF` agora aparecem na [Fase 1B - Fronteiras de API e Composicao](../fase-01b-fronteiras-apis/README.md), enquanto `RPC` continua na [Fase 1 - Comunicacao](../fase-01-comunicacao/README.md). O foco aqui e decidir **quando o custo operacional dessas fronteiras se paga**.
 
 ### Regra pratica
 
