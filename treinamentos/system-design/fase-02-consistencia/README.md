@@ -5,6 +5,20 @@
 
 ---
 
+## O que voce vai aprender
+
+- consistencia forte vs eventual
+- isolation levels
+- MVCC
+- CAP aplicado
+- modelos de replicacao
+- transacoes: ACID, 2PC e saga
+- CQRS e event sourcing
+- access patterns first
+- SQL vs NoSQL
+- indices
+- partition key design e hot partitions
+
 ## Por que isso importa para SRE/Platform
 
 Consistencia e o pilar mais traicoeiro de sistemas distribuidos porque **falhas de consistencia sao silenciosas**. O sistema nao cai, nao retorna erro, nao dispara alerta. Ele simplesmente retorna um valor que nao e mais verdade.
@@ -21,6 +35,21 @@ A maioria dos incidentes de consistencia nao aparece no dashboard de erros. Apar
 Modelagem de dados entra na mesma fase porque consistencia sem access pattern vira teoria solta. O modelo de dados define onde voce pode exigir consistencia forte, onde aceita consistencia eventual, quais queries escalam e quais partitions viram gargalo.
 
 ---
+
+## Como ler esta fase
+
+Esta fase fica mais clara se voce seguir quatro perguntas, nesta ordem:
+
+1. Como o banco evita que operacoes concorrentes se pisem?
+2. O que muda quando o dado passa a existir em replicas e servicos diferentes?
+3. Como modelar dados para atender consultas reais sem criar gargalos?
+4. Como coordenar mudancas maiores sem perder corretude nem operabilidade?
+
+Se for sua primeira leitura, foque primeiro em `isolation levels`, `consistencia forte vs eventual`, `access patterns first` e `transacoes`. Os blocos de storage, tipos de banco e IDs globais funcionam melhor como consolidacao no final.
+
+---
+
+## Parte 1 - Controlando Concorrencia Local
 
 ## Isolation Levels: O Contrato do Banco de Dados
 
@@ -88,6 +117,10 @@ MVCC e o motivo pelo qual:
 - **Bloat e um problema operacional real**: tabela de 10GB com 90% de dead tuples. Queries fazem sequential scan em 10GB quando o dado util e 1GB. A solucao e `pg_repack` ou `VACUUM FULL` (que trava a tabela).
 
 ---
+
+Se a primeira parte explicou como manter corretude dentro de um unico banco, a proxima responde o que acontece quando o mesmo dado passa a viver em replicas, quoruns e servicos diferentes.
+
+## Parte 2 - Escolhendo Consistencia Distribuida
 
 ## CAP Theorem Aplicado
 
@@ -406,6 +439,8 @@ Mesmo com idempotencia, sistemas financeiros precisam de **reconciliacao**: proc
 
 ---
 
+## Parte 3 - Modelando para Consulta, Escrita e Escala
+
 ## Access Patterns First
 
 O erro mais comum em data layer e desenhar tabelas antes de entender as consultas. Design de staff-level comeca ao contrario:
@@ -480,9 +515,9 @@ NoSQL nao e desculpa para modelagem ruim. Se a consulta nao foi pensada antes, o
 
 ## Partition Key Design
 
-Quando os dados crescem alem do que uma maquina suporta, a pergunta muda de "onde esta a linha" para "em qual particao isso vive". A partition key (ou shard key) e a decisao mais importante em qualquer sistema distribuido de dados.
-
 ![Diagrama de distribuicao de carga entre particoes](../assets/diagrams/data-partitioning.svg)
+
+Quando os dados crescem alem do que uma maquina suporta, a pergunta muda de "onde esta a linha" para "em qual particao isso vive". A partition key (ou shard key) e a decisao mais importante em qualquer sistema distribuido de dados.
 
 ### O que uma boa partition key precisa ter
 
@@ -581,6 +616,10 @@ Indice e a diferenca entre O(n) scan e O(log n) seek. Mas cada indice e uma apos
 **Regra de producao**: monitore quais indices sao realmente usados. Indice que nao aparece em nenhum query plan e custo puro. Em PostgreSQL, `pg_stat_user_indexes` mostra uso de cada indice. Em DynamoDB, CloudWatch mostra consumed capacity por GSI.
 
 ---
+
+Se voce chegou ate aqui, a progressao ideal foi: primeiro entender concorrencia, depois distribuicao, depois modelagem. A ultima parte fecha o ciclo mostrando como agrupar mudancas, separar leitura de escrita e escolher a persistencia certa para cada contexto.
+
+## Parte 4 - Fechando o Ciclo de Consistencia
 
 ## Transacoes: Escopo Minimo, Impacto Maximo
 
@@ -755,6 +794,51 @@ Leitura -> Read Model diretamente (sem joins, sem agregacao em runtime)
 - Time sem maturidade para operar read model separado, event bus e projecoes
 
 CQRS e uma ferramenta poderosa com custo operacional alto. Use quando o problema justifica o custo.
+
+---
+
+## Event Sourcing
+
+Na [Fase 1 - Comunicacao](../fase-01-comunicacao/README.md), event sourcing apareceu pela lente de eventos e integracao. Aqui ele entra pela lente que realmente interessa para esta fase: **persistencia, consistencia e reconstruicao de estado**.
+
+CQRS e event sourcing aparecem juntos com frequencia, mas nao sao a mesma coisa.
+
+- **CQRS** separa modelo de escrita e modelo de leitura
+- **Event sourcing** guarda os eventos como fonte da verdade e reconstroi o estado a partir deles
+
+Em um sistema tradicional:
+
+```
+estado atual -> UPDATE saldo = 4000
+```
+
+Em event sourcing:
+
+```
+evento 1 -> conta_criada
+evento 2 -> deposito_realizado
+evento 3 -> saque_realizado
+estado atual = projecao dos eventos
+```
+
+### O que ele resolve
+
+- auditoria forte: voce sabe **o que aconteceu**, nao apenas **como o registro ficou**
+- replay: pode reconstruir projecoes apos bug ou mudanca de regra
+- integracao natural com filas, streams e modelos orientados a eventos
+
+### O que ele custa
+
+- modelo mental mais dificil que CRUD tradicional
+- necessidade de versionamento de eventos
+- projecoes defasadas e consistencia eventual nas leituras
+- operacao mais cara: reprocessamento, snapshots, schema evolution
+
+### Regra pratica
+
+Use event sourcing quando o historico do dominio e parte essencial do proprio negocio: financeiro, trilha de auditoria, ledger, sistemas altamente event-driven. Nao use so porque Kafka esta no stack.
+
+Se a sua duvida principal for "como esses eventos circulam entre componentes?", volte para a [Fase 1 - Comunicacao](../fase-01-comunicacao/README.md). Se a duvida for "como isso vira verdade persistida e leitura consistente?", esta e a fase certa.
 
 ---
 
@@ -963,7 +1047,7 @@ e avalie com a rubrica em [`exercicios/desafio_02_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -990,6 +1074,13 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | Relational databases e ACID | SDA | cap 2 (livro completo) | Modelagem relacional, transacoes, checkpointing, recovery |
 | Nonrelational data stores | SDA | cap 3 (livro completo) | Key-value, wide-column, document stores, consistent hashing, BASE properties |
 | Visual guide: choosing the right database | BBG | p.20-21 | Arvore de decisao visual para SQL vs NoSQL vs Graph vs Time-series |
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- ByteByteGo - The Big Archive
+- Microservices Architecture Design Patterns
+- Kafka - The Definitive Guide
 
 ## Checklist de Competencia
 

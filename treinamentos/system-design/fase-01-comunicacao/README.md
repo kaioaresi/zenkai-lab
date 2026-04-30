@@ -5,6 +5,17 @@
 
 ---
 
+## O que voce vai aprender
+
+- comunicacao sincrona vs assincrona
+- HTTP/REST, gRPC e GraphQL
+- HTTP/1.1 vs HTTP/2 vs HTTP/3
+- filas, pub/sub e streaming
+- ordering e delivery semantics
+- idempotencia e deduplicacao
+- retries, backoff e jitter
+- backpressure
+
 ## Por que isso importa para SRE/Platform
 
 A forma como servicos se comunicam determina diretamente:
@@ -17,6 +28,21 @@ A forma como servicos se comunicam determina diretamente:
 A maioria dos incidentes em producao envolve comunicacao entre servicos -- timeout mal configurado, retry storm, fila crescendo sem limite, consumer lag subindo. Entender os modelos de comunicacao e seus failure modes e o que te permite operar com confianca.
 
 ---
+
+## Como ler esta fase
+
+Esta fase fica mais facil se voce seguir quatro perguntas, nesta ordem:
+
+1. Como os componentes trocam informacao: chamada direta ou mensagem intermediada?
+2. Como garantir que a entrega nao cause perda, duplicacao ou reordenacao indevida?
+3. Como operar filas e streams quando o volume cresce e os consumidores falham?
+4. Como essas escolhas mudam a fronteira entre servicos, APIs e dominios?
+
+Se for sua primeira leitura, concentre-se primeiro em `sincrono vs assincrono`, `delivery semantics`, `idempotencia` e `backpressure`. Os detalhes de quotas, Kafka e topologias de integracao podem ser revisitados depois.
+
+---
+
+## Parte 1 - Escolhendo o Modelo de Comunicacao
 
 ## Comunicacao Sincrona
 
@@ -38,6 +64,8 @@ HTTP/1.1 abre uma conexao TCP por requisicao (ou reutiliza com keep-alive, mas p
 
 HTTP/2 resolve com **multiplexing**: multiplas requisicoes e respostas em paralelo na mesma conexao TCP, usando streams identificados por IDs. Cada stream e independente -- uma requisicao lenta nao bloqueia as outras.
 
+![Comparacao visual entre fila implicita no HTTP/1.1 e multiplexing no HTTP/2](../assets/diagrams/http-multiplexing.svg)
+
 O gRPC usa HTTP/2 obrigatoriamente e se beneficia disso. Alem de requisicao-resposta, suporta quatro modos:
 - **Unary**: uma requisicao, uma resposta (equivalente ao REST classico)
 - **Server streaming**: uma requisicao, stream de respostas (ex: progresso de upload, eventos em tempo real)
@@ -45,6 +73,16 @@ O gRPC usa HTTP/2 obrigatoriamente e se beneficia disso. Alem de requisicao-resp
 - **Bidirectional streaming**: dois streams simultaneos (ex: chat, colaboracao em tempo real)
 
 O contrato e definido em `.proto` e compilado -- ambos os lados precisam ter o mesmo schema ou a comunicacao falha. Isso e um trade-off: mais rigidez durante desenvolvimento, menos surpresas em producao.
+
+### E o HTTP/3?
+
+HTTP/3 leva a mesma ideia de multiplexing para cima de **QUIC sobre UDP**, reduzindo o head-of-line blocking que ainda existe no TCP. A intuicao pratica e:
+
+- **HTTP/1.1**: fila por conexao
+- **HTTP/2**: varias streams na mesma conexao TCP
+- **HTTP/3**: varias streams sobre QUIC, com melhor comportamento em redes com perda
+
+Para esta fase, o importante e entender a progressao do problema: primeiro o gargalo era a conexao por request, depois virou o gargalo do TCP sob perda. A analise detalhada de QUIC, 0-RTT e HPACK aparece na [Fase 7 - Distribuicao Global](../fase-07-distribuicao-global/README.md), onde esses protocolos passam a ser discutidos do ponto de vista de performance global e edge.
 
 ### Failure Modes
 
@@ -65,6 +103,8 @@ Estados:
        |                      timeout de reset               |
        +---- SUCCESS na chamada de teste  <--  HALF-OPEN  <--+
 ```
+
+![Ciclo visual do circuit breaker com estados CLOSED, OPEN e HALF-OPEN](../assets/diagrams/circuit-breaker-lifecycle.svg)
 
 - **CLOSED**: chamadas passam normalmente. Falhas sao contadas.
 - **OPEN**: chamadas sao rejeitadas imediatamente (fail fast), sem esperar timeout. O servico degradado tem chance de se recuperar.
@@ -321,9 +361,15 @@ Isso e fundamentalmente diferente de uma fila: na fila, mensagem consumida desap
 - Replay, auditoria, consumer groups independentes, ordering -> **stream**
 - Fan-out com durabilidade por consumidor -> **SNS + SQS**
 
+Se voce reteve so uma ideia desta primeira parte, retenha esta: primeiro escolha se o sistema precisa de resposta imediata ou pode desacoplar no tempo. So depois vale discutir broker, protocolo ou produto especifico.
+
 ---
 
+## Parte 2 - Garantindo Entrega Correta
+
 ### Limites e Quotas operacionais
+
+Esta secao e referencia operacional. Na primeira leitura, voce pode passar rapido por ela e voltar quando precisar dimensionar capacidade, configurar alertas ou validar limites de cloud.
 
 Conhecer os limites dos servicos e essencial para dimensionar corretamente e evitar surpresas em producao. Use os numeros abaixo como referencia operacional, mas confirme sempre na documentacao oficial antes de desenhar capacidade ou prometer SLA: quotas de cloud mudam por regiao, conta, modo de operacao e data.
 
@@ -471,6 +517,8 @@ Em sistema distribuido, a rede falha. Mensagens duplicam, atrasam, reordenam. Vo
 - Perda aceitavel -> at-most-once (fire and forget)
 - Perda inaceitavel, duplicacao toleravel -> at-least-once (default seguro)
 - Duplicacao inaceitavel -> effectively-once via aplicacao (idempotency key + dedup)
+
+![Comparacao visual entre at-most-once, at-least-once e effectively-once](../assets/diagrams/delivery-semantics.svg)
 
 ### Como Kafka implementa delivery semantics
 
@@ -733,9 +781,15 @@ Solucao: `enable.idempotence=true` (que implicitamente seta `max.in.flight=5` co
 
 ---
 
+Se voce chegou ate aqui, a progressao ideal e: primeiro garantir que a mensagem chega com a semantica certa, depois proteger o consumo contra duplicacao, reordenacao e reentrega. A proxima parte entra na operacao real de streams e filas quando isso precisa escalar.
+
+## Parte 3 - Operando Streams e Filas em Producao
+
 ## Topics, Partitions e Consumer Groups
 
 Este e o modelo central do Kafka e de qualquer sistema de streaming.
+
+![Diagrama de topic, partitions e atribuicao de consumer groups](../assets/diagrams/kafka-partitions-consumer-groups.svg)
 
 ### Topic
 
@@ -1006,6 +1060,8 @@ Muitas poison messages surgem de **incompatibilidade de schema**: o producer mud
 
 Se o produtor gera mensagens mais rapido do que o consumidor processa, o sistema precisa de um mecanismo para desacelerar.
 
+![Comparacao visual entre backlog sem controle e flow control com backpressure](../assets/diagrams/backpressure-flow-control.svg)
+
 ### Sem backpressure
 
 ```
@@ -1072,6 +1128,8 @@ No TCP, backpressure existe desde sempre: o buffer de recepcao do kernel limita 
 | **Complexidade** | Baixa | Baixa | Alta |
 | **Melhor para** | Job queue, task processing | Notificacao, fan-out simples | Event sourcing, pipeline de dados, auditoria |
 
+Esta secao funciona como recapitulacao operacional. Se os modelos pareceram parecidos durante a leitura, volte aqui e valide a decisao pelo que o sistema realmente precisa: um consumidor, varios consumidores, ou replay com independencia entre leitores.
+
 ### Padrao SNS + SQS (fan-out com processamento isolado)
 
 Na AWS, e comum combinar SNS e SQS: o SNS faz fan-out do evento para N filas SQS. Cada servico tem sua propria fila, processa no seu ritmo, e falhas em um servico nao afetam os outros.
@@ -1099,6 +1157,8 @@ Beneficio: se o email-service tem um bug e comeca a falhar, a fila do email-serv
 | Gateway Pattern e routing | MSP | Gateway Pattern |
 
 ---
+
+## Parte 4 - Desenhando Fronteiras Entre Sistemas
 
 ## API Gateway, BFF e RPC
 
@@ -1170,7 +1230,13 @@ Separar servicos e uma decisao de organizacao, deploy, dados e operacao. Nao e u
 
 ---
 
-## Event Sourcing
+## Event Sourcing pela lente da comunicacao
+
+Nesta fase, event sourcing aparece pela lente de **como sistemas trocam e propagam eventos**. O foco aqui nao e persistencia interna do aggregate, e sim a diferenca entre:
+
+- evento como **source of truth**
+- evento como **integracao**
+- evento como **mudanca capturada depois** (CDC)
 
 Event sourcing armazena cada mudanca como um evento imutavel, em vez de armazenar apenas o estado atual.
 
@@ -1200,6 +1266,8 @@ Event sourcing:
 - Reprocessamento pode ser caro e precisa de idempotencia
 
 **Diferenca para CDC**: CDC captura mudancas feitas no banco. Event sourcing faz dos eventos o source of truth. CDC e mecanismo de integracao; event sourcing e modelo de persistencia.
+
+**Progressao da trilha**: aqui basta entender por que isso muda a comunicacao entre componentes. O aprofundamento de event sourcing como **modelo de persistencia e consistencia** fica na [Fase 2 - Consistencia e Modelagem de Dados](../fase-02-consistencia/README.md).
 
 ---
 
@@ -1307,7 +1375,7 @@ e depois compare sua linha de raciocinio com as evidencias.
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase (sequencia recomendada)
 
@@ -1332,6 +1400,13 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | Async communication em detalhe | SDA | cap 6 | Protocolos e mecanismos de comunicacao assincrona na AWS |
 
 ---
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- Kafka - The Definitive Guide
+- ByteByteGo - The Big Archive
+- Microservices Architecture Design Patterns
 
 ## Checklist de Competencia
 

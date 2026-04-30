@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img" aria-labelledby="title desc">
+  <title id="title">Kafka partitions e consumer groups</title>
+  <desc id="desc">Mostra como eventos sao particionados por chave e como um consumer group divide partitions entre consumidores.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 15px Arial, sans-serif; fill: #475569; }
+      .card { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; }
+      .header { font: 700 20px Arial, sans-serif; fill: #0f172a; }
+      .text { font: 400 14px Arial, sans-serif; fill: #334155; }
+      .muted { font: 400 13px Arial, sans-serif; fill: #64748b; }
+      .box { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 2; rx: 12; }
+      .accent { fill: #dcfce7; stroke: #10b981; stroke-width: 2; rx: 12; }
+      .warn { fill: #fef3c7; stroke: #f59e0b; stroke-width: 2; rx: 12; }
+      .line { stroke: #64748b; stroke-width: 3; fill: none; marker-end: url(#arrow-soft); }
+      .good { stroke: #10b981; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-soft" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="820" class="bg"/>
+  <text x="70" y="70" class="title">Topics, Partitions e Consumer Groups</text>
+  <text x="70" y="100" class="sub">A chave decide onde a ordem existe; o group decide quem processa cada particao</text>
+
+  <rect x="60" y="150" width="1080" height="610" rx="28" class="card"/>
+
+  <rect x="100" y="205" width="180" height="70" class="box"/>
+  <text x="130" y="247" class="text">Producer</text>
+
+  <rect x="360" y="185" width="180" height="110" class="accent"/>
+  <text x="392" y="222" class="text">partition key</text>
+  <text x="392" y="247" class="text">ex: order_id</text>
+  <text x="392" y="272" class="muted">mesma chave, mesma particao</text>
+
+  <path d="M280 240 H354" class="good"/>
+
+  <rect x="620" y="180" width="430" height="320" rx="22" class="card"/>
+  <text x="650" y="215" class="header">Topic: pedidos</text>
+
+  <rect x="650" y="250" width="100" height="210" class="box"/>
+  <text x="676" y="280" class="text">P0</text>
+  <rect x="665" y="300" width="70" height="30" class="accent"/>
+  <text x="680" y="320" class="muted">A-1</text>
+  <rect x="665" y="340" width="70" height="30" class="accent"/>
+  <text x="680" y="360" class="muted">A-2</text>
+  <rect x="665" y="380" width="70" height="30" class="accent"/>
+  <text x="680" y="400" class="muted">A-3</text>
+
+  <rect x="785" y="250" width="100" height="210" class="box"/>
+  <text x="811" y="280" class="text">P1</text>
+  <rect x="800" y="300" width="70" height="30" class="warn"/>
+  <text x="815" y="320" class="muted">B-1</text>
+  <rect x="800" y="340" width="70" height="30" class="warn"/>
+  <text x="815" y="360" class="muted">B-2</text>
+
+  <rect x="920" y="250" width="100" height="210" class="box"/>
+  <text x="946" y="280" class="text">P2</text>
+  <rect x="935" y="300" width="70" height="30" class="accent"/>
+  <text x="950" y="320" class="muted">C-1</text>
+  <rect x="935" y="340" width="70" height="30" class="accent"/>
+  <text x="950" y="360" class="muted">C-2</text>
+  <rect x="935" y="380" width="70" height="30" class="accent"/>
+  <text x="950" y="400" class="muted">C-3</text>
+
+  <path d="M540 230 H614" class="line"/>
+  <path d="M540 240 C575 240 590 310 614 310" class="line"/>
+  <path d="M540 250 C575 250 590 390 614 390" class="line"/>
+
+  <rect x="120" y="560" width="930" height="150" rx="22" class="card"/>
+  <text x="150" y="595" class="header">Consumer Group: checkout-service</text>
+
+  <rect x="170" y="625" width="180" height="52" class="box"/>
+  <text x="220" y="657" class="text">Consumer A</text>
+  <rect x="495" y="625" width="180" height="52" class="box"/>
+  <text x="545" y="657" class="text">Consumer B</text>
+  <rect x="820" y="625" width="180" height="52" class="box"/>
+  <text x="870" y="657" class="text">Consumer C</text>
+
+  <path d="M700 500 C700 565 260 565 260 618" class="good"/>
+  <path d="M835 500 C835 565 585 565 585 618" class="good"/>
+  <path d="M970 500 C970 565 910 565 910 618" class="good"/>
+
+  <text x="150" y="730" class="text">Regra: dentro do mesmo consumer group, cada partition vai para exatamente um consumer.</text>
+  <text x="150" y="755" class="text">Resultado: ordem existe dentro da particao, enquanto partitions diferentes processam em paralelo.</text>
+</svg>

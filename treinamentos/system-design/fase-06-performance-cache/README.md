@@ -5,6 +5,17 @@
 
 ---
 
+## O que voce vai aprender
+
+- latencia vs throughput
+- hierarquia de memoria
+- cache strategies
+- invalidacao de cache
+- eviction policies
+- Redis vs Memcached
+- cache patterns
+- cache failure patterns
+
 ## Por que isso importa para SRE/Platform
 
 Cache e o componente que mais impacta latencia percebida e carga no backend. Quando funciona, voce reduz load no banco em 10-100x e entrega p99 abaixo de 10ms. Quando falha, voce tem:
@@ -16,6 +27,12 @@ Cache e o componente que mais impacta latencia percebida e carga no backend. Qua
 - **Memory pressure**: cache mal dimensionado causa eviction excessiva, hit ratio despenca, latencia explode
 
 Entender a hierarquia de memoria do hardware, as estrategias de cache, os modos de falha e as diferencas entre Redis e Memcached e o que separa o SRE que configura um ElastiCache do SRE que sabe por que aquela configuracao funciona.
+
+---
+
+## Como ler esta fase
+
+Leia esta fase de baixo para cima na pilha: primeiro `hierarquia de memoria`, depois `estrategias e invalidacao`, e por fim `falhas, metricas e trade-offs`. Isso ajuda a entender que cache nao e so Redis; e uma decisao de onde pagar latencia em cada camada do sistema.
 
 ---
 
@@ -522,7 +539,7 @@ e avalie com a rubrica em [`exercicios/desafio_06_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -545,6 +562,13 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | Caching Mechanisms | SDA | cap 4, p.43-44 | Client-side, CDN, web server, application, database caching -- onde aplicar cada |
 
 ---
+
+## Livros usados neste modulo
+
+- What Every Programmer Should Know About Memory
+- System Design on AWS
+- Web Performance Engineering in the Age of AI
+- ByteByteGo - The Big Archive
 
 ## Checklist de Competencia
 

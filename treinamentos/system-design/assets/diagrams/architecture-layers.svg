@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Camadas de arquitetura</title>
+  <desc id="desc">Fluxo simplificado do cliente ate dominio, integracoes e dados, mostrando onde entram gateway, BFF e servicos.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 15px Arial, sans-serif; fill: #475569; }
+      .lane { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; rx: 24; }
+      .box { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 2; rx: 16; }
+      .accent { fill: #dcfce7; stroke: #10b981; stroke-width: 2; rx: 16; }
+      .h { font: 700 18px Arial, sans-serif; fill: #0f172a; }
+      .t { font: 400 14px Arial, sans-serif; fill: #334155; }
+      .line { stroke: #10b981; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" class="bg"/>
+  <text x="70" y="70" class="title">Arquitetura de Sistemas</text>
+  <text x="70" y="100" class="sub">A questao central nao e quantos servicos existem, e onde esta a fronteira certa de responsabilidade</text>
+  <rect x="90" y="150" width="1020" height="110" class="lane"/>
+  <rect x="120" y="180" width="160" height="50" class="box"/>
+  <text x="165" y="211" class="t">cliente web/mobile</text>
+  <rect x="360" y="180" width="160" height="50" class="accent"/>
+  <text x="406" y="211" class="t">API Gateway</text>
+  <rect x="600" y="180" width="160" height="50" class="accent"/>
+  <text x="660" y="211" class="t">BFF</text>
+  <rect x="840" y="180" width="220" height="50" class="box"/>
+  <text x="900" y="211" class="t">contratos e adaptacao</text>
+  <path d="M280 205 H350" class="line"/>
+  <path d="M520 205 H590" class="line"/>
+  <path d="M760 205 H830" class="line"/>
+  <rect x="90" y="320" width="1020" height="140" class="lane"/>
+  <rect x="150" y="360" width="220" height="60" class="accent"/>
+  <text x="198" y="395" class="t">dominio: pedidos</text>
+  <rect x="490" y="360" width="220" height="60" class="accent"/>
+  <text x="540" y="395" class="t">dominio: pagamentos</text>
+  <rect x="830" y="360" width="220" height="60" class="accent"/>
+  <text x="874" y="395" class="t">dominio: catalogo</text>
+  <text x="120" y="340" class="h">Camada de servicos ou modulos de negocio</text>
+  <rect x="90" y="520" width="1020" height="150" class="lane"/>
+  <rect x="140" y="570" width="220" height="60" class="box"/>
+  <text x="186" y="605" class="t">banco / cache / stream</text>
+  <rect x="490" y="570" width="220" height="60" class="box"/>
+  <text x="542" y="605" class="t">integracoes externas</text>
+  <rect x="840" y="570" width="220" height="60" class="box"/>
+  <text x="875" y="605" class="t">observabilidade e seguranca</text>
+  <text x="120" y="550" class="h">Infraestrutura de suporte</text>
+</svg>

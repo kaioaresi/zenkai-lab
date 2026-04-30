@@ -5,6 +5,18 @@
 
 ---
 
+## O que voce vai aprender
+
+- falacias da computacao distribuida
+- back-of-envelope estimation
+- PACELC
+- como apresentar trade-offs
+- sistemas financeiros e core banking
+- flash sales
+- notificacoes omnichannel
+- e-commerce com saga
+- casos reais aplicados
+
 ## Por que isso importa para SRE/Platform
 
 Voce ja participou de uma revisao de arquitetura onde alguem disse "vamos usar Kafka" sem explicar por que nao SQS. Voce ja viu um sistema financeiro que escolheu consistencia eventual e perdeu dinheiro. Voce ja ouviu "a rede e confiavel" como premissa de design -- e depois ficou de plantao resolvendo o incidente.
@@ -17,6 +29,39 @@ Para SRE/Platform, saber articular trade-offs e o que te permite:
 - **Justificar investimento** em infraestrutura com numeros concretos (back-of-envelope)
 - **Negociar SLAs realistas** com times de produto baseado no que o design suporta
 - **Evitar as 8 falacias** que transformam suposicoes em incidentes
+
+---
+
+## Arquitetura de Sistemas: escolhendo fronteiras
+
+Antes de discutir os casos reais, vale explicitar uma decisao que aparece por baixo de quase todos eles: **como dividir o sistema?**
+
+![Camadas tipicas de arquitetura](../assets/diagrams/architecture-layers.svg)
+
+| Opcao | Quando ajuda | Quando atrapalha |
+|---|---|---|
+| **Monolito** | produto no inicio, dominio mudando, time pequeno | quando ownership, deploy ou escala ja pedem isolamento |
+| **Modular monolith** | separa responsabilidades sem pagar o custo total de rede | quando modulos realmente precisam de autonomia de deploy |
+| **Microservices** | dominios estaveis, ownership claro, escala/compliance diferentes | quando usados cedo demais e transformam simplicidade em latencia distribuida |
+
+### Pecas que costumam entrar nessa decisao
+
+- **API Gateway** para auth, roteamento e observabilidade de borda
+- **BFF** quando canais diferentes pedem respostas diferentes
+- **service-to-service communication** quando a fronteira vira chamada remota
+- **DDD leve** para usar fronteiras de dominio como heuristica, nao como religiao
+
+Aqui o foco nao e reexplicar a mecanica de API Gateway, BFF ou RPC. Essa mecanica ja apareceu na [Fase 1 - Comunicacao](../fase-01-comunicacao/README.md). O foco aqui e decidir **quando o custo operacional dessas fronteiras se paga**.
+
+### Regra pratica
+
+Se dois modulos mudam sempre juntos, escalam juntos e falham juntos, separa-los cedo demais tende a aumentar acoplamento via rede em vez de reduzir acoplamento real.
+
+---
+
+## Como ler esta fase
+
+Esta fase funciona melhor se voce alternar entre principio e caso real: primeiro entenda as `falacias`, `estimativas` e `trade-offs`; depois use os estudos de caso para ver quando essas escolhas realmente se pagam ou viram custo operacional.
 
 ---
 
@@ -529,7 +574,7 @@ e avalie com a rubrica em [`exercicios/desafio_05_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -551,6 +596,13 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | System Design Guidelines | SDA | cap 1, p.27-30 | Modularity (KISS), metrics, TINSTAAFL -- principios para avaliar trade-offs |
 
 ---
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- ByteByteGo - The Big Archive
+- Cracking GAAM Technical Interviews
+- Microservices Architecture Design Patterns
 
 ## Checklist de Competencia
 

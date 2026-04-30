@@ -5,6 +5,18 @@
 
 ---
 
+## O que voce vai aprender
+
+- DNS avancado
+- HTTP/1.0, 1.1, 2 e 3
+- QUIC e HPACK
+- CDN
+- edge caching
+- request routing
+- geo-replication e multi-region
+- erasure coding
+- fluxo completo da URL ate rendering
+
 ## Por que isso importa para SRE/Platform
 
 Voce ja investigou um alerta de latencia alta e descobriu que o problema nao era o backend -- era o usuario no outro lado do planeta fazendo round trip ate a origem para cada asset. Voce ja viu um deploy de invalidacao de cache derrubar a CDN e triplicar a carga no origin server. Voce ja debugou um problema de DNS onde o TTL estava errado e usuarios ficaram apontando para um IP morto por horas.
@@ -15,6 +27,29 @@ A camada de distribuicao global e onde decisoes de cache, DNS e protocolo HTTP i
 - **Resiliencia geografica**: edge nodes continuam servindo mesmo se a origem ficar indisponivel temporariamente
 - **Controle de propagacao**: DNS TTL e cache invalidation determinam a velocidade de failover e rollback
 - **Economia de bandwidth**: conteudo servido do edge custa menos e chega mais rapido
+
+---
+
+## Edge e Request Routing: o verdadeiro tema da fase
+
+Embora DNS, HTTP, CDN e cache aparecam como assuntos separados, esta fase gira em torno de uma pergunta unica:
+
+**como reduzir a distancia percebida entre o usuario e a resposta certa?**
+
+As pecas que respondem essa pergunta sao:
+
+- **DNS** para decidir para onde o usuario aponta
+- **request routing** para escolher a melhor origem ou regiao
+- **edge caching** para responder sem voltar ao origin
+- **multi-region design** para manter latencia e resiliencia em escala global
+
+O ponto nao e apenas servir conteudo estatico. E decidir, em cada camada, o quanto da resposta pode ser empurrado para perto do usuario e o quanto ainda precisa voltar ao core do sistema.
+
+---
+
+## Como ler esta fase
+
+Siga o caminho da request: `DNS`, depois `HTTP/QUIC`, depois `CDN e edge cache`, e so entao `multi-region` e `rendering`. Essa ordem deixa claro onde a latencia entra e em qual camada voce ainda consegue remove-la antes de chegar ao origin.
 
 ---
 
@@ -366,6 +401,8 @@ Exemplo com k=4, m=2 (6 fragmentos totais):
 
 ## O Fluxo Completo: URL ate Rendering
 
+Esta secao e o fechamento da fase porque junta tudo: resolucao DNS, conexao, CDN, cache, origin, assets e rendering. Se voce entender esse fluxo inteiro, voce para de tratar latencia global como "problema de frontend" ou "problema de rede" e passa a trata-la como arquitetura ponta a ponta.
+
 Quando um usuario digita uma URL no browser, a sequencia completa e:
 
 ```
@@ -525,7 +562,7 @@ e avalie com a rubrica em [`exercicios/desafio_07_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -545,6 +582,12 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | AWS CloudFront e load balancers | SDA | cap 9 (livro completo) | CDN na AWS, tipos de load balancer, integracao com CloudFront |
 
 ---
+
+## Livros usados neste modulo
+
+- Web Performance Engineering in the Age of AI
+- System Design on AWS
+- ByteByteGo - The Big Archive
 
 ## Checklist de Competencia
 

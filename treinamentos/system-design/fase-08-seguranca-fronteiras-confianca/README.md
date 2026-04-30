@@ -5,6 +5,19 @@
 
 ---
 
+## O que voce vai aprender
+
+- autenticacao vs autorizacao
+- OAuth 2.0 e OIDC
+- TLS e mTLS
+- JWT
+- rate limiting
+- secrets management
+- multi-tenancy e isolamento
+- zero trust
+- seguranca em pagamentos
+- PCI compliance e tokenizacao
+
 ## Por que isso importa para SRE/Platform
 
 Seguranca arquitetural nao e responsabilidade exclusiva de AppSec. SRE/Platform opera as fronteiras de confianca do sistema: API Gateways, TLS termination, secrets rotation, service mesh, isolamento de tenants. Quando uma credencial vaza, quando um token JWT e aceito sem validacao, quando um tenant acessa dados de outro -- e SRE que recebe o alerta e precisa conter o blast radius.
@@ -18,6 +31,33 @@ A maioria dos incidentes de seguranca em producao nao envolve hackers sofisticad
 - **Isolamento de tenant quebrado** por query sem filtro de `tenant_id`
 
 Entender os mecanismos de seguranca arquitetural e o que te permite operar sistemas multi-tenant com confianca e responder a incidentes de seguranca sem panico.
+
+---
+
+## Zero Trust: a ideia que amarra a fase
+
+Zero trust nao e um produto. E uma postura arquitetural:
+
+- nao confiar automaticamente porque algo esta "dentro da rede"
+- autenticar e autorizar em cada fronteira relevante
+- reduzir privilegio padrao
+- assumir comprometimento parcial como cenario de projeto
+
+Isso costura o resto da fase:
+
+- **mTLS** reduz confianca implicita entre servicos
+- **JWT/OIDC/OAuth** definem identidade e escopo
+- **rate limiting** limita abuso e exaustao de recurso
+- **multi-tenancy e isolamento** impedem que um tenant atravesse a fronteira do outro
+- **secrets management** reduz o raio de uma credencial vazada
+
+Se a Fase 3 pergunta "como o sistema falha sem cair inteiro?", esta fase pergunta "como ele e comprometido sem entregar tudo de uma vez?".
+
+---
+
+## Como ler esta fase
+
+Leia esta fase em tres camadas: `identidade` (AuthN/AuthZ, SSO, OAuth/OIDC), `transporte e credenciais` (TLS, JWT, secrets) e `fronteiras de abuso` (rate limiting, isolamento, pagamentos). Assim a seguranca aparece como fluxo completo, nao como colecao de mecanismos isolados.
 
 ---
 
@@ -361,6 +401,8 @@ Exemplos: Consul, Eureka, Kubernetes DNS + Service.
 
 ## Service Mesh
 
+Service mesh faz sentido aqui porque e uma forma pratica de empurrar zero trust e observabilidade para a comunicacao interna sem reimplementar autenticacao, policy e mTLS em cada servico.
+
 Service mesh e uma camada de infraestrutura para controlar comunicacao service-to-service. Em vez de cada aplicacao implementar retries, timeouts, mTLS, metrics e policy, um proxy sidecar intercepta o trafego e aplica essas regras de forma padronizada.
 
 ### Data plane vs control plane
@@ -395,6 +437,8 @@ Use quando voce tem dezenas de servicos, multiplos times, necessidade forte de m
 ---
 
 ## Seguranca em Pagamentos
+
+Pagamentos aparecem no fim da fase porque concentram quase todos os temas anteriores: identidade, transporte seguro, tokenizacao, autorizacao forte, auditoria e isolamento rigoroso. E o caso em que seguranca deixa de ser camada acessoria e vira parte central do proprio dominio.
 
 Sistemas de pagamento operam sob requisitos de seguranca mais rigorosos. Dois exemplos relevantes:
 
@@ -528,7 +572,7 @@ e avalie com a rubrica em [`exercicios/desafio_08_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -549,6 +593,12 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | Microservice architecture e isolamento | SDA | cap 7 (livro completo) | Arquitetura modular, service boundaries, isolamento entre servicos |
 
 ---
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- ByteByteGo - The Big Archive
+- Microservices Architecture Design Patterns
 
 ## Checklist de Competencia
 

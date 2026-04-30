@@ -6,11 +6,45 @@
 
 ---
 
+## O que voce vai aprender
+
+- vertical vs horizontal
+- scale cube
+- auto-scaling
+- sharding
+- consistent hashing
+- replication e read replicas
+- replication lag
+- capacity planning
+- teoria das filas
+- deployment strategies
+
 ## Por que isso importa para SRE/Platform
 
 Voce ja viu um sistema cair porque "o trafego dobrou e ninguem planejou". Voce ja escalou verticalmente ate bater no teto da maior instancia disponivel. Voce ja discutiu se sharding resolve ou se o problema e que ninguem mediu a capacidade real antes de lancar a feature.
 
 Escalabilidade e a diferenca entre um sistema que cresce com o negocio e um que vira gargalo. Para SRE, nao basta saber que "horizontal e melhor" -- voce precisa saber **quando** escalar vertical, **como** particionar dados sem criar hotspots, **por que** read replicas resolvem 80% dos problemas de leitura, e **quanto** hardware o sistema realmente precisa. Capacity planning nao e chute -- e matematica com numeros reais.
+
+---
+
+## Escala e Entrega Caminham Juntas
+
+Escalabilidade nao e apenas colocar mais CPU ou mais replicas. Em producao, crescer com seguranca tambem exige mudar o sistema sem derrubar sua capacidade.
+
+![Pipeline de entrega segura](../assets/diagrams/delivery-pipeline.svg)
+
+Por isso esta fase inclui deployment strategies:
+
+- um deploy ruim pode reduzir a capacidade efetiva para zero
+- um canary bem monitorado reduz o blast radius da mudanca
+- rollback rapido diminui MTTR
+- feature flags desacoplam deploy tecnico de exposicao ao usuario
+
+---
+
+## Como ler esta fase
+
+Leia esta fase em tres blocos: primeiro aumente capacidade (`vertical`, `horizontal`, `scale cube`), depois distribua carga e dados (`auto-scaling`, `sharding`, `replicas`), e so entao feche com `capacity planning` e `deployment strategies`, que sao a parte operacional de crescer sem perder controle.
 
 ---
 
@@ -302,6 +336,8 @@ Crash antes do passo 4:
 
 Como colocar codigo novo em producao sem derrubar o sistema.
 
+Deployment e delivery entram aqui porque **capacidade sem operabilidade nao escala de forma sustentavel**. Toda vez que o sistema cresce, o risco de uma mudanca mal feita cresce junto.
+
 | Estrategia | Como funciona | Risco | Rollback |
 |---|---|---|---|
 | **Big bang** | Substitui tudo de uma vez | Alto: se falha, afeta 100% dos usuarios | Lento e doloroso |
@@ -316,6 +352,7 @@ Como colocar codigo novo em producao sem derrubar o sistema.
 - **Blue/green** e ideal quando voce precisa de rollback instantaneo e pode pagar pelo dobro da infra durante o deploy.
 - **Canary** e o gold standard para servicos criticos. Expor 1% do trafego a versao nova e monitorar metricas antes de expandir. Se o error rate sobe, rollback automatico.
 - **Feature flags** desacoplam deploy de release. Voce deploya codigo a qualquer hora e ativa a funcionalidade quando quiser, para quem quiser.
+- **CI/CD** nao e so automacao de pipeline. E o mecanismo que reduz tempo entre mudanca, validacao e rollback.
 
 ---
 
@@ -465,7 +502,7 @@ e avalie com a rubrica em [`exercicios/desafio_04_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -486,6 +523,12 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | Load balancing e scaling | SDA | cap 5 (livro completo) | Abordagens detalhadas de scaling e mecanismos de load balancing na AWS |
 
 ---
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- ByteByteGo - The Big Archive
+- Cracking GAAM Technical Interviews
 
 ## Checklist de Competencia
 

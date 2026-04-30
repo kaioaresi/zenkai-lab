@@ -5,6 +5,19 @@
 
 ---
 
+## O que voce vai aprender
+
+- failure modes
+- circuit breaker
+- bulkhead
+- health checks
+- failover
+- redundancia
+- blast radius
+- cell-based architecture
+- leader election
+- quorum, ISR e `min.insync.replicas`
+
 ## Por que isso importa para SRE/Platform
 
 Disponibilidade e tolerancia a falhas sao o nucleo do trabalho de SRE. Tudo que voce opera vai falhar em algum momento -- disco, rede, processo, datacenter inteiro. O que separa um sistema maduro de um fragil e a resposta a essa falha:
@@ -17,6 +30,34 @@ Disponibilidade e tolerancia a falhas sao o nucleo do trabalho de SRE. Tudo que 
 A maioria dos incidentes graves em producao nao e causada por falha de um componente -- e causada pela **propagacao descontrolada** dessa falha. Esta fase te ensina a construir o escudo.
 
 ---
+
+## Como ler esta fase
+
+Esta fase rende mais se voce acompanhar tres perguntas, nesta ordem:
+
+1. Como manter capacidade de resposta quando um componente falha?
+2. Como garantir que a troca de lider ou de primario nao corrompa o estado?
+3. Como limitar o raio da falha antes que ela se espalhe para o resto da plataforma?
+
+Se for sua primeira leitura, foque primeiro em `redundancia`, `failover`, `leader election`, `circuit breaker` e `blast radius`. Os detalhes de replicacao entre datacenters servem melhor como consolidacao no final.
+
+---
+
+## Como esta fase se organiza
+
+Esta fase combina dois blocos que, em muitos cursos, aparecem separados:
+
+1. **resiliencia local**
+timeouts, circuit breaker, bulkhead, health checks, failover e blast radius.
+
+2. **coordenacao distribuida**
+leader election, quorum, fencing, ISR e `min.insync.replicas`.
+
+O motivo para juntar os dois aqui e simples: um sistema altamente disponivel nao depende apenas de ter replicas; depende tambem de saber **quem pode assumir autoridade sem corromper estado** quando a falha acontece.
+
+---
+
+## Parte 1 - Mantendo o Sistema de Pe
 
 ## Redundancia
 
@@ -138,6 +179,8 @@ Apenas APOS confirmacao de que A foi isolado:
 
 ## Leader Election
 
+Leader election entra nesta fase porque disponibilidade real depende de uma resposta robusta para a pergunta: **quem e o lider agora?** Sem isso, failover automatico vira split brain com outro nome.
+
 Em sistemas distribuidos, muitas vezes um unico no precisa ser o **lider** -- quem coordena escritas, quem executa uma tarefa agendada, quem toma decisoes de roteamento. Leader election e o mecanismo para escolher esse no e lidar com a troca quando ele falha.
 
 ### Como funciona
@@ -248,6 +291,10 @@ No Kafka, o controller e o broker responsavel por operacoes administrativas crit
 **Para SRE**: monitore a estabilidade do controller. Trocas frequentes de controller indicam instabilidade no cluster -- pode ser GC pause, network partition, ou ZooKeeper sob pressao.
 
 ---
+
+Se ate aqui o foco foi manter redundancia e autoridade corretas durante a falha, a proxima parte entra nos mecanismos que detectam degradacao cedo e impedem que ela se espalhe pelo caminho critico.
+
+## Parte 2 - Detectando e Contendo a Falha
 
 ## Health Checks
 
@@ -415,6 +462,8 @@ Celulas 1, 3, 4 continuam operando normalmente.
 
 ---
 
+## Parte 3 - Expandindo a Resiliencia para Multiplos Datacenters
+
 ## Cross-Datacenter Replication
 
 Para sobreviver a falhas regionais (datacenter inteiro fora, desastre natural, falha de provider), voce precisa de dados e servicos em multiplas localizacoes.
@@ -570,7 +619,7 @@ e avalie com a rubrica em [`exercicios/desafio_03_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -590,6 +639,13 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | Fault Tolerance: replication e checkpointing | SDA | cap 1, p.18-20 | Replication-based e checkpointing-based fault tolerance, RTO e RPO |
 
 ---
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- Kafka - The Definitive Guide
+- ByteByteGo - The Big Archive
+- Microservices Architecture Design Patterns
 
 ## Checklist de Competencia
 

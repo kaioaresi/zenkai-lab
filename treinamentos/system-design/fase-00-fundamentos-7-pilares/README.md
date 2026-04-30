@@ -5,6 +5,18 @@
 
 ---
 
+## O que voce vai aprender
+
+- o que e system design
+- requisitos funcionais vs nao-funcionais
+- os 7 pilares do curso
+- CAP e PACELC como limites de decisao
+- numeros de latencia e throughput
+- back-of-envelope estimation
+- trade-offs fundamentais
+- mapa de componentes e request flow
+- fundamentos de rede: TCP/IP e DNS basico
+
 ## Por que isso importa para SRE/Platform
 
 Voce ja recebeu um alerta de madrugada porque um servico nao escalou. Voce ja viu um deploy derrubar producao porque ninguem pensou no rollback. Voce ja discutiu se "bota mais maquina" resolve ou se o problema e arquitetural.
@@ -13,9 +25,26 @@ System Design e exatamente isso: o conjunto de decisoes sobre **como componentes
 
 ---
 
+## Como ler esta fase
+
+Esta fase funciona como base do resto do curso. Leia nesta ordem:
+
+1. `o que e system design` e `requisitos`
+2. `7 pilares` e `CAP/PACELC`
+3. `latencia, throughput e estimation`
+4. `mapa de componentes` e `fundamentos de rede`
+
+Se alguma fase posterior parecer abstrata demais, volte para esta. Ela nao existe para esgotar cada topico, e sim para criar o vocabulario e o modelo mental que o restante da trilha vai reutilizar.
+
+---
+
+## Parte 1 - Construindo o Modelo Mental
+
 ## O que e System Design
 
 System Design e o processo de definir a **arquitetura, componentes, fluxos de dados e mecanismos de resiliencia** de um sistema para satisfazer requisitos funcionais e nao-funcionais.
+
+![Modelo mental central do curso](../assets/diagrams/core-mental-model.svg)
 
 Nao e sobre codigo. E sobre **decisoes**:
 
@@ -26,6 +55,26 @@ Nao e sobre codigo. E sobre **decisoes**:
 - **Quanto** custa cada decisao em latencia, consistencia, complexidade operacional
 
 Para SRE/Platform, system design e o que determina se o sistema que voce opera vai ser previsivel e observavel, ou se vai ser uma caixa-preta que te acorda as 3h da manha.
+
+---
+
+## Requisitos Funcionais vs Nao-Funcionais
+
+Antes de falar de banco, cache, fila ou load balancer, voce precisa saber **o que o sistema precisa fazer** e **sob quais restricoes ele precisa fazer isso**.
+
+| Tipo | Pergunta | Exemplos |
+|---|---|---|
+| **Funcional** | O que o sistema precisa entregar? | criar pedido, autenticar usuario, emitir nota, gerar relatorio |
+| **Nao-funcional** | Em quais limites e condicoes isso precisa acontecer? | latencia < 200ms, 99.9% de disponibilidade, RPO=0, custo maximo mensal |
+
+**Erro comum**: desenhar a arquitetura cedo demais a partir da feature principal e descobrir depois que o requisito dominante era outro. Um sistema pode "funcionar" e ainda assim falhar no objetivo do negocio porque nao atende latencia, consistencia, custo, compliance ou operabilidade.
+
+**Regra pratica**:
+
+- requisito funcional define o fluxo principal
+- requisito nao-funcional define o formato da arquitetura
+
+Exemplo: "mostrar saldo" e funcional. "saldo nao pode ficar stale apos transferencia" e nao-funcional. E esse segundo requisito que empurra o sistema para consistencia mais forte, leitura no primario ou confirmacao transacional.
 
 ---
 
@@ -141,7 +190,37 @@ Na pratica, partitions acontecem. Entao a escolha real e entre **CP** (consisten
 
 **Para SRE**: CAP nao e um menu para escolher "dois atributos favoritos". Em producao voce sempre precisa tolerar partition; a decisao real e se, durante uma partition, o sistema prefere recusar operacoes para preservar consistencia (CP) ou continuar respondendo aceitando dados possivelmente stale (AP).
 
-Esta fase apresenta o vocabulario. A Fase 2 aprofunda mecanismos de consistencia, quorum, replication lag e reconciliacao; a Fase 5 introduz PACELC para discutir o comportamento normal do sistema quando nao ha partition.
+Esta fase apresenta o vocabulario. A Fase 2 aprofunda mecanismos de consistencia, quorum, replication lag e reconciliacao.
+
+---
+
+## Parte 2 - Aprendendo a Medir e Comparar
+
+## PACELC: o que acontece quando nao ha partition
+
+CAP explica o comportamento **durante falha de rede**. O problema e que a maior parte da vida do sistema acontece **sem partition**. PACELC existe para responder a pergunta que CAP nao responde: no dia normal, sem falha, o sistema esta otimizando **latencia** ou **consistencia**?
+
+```
+Se houver Partition:
+  escolha entre Availability e Consistency
+
+Else (sem partition):
+  escolha entre Latency e Consistency
+```
+
+Aqui, o objetivo e so fixar a pergunta certa:
+
+- durante falha: prefiro disponibilidade ou consistencia?
+- sem falha: prefiro latencia ou consistencia?
+
+**Por que isso importa**: dois sistemas podem ser "CP" durante falha, mas no dia a dia um deles responder em 5ms com leitura local e outro em 50ms esperando confirmacao remota. PACELC ajuda a conversar sobre esse custo cotidiano sem confundir emergencia com operacao normal.
+
+**Regra pratica**:
+
+- use `L` quando stale e aceitavel e o ganho de latencia muda a experiencia
+- use `C` quando o custo de um dado incorreto e maior que o custo do atraso
+
+Na trilha, PACELC volta com mais detalhes, exemplos e casos reais na [Fase 5 - Trade-offs e Manutenibilidade](../fase-05-trade-offs-manutenibilidade/README.md). Aqui ele fica deliberadamente curto para nao competir com a parte dedicada.
 
 ---
 
@@ -253,7 +332,11 @@ Esses numeros te dizem: um unico servidor com SSD e Redis provavelmente aguenta.
 
 ---
 
+## Parte 3 - Enxergando o Sistema Como Fluxo
+
 ## Mapa Mental: Componentes de um Sistema em Producao
+
+![Mapa de request flow e camadas de decisao](../assets/diagrams/core-mental-model.svg)
 
 ```
 Request -> DNS -> CDN -> Load Balancer -> API Gateway -> Backend -> Database
@@ -365,7 +448,7 @@ Perguntas que voce deve responder:
 
 ```text
 Resposta:
-Como estou executando uma app golang, apenas executar o ss não vai trazer a porta correta, pois o pid pai não vai bater com pid descrito no ss, para isso eu preciso pegar a arvore de dependencias do processo pai e descobrir os processos filho ao qual vão me mostrar o pid filho com a porta correta `ps -ef --forest | grep "<pid pai>"` esse pid filho eu executo um `ss -lntp | grep <id filho>` ai me mostrar qual porta a app está usando, que nesse caso é a '8000'
+Como estou executando uma app golang, apenas executar o ss nao vai trazer a porta correta, pois o pid pai nao vai bater com pid descrito no ss, para isso eu preciso pegar a arvore de dependencias do processo pai e descobrir os processos filho ao qual vao me mostrar o pid filho com a porta correta `ps -ef --forest | grep "<pid pai>"` esse pid filho eu executo um `ss -lntp | grep <id filho>` ai me mostrar qual porta a app esta usando, que nesse caso e a '8000'
 ```
 
 - Existe health check?
@@ -378,13 +461,13 @@ Resposta: sim existe "curl localhost:8000/health"
 - Existe readiness check ou apenas um endpoint que diz que o processo esta vivo?
 
 ```text
-Resposta: Não, apenas liveness
+Resposta: Nao, apenas liveness
 ```
 
 - A aplicacao depende de algum banco, arquivo, fila ou servico local?
 
 ```text
-Resposta: Executando o `ss -lntp`, `ps aux | grep -E ""`, `env | grep -Ei "db|data"`  e `lsoft -i -Np <pid filho>` não identifiquei nenhum outra db no host, possivelmente está salvando local
+Resposta: Executando o `ss -lntp`, `ps aux | grep -E ""`, `env | grep -Ei "db|data"`  e `lsoft -i -Np <pid filho>` nao identifiquei nenhum outra db no host, possivelmente esta salvando local
 ```
 
 #### Passo 3: Logs
@@ -402,25 +485,25 @@ Perguntas que voce deve responder:
 - Consigo ver cada request?
 
 ```text
-Resposta: Não, stdout está exebindo direto no terminal
+Resposta: Nao, stdout esta exebindo direto no terminal
 ```
 
 - O log mostra status HTTP, duracao e erro?
 
 ```text
-Resposta: Não, retorno apenas via resquest
+Resposta: Nao, retorno apenas via resquest
 ```
 
 - Existe `request_id` ou `correlation_id`?
 
 ```text
-Resposta: Não.
+Resposta: Nao.
 ```
 
 - O log permite saber se a falha foi na app, no banco, na fila ou na rede?
 
 ```text
-Resposta: Não.
+Resposta: Nao.
 ```
 
 
@@ -551,7 +634,7 @@ Use o template em [`exercicios/resposta_desafio_00_template.md`](../exercicios/r
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -574,6 +657,13 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | System Design Guidelines | SDA | cap 1, p.27-30 | 5 guidelines: modularity, KISS, metrics, TINSTAAFL, use cases |
 
 ---
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- ByteByteGo - The Big Archive
+- System Design Blueprint
+- System Design (Fundamentos)
 
 ## Checklist de Competencia
 

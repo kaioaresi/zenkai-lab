@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Core mental model</title>
+  <desc id="desc">Modelo mental com requisitos, pilares, numeros e trade-offs convergindo para decisoes de arquitetura.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 15px Arial, sans-serif; fill: #475569; }
+      .box { fill: #ffffff; stroke: #94a3b8; stroke-width: 2; rx: 18; }
+      .good { fill: #dcfce7; stroke: #10b981; stroke-width: 2; rx: 18; }
+      .h { font: 700 18px Arial, sans-serif; fill: #0f172a; }
+      .t { font: 400 14px Arial, sans-serif; fill: #334155; }
+      .line { stroke: #10b981; stroke-width: 4; fill: none; marker-end: url(#arrow); }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#10b981"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" class="bg"/>
+  <text x="70" y="70" class="title">Core Mental Model</text>
+  <text x="70" y="100" class="sub">Toda decisao de arquitetura nasce da combinacao entre requisitos, limites fisicos e trade-offs</text>
+  <rect x="90" y="170" width="260" height="110" class="box"/>
+  <text x="120" y="210" class="h">Requisitos</text>
+  <text x="120" y="238" class="t">funcionais vs nao-funcionais</text>
+  <text x="120" y="260" class="t">latencia, custo, disponibilidade</text>
+  <rect x="470" y="170" width="260" height="110" class="box"/>
+  <text x="500" y="210" class="h">Fisica do sistema</text>
+  <text x="500" y="238" class="t">latencia, throughput, rede, disco</text>
+  <text x="500" y="260" class="t">CAP, PACELC, filas e cache</text>
+  <rect x="850" y="170" width="260" height="110" class="box"/>
+  <text x="880" y="210" class="h">Pilares</text>
+  <text x="880" y="238" class="t">comunicacao, dados, escala, falhas</text>
+  <text x="880" y="260" class="t">seguranca e operacao</text>
+  <path d="M350 225 H460" class="line"/>
+  <path d="M730 225 H840" class="line"/>
+  <rect x="350" y="380" width="500" height="170" class="good"/>
+  <text x="390" y="430" class="h">Decisao arquitetural</text>
+  <text x="390" y="462" class="t">Escolho X porque a restricao dominante e Y.</text>
+  <text x="390" y="486" class="t">Aceito o custo A em troca do beneficio B.</text>
+  <text x="390" y="510" class="t">Se isso falhar, meu primeiro gargalo sera C.</text>
+  <path d="M220 280 C220 350 410 350 410 380" class="line"/>
+  <path d="M600 280 V370" class="line"/>
+  <path d="M980 280 C980 350 790 350 790 380" class="line"/>
+</svg>

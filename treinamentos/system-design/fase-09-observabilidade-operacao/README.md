@@ -5,6 +5,19 @@
 
 ---
 
+## O que voce vai aprender
+
+- logs, metrics e traces
+- pipeline de metricas
+- Prometheus, InfluxDB e TimescaleDB
+- Grafana
+- alerting
+- multi-burn rate alerting
+- SLI, SLO e SLA
+- error budget
+- escolha de bons SLIs
+- operacao em producao
+
 ## Por que isso importa para SRE/Platform
 
 Voce ja passou por um incidente onde o sistema estava "no ar" mas os usuarios reclamavam de lentidao? Ja investigou um problema que comecou 40 minutos antes do primeiro alerta? Ja tentou correlacionar logs de 5 servicos sem um trace ID?
@@ -12,6 +25,34 @@ Voce ja passou por um incidente onde o sistema estava "no ar" mas os usuarios re
 Observabilidade e o que separa **reagir a incidentes** de **antecipar e diagnosticar**. Sem metricas, voce nao sabe que o problema existe. Sem logs estruturados, voce nao sabe o que aconteceu. Sem traces, voce nao sabe onde o tempo foi gasto. E sem alertas bem calibrados, voce ou dorme enquanto producao queima, ou acorda 10 vezes por noite por falsos positivos.
 
 Para SRE/Platform, observabilidade nao e um nice-to-have. E a fundacao de tudo: incident response, capacity planning, SLO tracking, post-mortem com dados reais. Um sistema sem observabilidade e uma caixa-preta que voce opera no escuro.
+
+---
+
+## Observabilidade e Operacao: por que estao na mesma fase
+
+Muita gente aprende logs, metricas e traces como se fossem um modulo isolado. Em producao, isso e incompleto. Observabilidade so prova valor quando fecha o ciclo operacional:
+
+1. detectar degradacao
+2. diagnosticar a causa
+3. priorizar resposta
+4. validar recuperacao
+5. aprender com o incidente
+
+Por isso esta fase une duas perguntas:
+
+- **como eu enxergo o sistema?**
+logs, metrics, traces, dashboards, SLI e SLO.
+
+- **como eu opero o sistema a partir desse sinal?**
+alerting, burn rate, error budget, triagem, capacidade e post-mortem.
+
+Sem a primeira metade, operacao vira intuicao. Sem a segunda, observabilidade vira painel bonito sem efeito real.
+
+---
+
+## Como ler esta fase
+
+Siga esta ordem: primeiro `sinal` (`logs`, `metrics`, `traces`), depois `instrumentacao e armazenamento`, depois `decisao operacional` (`alerting`, `SLI/SLO`, `error budget`). Isso evita estudar ferramentas soltas e ajuda a ligar cada metrica a uma acao real em producao.
 
 ---
 
@@ -263,6 +304,8 @@ Camada de visualizacao que se conecta a multiplos data sources (Prometheus, Infl
 
 ## Alerting
 
+Alerting e a ponte entre observabilidade e operacao. Uma metrica so vira ferramenta de SRE quando ela consegue chamar atencao no momento certo, com contexto suficiente e ruido controlado.
+
 ### Principios de alertas eficazes
 
 Alertas existem para notificar humanos sobre condicoes que exigem acao. Se o alerta nao e acionavel, ele e ruido.
@@ -289,6 +332,8 @@ Se ambas as janelas indicam queima acelerada do budget, o alerta dispara. Isso r
 ---
 
 ## SLI, SLO e SLA
+
+SLI, SLO e SLA aparecem nesta fase porque sao o ponto em que arquitetura, negocio e operacao finalmente passam a falar a mesma lingua. Eles traduzem comportamento tecnico em compromisso observavel.
 
 ### Definicoes
 
@@ -612,7 +657,7 @@ e avalie com a rubrica em [`exercicios/desafio_09_rubrica.md`](../exercicios/des
 
 ## Aprofundamento nos Livros
 
-As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md).
+Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md](../REFERENCIAS.md). As tabelas abaixo ainda usam atalhos curtos para economizar espaco.
 
 ### Leituras para esta fase
 
@@ -631,6 +676,12 @@ As siglas dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md]
 | Reliability: MTBF e MTTR | SDA | cap 1, p.15-16 | Como medir confiabilidade do sistema, relacao com SLOs e alertas |
 
 ---
+
+## Livros usados neste modulo
+
+- System Design on AWS
+- ByteByteGo - The Big Archive
+- Cracking GAAM Technical Interviews
 
 ## Checklist de Competencia
 
