@@ -1,5 +1,7 @@
 package main
 
+import "fmt"
+
 // # Exercício: Filtro Genérico (caso real de backend)
 
 // ## Cenário
@@ -137,6 +139,48 @@ package main
 // Agora implementa o `Filter` e me manda.
 // Vou revisar com foco de produção (legibilidade, performance e nível técnico).
 
-func main() {
+type User struct {
+	Name   string
+	Age    int
+	Active bool
+}
 
+func Filter[T any](items []T, fn func(T) bool) []T {
+	filtered := []T{}
+
+	for _, v := range items {
+		if fn(v) {
+			filtered = append(filtered, v)
+		}
+	}
+
+	return filtered
+}
+
+func CheckUserActive(u User) bool {
+	return u.Active
+}
+
+func main() {
+	// Case 1
+	users := []User{
+		{"Kaio", 30, true},
+		{"Ana", 22, false},
+		{"João", 40, true},
+	}
+
+	activeUsers := Filter(users, func(u User) bool {
+		return u.Active
+	})
+
+	fmt.Println("Users => ", activeUsers)
+
+	// Case 2
+	numbers := []int{1, 2, 3, 4, 5, 6}
+
+	even := Filter(numbers, func(n int) bool {
+		return n%2 == 0
+	})
+
+	fmt.Println(even) // [2 4 6]
 }
