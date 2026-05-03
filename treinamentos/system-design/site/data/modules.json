@@ -1,0 +1,145 @@
+[
+  {
+    "id": "fase-00",
+    "title": "Fase 0 - Fundamentos dos 7 Pilares",
+    "summary": "Modelo mental, requisitos, pilares, CAP/PACELC, latência, throughput e fundamentos de rede.",
+    "contentPath": "../fase-00-fundamentos-7-pilares/README.md",
+    "questions": [
+      "Quais decisões arquiteturais desta fase mais impactam operação e SRE no dia a dia?",
+      "Onde eu exigiria consistência forte e onde aceitaria consistência eventual?",
+      "Quais métricas ou números desta fase eu preciso memorizar ou revisar?"
+    ]
+  },
+  {
+    "id": "fase-01",
+    "title": "Fase 1 - Comunicação",
+    "summary": "Síncrono vs assíncrono, HTTP, gRPC, filas, streaming, retries, backpressure e delivery semantics.",
+    "contentPath": "../fase-01-comunicacao/README.md",
+    "questions": [
+      "Quando comunicação síncrona é aceitável no meu contexto e quando ela vira risco operacional?",
+      "Como eu evitaria retry storm, timeouts ruins e cascading failure?",
+      "Que trade-offs existem entre fila, pub/sub e streaming para os casos deste módulo?"
+    ]
+  },
+  {
+    "id": "fase-01b",
+    "title": "Fase 1B - Fronteiras de API e Composição",
+    "summary": "API Gateway, BFF, composição, autenticação na borda, routing e observabilidade de entrada.",
+    "contentPath": "../fase-01b-fronteiras-apis/README.md",
+    "questions": [
+      "Quais responsabilidades devem ficar na borda e quais não devem?",
+      "Quando um BFF simplifica a experiência e quando só adiciona acoplamento?",
+      "Que sinais de observabilidade eu preciso capturar já na entrada do sistema?"
+    ]
+  },
+  {
+    "id": "fase-02",
+    "title": "Fase 2 - Modelagem de Dados e Consistência",
+    "summary": "Transações, MVCC, replicação, CQRS, event sourcing, SQL/NoSQL e chaves de partição.",
+    "contentPath": "../fase-02-consistencia/README.md",
+    "questions": [
+      "Quais dados do meu sistema exigem consistência forte e por quê?",
+      "Como replicação, quorum ou lag afetam leitura e escrita neste módulo?",
+      "Em que cenário CQRS ou event sourcing fariam sentido para mim?"
+    ]
+  },
+  {
+    "id": "fase-03",
+    "title": "Fase 3 - Resiliência e Tolerância a Falhas",
+    "summary": "Failure modes, circuit breaker, bulkhead, health checks, failover e blast radius.",
+    "contentPath": "../fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md",
+    "questions": [
+      "Quais falhas preciso assumir como inevitáveis e como reduzir seu impacto?",
+      "Onde circuit breaker, timeout e bulkhead entram no meu desenho?",
+      "Como eu detectaria degradação antes de virar indisponibilidade total?"
+    ]
+  },
+  {
+    "id": "fase-04",
+    "title": "Fase 4 - Escalabilidade e Capacidade",
+    "summary": "Scale up vs scale out, sharding, replicas, filas, capacidade e teoria das filas.",
+    "contentPath": "../fase-04-escalabilidade/README.md",
+    "questions": [
+      "Qual é o primeiro gargalo provável de capacidade do meu sistema?",
+      "Que métrica deveria acionar scale out neste contexto?",
+      "Onde a escalabilidade adiciona complexidade operacional que talvez ainda não valha?"
+    ]
+  },
+  {
+    "id": "fase-05",
+    "title": "Fase 5 - Trade-offs e Manutenibilidade",
+    "summary": "Decisões arquiteturais, complexidade operacional, evolução e custo de manutenção.",
+    "contentPath": "../fase-05-trade-offs-manutenibilidade/README.md",
+    "questions": [
+      "Qual trade-off eu tenderia a errar por preferência técnica em vez de necessidade real?",
+      "Que parte da arquitetura ficaria cara de operar ou evoluir?",
+      "Como simplificar sem perder requisitos realmente importantes?"
+    ]
+  },
+  {
+    "id": "fase-06",
+    "title": "Fase 6 - Performance e Cache",
+    "summary": "Latência, throughput, estratégias de cache, invalidação, Redis, Memcached e falhas comuns.",
+    "contentPath": "../fase-06-performance-cache/README.md",
+    "questions": [
+      "Onde cache ajuda de verdade e onde ele mascara um problema estrutural?",
+      "Qual estratégia de invalidação faz mais sentido para dados críticos deste módulo?",
+      "Que métrica usaria para provar ganho real de performance?"
+    ]
+  },
+  {
+    "id": "fase-07",
+    "title": "Fase 7 - Distribuição Global e Edge",
+    "summary": "DNS avançado, CDN, multi-region, roteamento e consistência em escala global.",
+    "contentPath": "../fase-07-distribuicao-global/README.md",
+    "questions": [
+      "Quando vale introduzir multi-region e quando isso é overengineering?",
+      "Que problemas de latência e roteamento a borda resolve neste cenário?",
+      "Quais trade-offs de consistência aparecem quando o sistema se distribui globalmente?"
+    ]
+  },
+  {
+    "id": "fase-08",
+    "title": "Fase 8 - Segurança e Fronteiras de Confiança",
+    "summary": "Auth, OAuth/OIDC, TLS, JWT, rate limiting, segredos, isolamento e pagamentos.",
+    "contentPath": "../fase-08-seguranca-fronteiras-confianca/README.md",
+    "questions": [
+      "Qual é a fronteira de confiança mais sensível deste módulo?",
+      "Onde autenticação e autorização precisam ser separadas com clareza?",
+      "Que abuso eu deveria esperar e bloquear antes de chegar ao core do sistema?"
+    ]
+  },
+  {
+    "id": "fase-09",
+    "title": "Fase 9 - Observabilidade e Operação",
+    "summary": "Logs, métricas, traces, alertas, SLI/SLO/SLA e error budget.",
+    "contentPath": "../fase-09-observabilidade-operacao/README.md",
+    "questions": [
+      "Quais sinais me diriam rapidamente que o sistema está saudável ou degradando?",
+      "Como distinguir métricas úteis de ruído operacional?",
+      "Que SLI/SLO faria sentido prometer e acompanhar neste domínio?"
+    ]
+  },
+  {
+    "id": "desafio-final",
+    "title": "Desafio Final - O Arquiteto",
+    "summary": "Consolidação prática da trilha em uma arquitetura completa com justificativas e trade-offs.",
+    "contentPath": "../desafio-final/README.md",
+    "questions": [
+      "Quais decisões do desafio final eu consigo defender com clareza e quais ainda estão frágeis?",
+      "Onde o MVP proposto assume riscos aceitáveis e onde o risco está subestimado?",
+      "Se eu tivesse que cortar escopo, o que sairia primeiro sem violar os requisitos centrais?"
+    ]
+  },
+  {
+    "id": "guia-staff",
+    "title": "Guia de Entrevista Staff",
+    "summary": "Roteiros, estimativas, modelagem, gargalos, ambiguidades e defesa de trade-offs.",
+    "contentPath": "../guia-entrevista-staff/README.md",
+    "questions": [
+      "Que lacunas de raciocínio técnico aparecem quando tento responder como staff?",
+      "Quais perguntas eu deveria fazer antes de propor arquitetura em uma entrevista?",
+      "Como defender um trade-off de forma objetiva e não genérica?"
+    ]
+  }
+]
