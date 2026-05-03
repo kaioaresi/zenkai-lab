@@ -1,0 +1,174 @@
+{
+  "modules": {
+    "01-fundamentos/modulo-01-llms-visao-geral.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "Explique em 1 ou 2 frases o que um LLM faz.",
+        "expected": "Um LLM estima, passo a passo, qual token tem maior probabilidade de vir em seguida dado o contexto anterior."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Por que dizer que um LLM e apenas uma base de dados esta errado?",
+        "expected": "Porque ele nao consulta fatos linha a linha. Ele gera saidas com base em padroes aprendidos e probabilidades condicionadas ao contexto."
+      },
+      {
+        "id": "q3",
+        "type": "open",
+        "difficulty": "diagnostico",
+        "prompt": "Qual a diferenca entre contexto e memoria permanente em um LLM?",
+        "expected": "Contexto e a faixa temporaria de tokens visiveis naquela execucao. Nao e memoria persistente nem aprendizado permanente do modelo."
+      }
+    ],
+    "01-fundamentos/modulo-02-tokens-e-tokenizacao.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "Por que token nao e necessariamente a mesma coisa que palavra?",
+        "expected": "Porque o tokenizador pode quebrar o texto em palavras inteiras, subpartes de palavras, pontuacao, numeros ou outros fragmentos processaveis pelo modelo."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Como a tokenizacao afeta custo e limite de contexto em uma aplicacao com LLM?",
+        "expected": "Quanto mais tokens uma entrada gera, maior tende a ser o custo e maior o consumo da janela de contexto, mesmo que o texto pareca curto para um humano."
+      }
+    ],
+    "01-fundamentos/modulo-03-embeddings.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "O que um embedding representa em termos simples?",
+        "expected": "Um embedding e uma representacao numerica densa que posiciona um item em um espaco vetorial de forma que relacoes de similaridade possam ser medidas."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Por que embeddings sao uteis em busca semantica e RAG?",
+        "expected": "Porque permitem comparar proximidade semantica entre consulta e documentos, recuperando itens relacionados pelo significado e nao apenas por coincidencia lexical."
+      }
+    ],
+    "01-fundamentos/modulo-04-arquitetura-transformer.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "Qual problema central o mecanismo de atencao ajuda a resolver no Transformer?",
+        "expected": "Ele ajuda o modelo a medir quais partes do contexto sao mais relevantes para interpretar cada token, inclusive em dependencias distantes na sequencia."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Por que entender o Transformer importa para custo e comportamento de LLMs em sistemas reais?",
+        "expected": "Porque a forma como o modelo processa contexto, atencao e paralelismo afeta latencia, consumo de recursos, limites praticos de contexto e qualidade da resposta."
+      },
+      {
+        "id": "q3",
+        "type": "open",
+        "difficulty": "diagnostico",
+        "prompt": "O que muda quando um token e interpretado de forma contextual e nao isolada?",
+        "expected": "O significado daquele token passa a depender das relacoes com os outros tokens da sequencia, e nao apenas de um valor fixo ou local."
+      }
+    ],
+    "01-fundamentos/modulo-05-janela-de-contexto.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "O que e a janela de contexto de um LLM?",
+        "expected": "E a quantidade de tokens que o modelo consegue considerar naquela execucao como area de trabalho temporaria para entender a entrada e gerar a saida."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Como uma janela de contexto mal usada pode piorar uma aplicacao com LLM?",
+        "expected": "Ela pode aumentar custo e latencia, diluir informacoes importantes em meio a ruido e ainda truncar dados relevantes quando o limite de tokens e atingido."
+      },
+      {
+        "id": "q3",
+        "type": "open",
+        "difficulty": "diagnostico",
+        "prompt": "Por que contexto nao deve ser tratado como memoria permanente?",
+        "expected": "Porque ele so vale dentro da execucao atual e pode perder efeito, ser resumido ou ser truncado; nao representa aprendizado persistente do modelo."
+      }
+    ],
+    "01-fundamentos/modulo-06-inferencia-e-decoding.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "Qual a diferenca entre prever logits e decidir o token final gerado?",
+        "expected": "Os logits expressam as pontuacoes ou probabilidades relativas dos proximos tokens possiveis; o decoding define como um deles sera escolhido para compor a saida."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Como parametros como temperature e top-p mudam o comportamento de uma resposta?",
+        "expected": "Eles alteram o grau de exploracao na escolha do proximo token, tornando a saida mais deterministica ou mais variada dependendo da configuracao."
+      },
+      {
+        "id": "q3",
+        "type": "open",
+        "difficulty": "diagnostico",
+        "prompt": "Quando uma resposta ruim pode ser problema de decoding e nao do conhecimento do modelo?",
+        "expected": "Quando o modelo parece saber o assunto, mas a politica de geracao favorece variacao excessiva, escolhas instaveis ou formato inadequado na resposta final."
+      }
+    ],
+    "01-fundamentos/modulo-07-pos-treinamento-e-alignment.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "Qual o papel do pos-treinamento em um LLM?",
+        "expected": "Ajustar o comportamento do modelo apos o pre-treinamento para seguir instrucoes, responder de forma mais util e alinhar melhor a saida a preferencias desejadas."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Por que um modelo base e um modelo instruido podem responder de formas muito diferentes ao mesmo prompt?",
+        "expected": "Porque o pos-treinamento muda a forma como o modelo interpreta pedidos, formatos e preferencias de resposta, mesmo sem alterar a definicao basica da tarefa autoregressiva."
+      },
+      {
+        "id": "q3",
+        "type": "open",
+        "difficulty": "diagnostico",
+        "prompt": "Como distinguir um problema de alinhamento de um problema de falta de contexto?",
+        "expected": "Problema de alinhamento afeta a forma de obedecer, priorizar e formatar a resposta; falta de contexto afeta o acesso a informacoes relevantes para responder bem."
+      }
+    ],
+    "01-fundamentos/modulo-08-overfitting-e-underfitting-em-llms.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "Em termos simples, o que sao overfitting e underfitting no contexto de LLMs?",
+        "expected": "Underfitting indica capacidade insuficiente para capturar o padrao necessario; overfitting indica ajuste excessivo a um conjunto estreito, com perda de generalizacao."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Por que esses conceitos importam quando se pensa em fine-tuning ou adaptacao de um modelo?",
+        "expected": "Porque ajudam a diagnosticar se o modelo precisa de melhor contexto, melhores dados, ajuste adicional ou se ja esta se especializando demais e piorando fora do nicho treinado."
+      },
+      {
+        "id": "q3",
+        "type": "open",
+        "difficulty": "diagnostico",
+        "prompt": "Como evitar confundir erro de modelo com erro de prompt ou de contexto?",
+        "expected": "E preciso comparar cenarios e isolar variaveis: testar prompts, contexto fornecido e comportamento geral antes de concluir que o limite esta no modelo em si."
+      }
+    ]
+  }
+}

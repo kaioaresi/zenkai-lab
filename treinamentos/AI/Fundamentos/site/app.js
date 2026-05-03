@@ -10,6 +10,7 @@ let mermaidLoader = null;
 
 const state = {
   contentIndex: null,
+  questionsIndex: null,
   moduleOrder: [],
   moduleMap: new Map(),
   phaseMap: new Map(),
@@ -28,7 +29,9 @@ const elements = {
   phaseKicker: document.getElementById("phase-kicker"),
   statusPill: document.getElementById("status-pill"),
   moduleContent: document.getElementById("module-content"),
+  moduleQuestions: document.getElementById("module-questions"),
   moduleMeta: document.getElementById("module-meta"),
+  questionsList: document.getElementById("questions-list"),
   checkpointList: document.getElementById("checkpoint-list"),
   moduleNotes: document.getElementById("module-notes"),
   completeButton: document.getElementById("complete-button"),
@@ -50,12 +53,17 @@ boot().catch((error) => {
 });
 
 async function boot() {
-  const response = await fetch("./content-index.json");
-  if (!response.ok) {
+  const [contentResponse, questionsResponse] = await Promise.all([
+    fetch("./content-index.json"),
+    fetch("./questions.json")
+  ]);
+
+  if (!contentResponse.ok) {
     throw new Error("Nao foi possivel carregar o indice de conteudo.");
   }
 
-  state.contentIndex = await response.json();
+  state.contentIndex = await contentResponse.json();
+  state.questionsIndex = questionsResponse.ok ? await questionsResponse.json() : { modules: {} };
   hydrateMaps();
   bindEvents();
   renderNavigation();
@@ -290,6 +298,8 @@ async function renderModule(moduleId) {
   elements.pageTitle.textContent = module.title;
   elements.pageSubtitle.textContent = "Leitura do modulo, checkpoints e anotacoes do aluno.";
   elements.moduleContent.innerHTML = "<p class=\"empty-state\">Carregando modulo...</p>";
+  elements.moduleQuestions.classList.add("hidden");
+  elements.questionsList.innerHTML = "";
   scrollToModuleTop();
 
   const phase = state.phaseMap.get(module.phaseId);
@@ -316,6 +326,7 @@ async function renderModule(moduleId) {
     const markdown = await response.text();
     elements.moduleContent.innerHTML = renderMarkdown(markdown, module.path);
     await renderMermaidDiagrams();
+    renderQuestions(moduleId);
   } catch (error) {
     elements.moduleContent.innerHTML = `
       <p class="empty-state">
@@ -478,6 +489,7 @@ function createEmptyProgress() {
     currentModule: null,
     completedModules: [],
     notes: {},
+    questionAnswers: {},
     checkpoints: {},
     updatedAt: null
   };
@@ -491,6 +503,10 @@ function normalizeProgress(data) {
       ? uniqueList(data.completedModules.filter((item) => typeof item === "string"))
       : [],
     notes: typeof data?.notes === "object" && data.notes !== null ? data.notes : {},
+    questionAnswers:
+      typeof data?.questionAnswers === "object" && data.questionAnswers !== null
+        ? data.questionAnswers
+        : {},
     checkpoints:
       typeof data?.checkpoints === "object" && data.checkpoints !== null ? data.checkpoints : {},
     updatedAt: typeof data?.updatedAt === "string" ? data.updatedAt : null
@@ -703,4 +719,100 @@ async function getMermaid() {
 function scrollToModuleTop() {
   window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   elements.moduleView.scrollIntoView({ block: "start", behavior: "auto" });
+}
+
+function renderQuestions(moduleId) {
+  const questions = state.questionsIndex?.modules?.[moduleId] || [];
+  if (!questions.length) {
+    elements.moduleQuestions.classList.add("hidden");
+    elements.questionsList.innerHTML = "";
+    return;
+  }
+
+  const answers = state.progress.questionAnswers[moduleId] || {};
+  elements.moduleQuestions.classList.remove("hidden");
+  elements.questionsList.innerHTML = questions
+    .map((question, index) => {
+      const saved = answers[question.id] || {};
+      const assessment = saved.selfAssessment || "";
+      return `
+        <article class="question-card">
+          <div class="question-head">
+            <span class="question-index">Pergunta ${index + 1}</span>
+            <span class="question-tag">${escapeHtml(question.difficulty || "geral")}</span>
+          </div>
+          <h4>${escapeHtml(question.prompt)}</h4>
+          <textarea
+            class="question-answer-input"
+            data-question-answer="${escapeAttribute(question.id)}"
+            rows="5"
+            placeholder="Escreva sua resposta aqui."
+          >${escapeHtml(saved.answer || "")}</textarea>
+          <div class="question-actions">
+            <button
+              class="secondary-button question-toggle-answer"
+              type="button"
+              data-question-toggle="${escapeAttribute(question.id)}"
+            >
+              Ver resposta esperada
+            </button>
+            <select class="question-assessment" data-question-assessment="${escapeAttribute(question.id)}">
+              <option value="">Autoavaliacao</option>
+              <option value="Acertei" ${assessment === "Acertei" ? "selected" : ""}>Acertei</option>
+              <option value="Parcial" ${assessment === "Parcial" ? "selected" : ""}>Parcial</option>
+              <option value="Revisar" ${assessment === "Revisar" ? "selected" : ""}>Revisar</option>
+            </select>
+          </div>
+          <div class="question-expected hidden" data-question-expected="${escapeAttribute(question.id)}">
+            <strong>Resposta esperada</strong>
+            <p>${escapeHtml(question.expected)}</p>
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  bindQuestionEvents(moduleId);
+}
+
+function bindQuestionEvents(moduleId) {
+  for (const input of elements.questionsList.querySelectorAll("[data-question-answer]")) {
+    input.addEventListener("blur", (event) => {
+      const questionId = event.target.dataset.questionAnswer;
+      updateQuestionProgress(moduleId, questionId, { answer: event.target.value.trim() });
+    });
+  }
+
+  for (const select of elements.questionsList.querySelectorAll("[data-question-assessment]")) {
+    select.addEventListener("change", (event) => {
+      const questionId = event.target.dataset.questionAssessment;
+      updateQuestionProgress(moduleId, questionId, { selfAssessment: event.target.value });
+    });
+  }
+
+  for (const button of elements.questionsList.querySelectorAll("[data-question-toggle]")) {
+    button.addEventListener("click", (event) => {
+      const questionId = event.target.dataset.questionToggle;
+      const expected = elements.questionsList.querySelector(
+        `[data-question-expected="${CSS.escape(questionId)}"]`
+      );
+      const isHidden = expected.classList.contains("hidden");
+      expected.classList.toggle("hidden");
+      event.target.textContent = isHidden ? "Ocultar resposta esperada" : "Ver resposta esperada";
+    });
+  }
+}
+
+function updateQuestionProgress(moduleId, questionId, patch) {
+  if (!state.progress.questionAnswers[moduleId]) {
+    state.progress.questionAnswers[moduleId] = {};
+  }
+  const current = state.progress.questionAnswers[moduleId][questionId] || {};
+  state.progress.questionAnswers[moduleId][questionId] = {
+    ...current,
+    ...patch
+  };
+  state.progress.currentModule = moduleId;
+  touchProgress();
+  persistProgress();
 }
