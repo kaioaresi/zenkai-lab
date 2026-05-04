@@ -302,7 +302,17 @@ Mitigacoes simples:
 
 ## Idempotencia: defesa contra retry perigoso
 
-Retries sao normais. O problema e repetir uma operacao que muda estado.
+Idempotencia significa que **executar a mesma operacao mais de uma vez produz o mesmo resultado final**.
+
+Isso e diferente de "nao fazer retry". Em sistemas reais, retry acontece por varios motivos:
+
+- o cliente perdeu a conexao
+- o gateway deu timeout
+- o worker caiu depois de processar
+- a fila entregou a mesma mensagem de novo
+- o load balancer trocou a conexao
+
+O problema nao e repetir uma leitura. Repetir `GET /pedido/123` normalmente nao muda nada. O problema e repetir uma operacao que muda estado: cobrar, criar pedido, reservar estoque, transferir saldo.
 
 Exemplo de falha:
 
@@ -320,7 +330,11 @@ sequenceDiagram
     API->>Payment: cobrar de novo
 ```
 
-Solucao: idempotency key.
+O cliente nao sabe se a primeira cobranca falhou ou se apenas a resposta se perdeu. Se ele tentar de novo sem protecao, pode cobrar duas vezes.
+
+### Solucao: idempotency key
+
+Uma idempotency key e um identificador unico gerado pelo cliente para uma tentativa logica de operacao. O servidor guarda o resultado associado a essa key.
 
 ```mermaid
 sequenceDiagram
@@ -343,6 +357,26 @@ sequenceDiagram
 
 **Por que isso importa**: se o cliente, gateway ou worker repetir a request, o sistema retorna o mesmo resultado em vez de executar a acao duas vezes.
 
+### Design basico
+
+```mermaid
+flowchart LR
+    Request[Request com Idempotency-Key] --> Check{Key existe?}
+    Check -->|sim| Previous[Retorna resultado salvo]
+    Check -->|nao| Lock[Reserva key / lock]
+    Lock --> Execute[Executa operacao]
+    Execute --> Save[Salva resultado]
+    Save --> Response[Retorna resposta]
+```
+
+Detalhes que importam:
+
+- a key deve representar uma operacao logica, nao uma request qualquer
+- o servidor precisa salvar status e resposta, nao apenas "ja vi essa key"
+- duas requests simultaneas com a mesma key precisam ser serializadas ou bloqueadas
+- o TTL da key deve cobrir a janela maxima de retry
+- se o payload mudar para a mesma key, o servidor deve rejeitar ou tratar como erro
+
 Use idempotencia em:
 
 - pagamento
@@ -352,9 +386,13 @@ Use idempotencia em:
 - envio de mensagem critica
 - processamento de eventos at-least-once
 
+**Erro comum**: achar que idempotencia e apenas "deduplicar por request_id". Deduplicacao remove repeticoes observadas. Idempotencia define o contrato: repetir a mesma intencao retorna o mesmo resultado e nao duplica efeito.
+
 ---
 
 ## Transacao, saga e compensacao
+
+Esta decisao responde uma pergunta: **a mudanca de estado acontece em uma unica fronteira transacional ou atravessa varios servicos?**
 
 ### Quando transacao simples basta
 
@@ -368,7 +406,24 @@ BEGIN
 COMMIT
 ```
 
-**Por que faz sentido**: uma unica fronteira transacional e simples, forte e facil de auditar.
+**Por que faz sentido**: uma unica fronteira transacional e simples, forte e facil de auditar. Ou tudo confirma, ou nada confirma.
+
+```mermaid
+flowchart LR
+    API[API] --> DB[(Mesmo banco)]
+    DB --> Order[Criar pedido]
+    DB --> Stock[Debitar estoque]
+    DB --> Payment[Registrar pagamento pendente]
+```
+
+Use transacao local quando:
+
+- os dados estao no mesmo banco
+- a duracao da operacao e curta
+- voce precisa de atomicidade real
+- rollback simples resolve a falha
+
+Evite transacao longa para esperar usuario, chamada externa, webhook ou servico de pagamento. Transacao nao deve ficar aberta esperando o mundo.
 
 ### Quando saga entra
 
@@ -384,31 +439,79 @@ flowchart LR
 
 **Por que faz sentido**: nao tenta manter uma transacao distribuida longa entre servicos. Cada etapa confirma localmente e, se algo falhar, executa compensacao.
 
+Exemplo de estados:
+
+| Etapa | Estado criado | Compensacao se falhar depois |
+|---|---|---|
+| criar pedido | `PENDING` | cancelar pedido |
+| reservar estoque | `RESERVED` | liberar estoque |
+| autorizar pagamento | `AUTHORIZED` | cancelar autorizacao |
+| confirmar pedido | `CONFIRMED` | abrir reconciliacao se confirmacao parcial |
+
 **Custo**: voce precisa desenhar estados intermediarios, compensacoes, timeout e reconciliacao.
 
-**Regra pratica**: se tudo cabe em um banco, prefira transacao local. Se atravessa servicos, pense em saga e compensacao.
+### Duas formas comuns
+
+| Modelo | Como funciona | Quando usar |
+|---|---|---|
+| **Orquestrada** | um coordenador chama cada etapa | fluxo de negocio claro e centralizado |
+| **Coreografada** | eventos disparam proximas etapas | times independentes e fluxo mais distribuido |
+
+Para visao macro, prefira entender a ideia: saga nao garante "tudo junto agora"; ela garante progresso controlado, compensacao e reconciliacao.
+
+**Regra pratica**: se tudo cabe em um banco, prefira transacao local. Se atravessa servicos, pense em saga e compensacao. Se a compensacao nao e possivel, talvez voce precise redesenhar o fluxo para reservar/autorizar antes de confirmar.
 
 ---
 
 ## Modelagem macro: access patterns first
 
-Nao comece pelo diagrama ER. Comece pelas perguntas que o sistema precisa responder.
+Access pattern e a forma concreta como o produto le e escreve dados. Nao e "temos usuarios e pedidos"; e "listar os ultimos 20 pedidos de um usuario ordenados por data".
+
+Nao comece pelo diagrama ER. Comece pelas perguntas que o sistema precisa responder em producao:
+
+- quem consulta?
+- por qual chave?
+- com qual filtro?
+- com qual ordenacao?
+- com qual volume?
+- com qual latencia alvo?
+- com que consistencia?
 
 Exemplo de e-commerce:
 
-| Pergunta | Implicacao de modelo |
-|---|---|
-| buscar produto por categoria | indice por categoria |
-| listar pedidos de um usuario | chave por usuario + data |
-| encontrar pedido por id | chave direta por pedido |
-| calcular ranking de produto | visao/materializacao separada |
-| auditar pagamento | log/ledger append-only |
+| Access pattern | Implicacao de modelo | Por que |
+|---|---|---|
+| buscar produto por categoria | indice/visao por categoria | evita scan em todos os produtos |
+| listar pedidos de um usuario por data | chave `user_id + created_at` | atende a tela principal de historico |
+| encontrar pedido por id | chave direta por `order_id` | lookup pontual deve ser barato |
+| calcular ranking de produto | visao/materializacao separada | ranking e agregacao, nao transacao principal |
+| auditar pagamento | log/ledger append-only | auditoria precisa preservar historico |
 
 **Por que isso importa**: um modelo bonito que nao atende as queries reais vira problema de performance. Em bancos distribuidos, query errada vira scan caro, hot partition ou indice impossivel.
+
+### Exemplo de erro
+
+Modelo inicial:
+
+```text
+orders(order_id, user_id, status, created_at, total)
+```
+
+Parece bom. Mas a tela principal precisa:
+
+```text
+listar pedidos do usuario 123 dos ultimos 90 dias, ordenados do mais novo para o mais antigo
+```
+
+Se o banco nao tem acesso eficiente por `user_id + created_at`, a aplicacao pode acabar fazendo scan por data, filtrando na aplicacao ou criando indice tarde demais.
+
+**Regra pratica**: antes de escolher banco, liste as 5 queries mais importantes. O modelo deve nascer dessas queries.
 
 ---
 
 ## SQL vs NoSQL em alto nivel
+
+Essa decisao nao e "qual banco e melhor?". A pergunta correta e: **qual contrato de dados o dominio precisa agora?**
 
 | Use SQL quando | Use NoSQL quando |
 |---|---|
@@ -418,12 +521,52 @@ Exemplo de e-commerce:
 | consistencia e integridade sao prioridade | baixa latencia e volume sao prioridade |
 | equipe conhece bem modelagem relacional | voce aceita modelar por query |
 
+### Exemplo pratico
+
+Para um checkout inicial:
+
+```text
+usuarios -> pedidos -> pagamentos -> itens do pedido
+```
+
+SQL costuma ser melhor porque:
+
+- relacoes importam
+- transacao local ajuda
+- queries ainda podem mudar
+- integridade e auditoria sao importantes
+
+Para uma tabela de eventos de tracking em altissimo volume:
+
+```text
+eventos por device_id + timestamp
+```
+
+NoSQL/time-series pode fazer mais sentido porque:
+
+- access pattern e previsivel
+- escrita e massiva
+- consulta e por chave/tempo
+- joins nao sao importantes
+
 Erros comuns:
 
 - usar NoSQL para fugir de modelagem
 - usar SQL com joins enormes em caminho critico de alta escala
 - escolher banco por moda, nao por access pattern
 - ignorar consistencia necessaria do dominio
+- assumir que NoSQL nao tem schema; ele tem schema implicito no codigo e nas queries
+
+### Perguntas de decisao
+
+| Pergunta | Tende para |
+|---|---|
+| preciso mudar consultas com frequencia? | SQL |
+| preciso de transacao entre varias tabelas? | SQL |
+| minha query principal e sempre por chave conhecida? | NoSQL |
+| volume de escrita e enorme e relacoes sao simples? | NoSQL |
+| preciso de joins complexos/ad hoc? | SQL |
+| aceito duplicar dados para ler rapido? | NoSQL |
 
 **Regra pratica**: para MVP e dominio incerto, SQL costuma ser a escolha mais segura. NoSQL entra quando escala, latencia ou padrao de acesso justificam o custo de modelar por query.
 
