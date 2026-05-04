@@ -4,12 +4,13 @@
 # Uso: make <comando>
 # ============================================================
 
-.PHONY: setup install install-go lab-go lab0 lab0-test lab0-go lab0-test-go lab1-sync lab1-async lab1-compare lab1-sync-go lab1-async-go lab1-compare-go lab2-strong-go lab2-eventual-go lab2-compare-go lab3-go lab4-single lab4-scaled lab4-down lab4-go lab4-bench-go lab5-go lab5-test-go lab6-go redis-up redis-down lab7-session-go lab7-pubsub-go lab7-leaderboard-go lab7-rate-limit-go lab7-cdn-go lab8-auth-go lab8-rate-limit-go lab8-tenant-go lab9-metrics-go lab9-logging-go lab9-tracing-go test-labs-go projeto-up projeto-down help clean
+.PHONY: setup install install-go site lab-go lab0 lab0-test lab0-go lab0-test-go lab1-sync lab1-async lab1-compare lab1-sync-go lab1-async-go lab1-compare-go lab2-strong-go lab2-eventual-go lab2-compare-go lab3-go lab4-single lab4-scaled lab4-down lab4-go lab4-bench-go lab5-go lab5-test-go lab6-go redis-up redis-down lab7-session-go lab7-pubsub-go lab7-leaderboard-go lab7-rate-limit-go lab7-cdn-go lab8-auth-go lab8-rate-limit-go lab8-tenant-go lab9-metrics-go lab9-logging-go lab9-tracing-go test-labs-go projeto-up projeto-down help clean
 
 PYTHON = python3
 PIP = pip
 GO = go
 GO_LABS_DIR = labs-golang
+PORT ?= 8765
 export GOCACHE := /tmp/system-design-go-build-cache
 
 # --- Setup ---
@@ -21,6 +22,9 @@ install:
 
 install-go:
 	find $(GO_LABS_DIR) -name go.mod -execdir $(GO) mod download \;
+
+site:
+	$(PYTHON) -m http.server $(PORT)
 
 lab-go:
 	cd $(GO_LABS_DIR) && $(GO) run ./$(LAB)
@@ -175,6 +179,8 @@ help:
 	@echo "    make setup          - Verifica ambiente e instala deps"
 	@echo "    make install        - Instala dependencias Python"
 	@echo "    make install-go     - Baixa dependencias Go da trilha alternativa"
+	@echo "    make site           - Sobe o site em http://localhost:8765/site/"
+	@echo "    make site PORT=8766 - Sobe o site em outra porta"
 	@echo "    make lab-go LAB=lab_06_cache - Executa qualquer lab Go"
 	@echo ""
 	@echo "  Fase 0 - Fundamentos dos 7 Pilares:"

@@ -332,7 +332,8 @@ input[type="file"] {
 .markdown-body ol,
 .markdown-body pre,
 .markdown-body blockquote,
-.markdown-body table {
+.markdown-body table,
+.markdown-body .mermaid {
   margin: 0 0 1rem;
 }
 
@@ -366,6 +367,19 @@ input[type="file"] {
   background: transparent;
   padding: 0;
   color: inherit;
+}
+
+.markdown-body .mermaid {
+  overflow-x: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fffaf1;
+}
+
+.markdown-body .mermaid svg {
+  max-width: 100%;
+  height: auto;
 }
 
 .markdown-body table {

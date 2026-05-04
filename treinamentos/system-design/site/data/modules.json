@@ -24,11 +24,13 @@
   {
     "id": "fase-01b",
     "title": "Fase 1B - Fronteiras de API e Composição",
-    "summary": "API Gateway, BFF, composição, autenticação na borda, routing e observabilidade de entrada.",
+    "summary": "API Gateway, BFF, GraphQL, composição, autenticação na borda, routing e observabilidade de entrada.",
     "contentPath": "../fase-01b-fronteiras-apis/README.md",
     "questions": [
       "Quais responsabilidades devem ficar na borda e quais não devem?",
       "Quando um BFF simplifica a experiência e quando só adiciona acoplamento?",
+      "Quando GraphQL ajuda na fronteira e que riscos operacionais ele adiciona?",
+      "O que os cases Netflix, GitHub e Shopify ensinam para o desenho da minha borda?",
       "Que sinais de observabilidade eu preciso capturar já na entrada do sistema?"
     ]
   },

@@ -1,4 +1,6 @@
 const STORAGE_KEY = "system-design-training-progress-v1";
+const PROGRESS_COOKIE_KEY = "system-design-training-progress-snapshot-v1";
+const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
 const state = {
   modules: [],
@@ -30,10 +32,14 @@ const elements = {
 
 init().catch((error) => {
   console.error(error);
-  elements.moduleContent.innerHTML = "<p>Não foi possível carregar o treinamento.</p>";
+  elements.moduleContent.innerHTML = getStartupErrorMessage();
 });
 
 async function init() {
+  if (window.location.protocol === "file:") {
+    throw new Error("O site precisa ser servido por HTTP para carregar os arquivos do treinamento.");
+  }
+
   state.modules = await loadModules();
   hydratePersistedState();
   ensureModuleData();
@@ -63,9 +69,25 @@ async function loadModules() {
   return response.json();
 }
 
+function getStartupErrorMessage() {
+  if (window.location.protocol === "file:") {
+    return `
+      <p>O site precisa ser aberto por um servidor HTTP local para carregar os módulos.</p>
+      <p>Execute <code>make site</code> na raiz do treinamento e acesse <code>http://localhost:8765/site/</code>.</p>
+    `;
+  }
+
+  return "<p>Não foi possível carregar o treinamento. Verifique se o servidor foi iniciado na raiz do treinamento.</p>";
+}
+
 function hydratePersistedState() {
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = readStoredProfile();
+  const cookieSnapshot = readProgressSnapshotCookie();
+
   if (!raw) {
+    if (cookieSnapshot) {
+      state.profile = mergeProfile(createEmptyProfile(), cookieSnapshot);
+    }
     return;
   }
 
@@ -76,19 +98,43 @@ function hydratePersistedState() {
     }
   } catch (error) {
     console.warn("Progresso salvo inválido, ignorando.", error);
+    if (cookieSnapshot) {
+      state.profile = mergeProfile(createEmptyProfile(), cookieSnapshot);
+    }
+  }
+}
+
+function readStoredProfile() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn("Nao foi possivel ler progresso completo do localStorage.", error);
+    return null;
   }
 }
 
 function mergeProfile(base, incoming) {
+  const mergedModules = {
+    ...base.modulos,
+  };
+
+  Object.entries(incoming.modulos || {}).forEach(([moduleId, moduleData]) => {
+    mergedModules[moduleId] = {
+      ...(mergedModules[moduleId] || {}),
+      ...moduleData,
+      questionamentos: {
+        ...(mergedModules[moduleId]?.questionamentos || {}),
+        ...(moduleData.questionamentos || {}),
+      },
+    };
+  });
+
   return {
     usuario: {
       ...base.usuario,
       ...(incoming.usuario || {}),
     },
-    modulos: {
-      ...base.modulos,
-      ...(incoming.modulos || {}),
-    },
+    modulos: mergedModules,
   };
 }
 
@@ -179,8 +225,10 @@ function bindEvents() {
 }
 
 function selectInitialModule() {
+  const hashModuleId = window.location.hash.replace(/^#/, "");
+  const validHashModule = state.modules.find((module) => module.id === hashModuleId);
   const validSavedModule = state.modules.find((module) => module.id === state.profile.usuario.faseAtual);
-  const firstModule = validSavedModule || state.modules[0];
+  const firstModule = validHashModule || validSavedModule || state.modules[0];
   if (!firstModule) {
     return;
   }
@@ -249,6 +297,7 @@ async function openModule(moduleId) {
 
   state.currentModuleId = module.id;
   state.profile.usuario.faseAtual = module.id;
+  updateModuleHash(module.id);
   touchProfile();
   persistState();
 
@@ -309,6 +358,7 @@ async function renderModuleContent(module) {
 
     const markdown = await response.text();
     elements.moduleContent.innerHTML = renderMarkdown(markdown, module.contentPath);
+    renderMermaidDiagrams();
   } catch (error) {
     console.error(error);
     elements.moduleContent.innerHTML = "<p>Não foi possível carregar o conteúdo deste módulo.</p>";
@@ -336,7 +386,12 @@ function touchProfile() {
 }
 
 function persistState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.profile, null, 2));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.profile, null, 2));
+  } catch (error) {
+    console.warn("Nao foi possivel salvar progresso completo no localStorage.", error);
+  }
+  writeProgressSnapshotCookie();
 }
 
 function exportJson() {
@@ -392,6 +447,61 @@ function autoPromoteStatus(moduleData) {
   }
 }
 
+function updateModuleHash(moduleId) {
+  const nextHash = `#${moduleId}`;
+  if (window.location.hash === nextHash) {
+    return;
+  }
+  history.replaceState(null, "", nextHash);
+}
+
+function createProgressSnapshot() {
+  const modulos = {};
+  Object.entries(state.profile.modulos).forEach(([moduleId, moduleData]) => {
+    modulos[moduleId] = {
+      status: moduleData.status,
+    };
+  });
+
+  return {
+    usuario: {
+      nome: state.profile.usuario.nome,
+      ultimaVisita: state.profile.usuario.ultimaVisita,
+      faseAtual: state.profile.usuario.faseAtual,
+      progressoPercentual: state.profile.usuario.progressoPercentual,
+    },
+    modulos,
+  };
+}
+
+function writeProgressSnapshotCookie() {
+  try {
+    const encoded = encodeURIComponent(JSON.stringify(createProgressSnapshot()));
+    document.cookie = `${PROGRESS_COOKIE_KEY}=${encoded}; path=/; max-age=${COOKIE_MAX_AGE_SECONDS}; SameSite=Lax`;
+  } catch (error) {
+    console.warn("Nao foi possivel salvar snapshot de progresso em cookie.", error);
+  }
+}
+
+function readProgressSnapshotCookie() {
+  const prefix = `${PROGRESS_COOKIE_KEY}=`;
+  const cookie = document.cookie
+    .split(";")
+    .map((item) => item.trim())
+    .find((item) => item.startsWith(prefix));
+
+  if (!cookie) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(decodeURIComponent(cookie.slice(prefix.length)));
+  } catch (error) {
+    console.warn("Snapshot de progresso em cookie invalido, ignorando.", error);
+    return null;
+  }
+}
+
 function humanizeStatus(status) {
   switch (status) {
     case "concluido":
@@ -430,6 +540,7 @@ function renderMarkdown(markdown, contentPath) {
   const lines = markdown.replace(/\r/g, "").split("\n");
   const html = [];
   let inCodeBlock = false;
+  let codeLanguage = "";
   let codeBuffer = [];
   let listType = null;
   let paragraphBuffer = [];
@@ -503,10 +614,12 @@ function renderMarkdown(markdown, contentPath) {
     if (line.trim().startsWith("```")) {
       flushAll();
       if (inCodeBlock) {
-        html.push(`<pre><code>${escapeHtml(codeBuffer.join("\n"))}</code></pre>`);
+        html.push(renderCodeBlock(codeLanguage, codeBuffer.join("\n")));
         codeBuffer = [];
+        codeLanguage = "";
         inCodeBlock = false;
       } else {
+        codeLanguage = line.trim().replace(/^```/, "").trim().toLowerCase();
         inCodeBlock = true;
       }
       return;
@@ -588,11 +701,65 @@ function renderMarkdown(markdown, contentPath) {
   });
 
   if (inCodeBlock) {
-    html.push(`<pre><code>${escapeHtml(codeBuffer.join("\n"))}</code></pre>`);
+    html.push(renderCodeBlock(codeLanguage, codeBuffer.join("\n")));
   }
 
   flushAll();
   return rewriteRelativeLinks(html.join(""), contentPath);
+}
+
+function renderCodeBlock(language, code) {
+  if (language === "mermaid") {
+    return `<div class="mermaid">${escapeHtml(code)}</div>`;
+  }
+
+  const languageClass = language ? ` class="language-${escapeAttribute(language)}"` : "";
+  return `<pre><code${languageClass}>${escapeHtml(code)}</code></pre>`;
+}
+
+async function renderMermaidDiagrams() {
+  const diagrams = [...elements.moduleContent.querySelectorAll(".mermaid")];
+  if (diagrams.length === 0) {
+    return;
+  }
+
+  if (!window.mermaid) {
+    diagrams.forEach((diagram) => renderMermaidFallback(diagram));
+    return;
+  }
+
+  try {
+    window.mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: "strict",
+      theme: "base",
+      themeVariables: {
+        primaryColor: "#f4ead8",
+        primaryTextColor: "#201a14",
+        primaryBorderColor: "#b88746",
+        lineColor: "#5f6f52",
+        secondaryColor: "#e8f0ea",
+        tertiaryColor: "#ffffff",
+        fontFamily: "Inter, system-ui, sans-serif",
+      },
+    });
+    await window.mermaid.run({
+      nodes: diagrams,
+    });
+  } catch (error) {
+    console.warn("Nao foi possivel renderizar Mermaid.", error);
+    diagrams.forEach((diagram) => renderMermaidFallback(diagram));
+  }
+}
+
+function renderMermaidFallback(diagram) {
+  const code = diagram.textContent || "";
+  const pre = document.createElement("pre");
+  const codeElement = document.createElement("code");
+  codeElement.className = "language-mermaid";
+  codeElement.textContent = code;
+  pre.appendChild(codeElement);
+  diagram.replaceWith(pre);
 }
 
 function renderInline(text) {
