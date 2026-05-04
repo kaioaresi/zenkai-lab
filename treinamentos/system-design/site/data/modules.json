@@ -39,12 +39,13 @@
   {
     "id": "fase-02",
     "title": "Fase 2 - Modelagem de Dados e Consistência",
-    "summary": "Transações, MVCC, replicação, CQRS, event sourcing, SQL/NoSQL e chaves de partição.",
+    "summary": "Consistência forte vs eventual, idempotência, réplicas, transações, saga, SQL/NoSQL e partition key.",
     "contentPath": "../fase-02-consistencia/README.md",
     "questions": [
-      "Quais dados do meu sistema exigem consistência forte e por quê?",
-      "Como replicação, quorum ou lag afetam leitura e escrita neste módulo?",
-      "Em que cenário CQRS ou event sourcing fariam sentido para mim?",
+      "Quais dados do meu sistema exigem consistência forte e quais aceitam consistência eventual?",
+      "Onde retries exigem idempotência para evitar duplicidade?",
+      "Que leitura poderia vir stale por causa de replica lag?",
+      "Quando transação local basta e quando saga/compensação entra?",
       "O que os cases Spanner e DynamoDB Global Tables ensinam sobre consistência, latência e RPO?"
     ]
   },
