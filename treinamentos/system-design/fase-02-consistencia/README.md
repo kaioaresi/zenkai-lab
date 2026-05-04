@@ -1082,6 +1082,77 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - Microservices Architecture Design Patterns
 - Kafka - The Definitive Guide
 
+---
+
+## Cases reais de uso
+
+### Case 1: Google Spanner e consistencia externa global
+
+Fontes oficiais:
+
+- [Google Research - Spanner: Google's Globally-Distributed Database](https://research.google/pubs/spanner-googles-globally-distributed-database/)
+- [Google Cloud Spanner - TrueTime and external consistency](https://cloud.google.com/spanner/docs/true-time-external-consistency)
+
+**Contexto**
+
+Spanner foi desenhado para dados distribuidos globalmente sem abrir mao de transacoes consistentes. A decisao central foi combinar replicacao, MVCC e TrueTime para dar timestamps ordenados globalmente e permitir consistencia externa.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Client[Client] --> Tx[Transaction]
+    Tx --> TrueTime[TrueTime]
+    Tx --> Leader[Leader replica]
+    Leader --> Quorum[Write quorum]
+    Quorum --> Replicas[Replicas multi-region]
+    Replicas --> Read[Consistent reads]
+```
+
+**Por que esse design faz sentido**
+
+- aplica consistencia forte onde reordenar transacoes geraria bug de negocio
+- usa MVCC para leituras consistentes sem bloquear todas as escritas
+- assume que consistencia global custa latencia e quorum
+- torna o contrato de leitura/escrita mais simples para a aplicacao
+
+**Licao para o dia a dia**
+
+Consistencia forte global nao e gratis. Use quando o dominio exige ordem real de eventos, como dinheiro, estoque critico, direito de acesso ou ledger. Se o usuario aceita atraso controlado, consistencia eventual pode reduzir custo e latencia.
+
+### Case 2: DynamoDB Global Tables e escolha entre MREC/MRSC
+
+Fontes oficiais:
+
+- [Amazon DynamoDB Global Tables](https://aws.amazon.com/dynamodb/global-tables/)
+- [DynamoDB Developer Guide - How global tables work](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/multi-region-strong-consistency-gt.html)
+
+**Contexto**
+
+DynamoDB Global Tables replica dados entre regioes e oferece modos de consistencia diferentes. O modo eventual multi-regiao prioriza baixa latencia e disponibilidade com convergencia posterior; o modo forte multi-regiao prioriza leitura sempre atual com maior custo/latencia.
+
+**Design**
+
+```mermaid
+flowchart TD
+    AppUS[App US] --> ReplicaUS[DynamoDB Replica US]
+    AppEU[App EU] --> ReplicaEU[DynamoDB Replica EU]
+    ReplicaUS <-->|MREC eventual ou MRSC forte| ReplicaEU
+    ReplicaUS --> Metric[ReplicationLatency]
+    ReplicaEU --> Metric
+```
+
+**Por que esse design faz sentido**
+
+- aproxima leitura/escrita do usuario para reduzir latencia
+- permite continuidade se uma regiao falha
+- explicita o trade-off entre RPO, latencia e consistencia
+- exige monitorar replication latency quando a escolha e eventual
+
+**Licao para o dia a dia**
+
+Nao diga apenas "multi-region". Declare o modo de consistencia, o RPO aceito, a regra de conflito e o que o usuario pode ver logo apos escrever. Sem isso, a arquitetura parece resiliente no diagrama, mas ambigua no comportamento.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 3, voce deve saber responder:
@@ -1105,6 +1176,7 @@ Antes de avancar para a Fase 3, voce deve saber responder:
 - [ ] Qual a diferenca entre block, file e object storage? Quando voce escolhe cada um?
 - [ ] Qual a diferenca entre IOPS, throughput e latencia de disco?
 - [ ] Por que RAID 5/6 tem write penalty e quando RAID 10 faz mais sentido?
+- [ ] O que os cases Spanner e DynamoDB Global Tables ensinam sobre escolher consistencia pelo dominio?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

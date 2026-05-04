@@ -1373,6 +1373,81 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - ByteByteGo - The Big Archive
 - Microservices Architecture Design Patterns
 
+---
+
+## Cases reais de uso
+
+### Case 1: Amazon e retries com backoff + jitter
+
+Fonte oficial:
+
+- [Amazon Builders' Library - Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+
+**Contexto**
+
+Em sistemas com chamadas remotas, falhas parciais sao normais: rede, load balancer, dependencia lenta, deploy ou sobrecarga. A Amazon mostra que retries ajudam em falhas transientes, mas tambem podem amplificar carga se cada camada tentar novamente sem coordenacao.
+
+**Design**
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant ServiceA
+    participant ServiceB
+
+    Client->>ServiceA: request
+    ServiceA->>ServiceB: call com timeout
+    ServiceB--xServiceA: timeout
+    ServiceA-->>ServiceA: backoff + jitter
+    ServiceA->>ServiceB: retry limitado
+    ServiceB-->>ServiceA: sucesso ou erro final
+    ServiceA-->>Client: resposta
+```
+
+**Por que esse design faz sentido**
+
+- evita espera indefinida em uma dependencia lenta
+- reduz retry storm quando muitos clientes falham ao mesmo tempo
+- limita multiplicacao de carga em pilhas profundas de chamadas
+- obriga o desenho a tratar idempotencia e resultado parcial
+
+**Licao para o dia a dia**
+
+Toda chamada entre servicos precisa ter timeout, retry budget, backoff com jitter e metrica de retry. Se uma operacao nao e idempotente, retry automatico pode criar duplicidade, cobranca dupla ou inconsistencia.
+
+### Case 2: AWS IoT e backlogs em sistemas assincronos
+
+Fonte oficial:
+
+- [Amazon Builders' Library - Avoiding insurmountable queue backlogs](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/)
+
+**Contexto**
+
+Filas suavizam picos, mas tambem podem esconder atraso ate virar backlog impossivel de drenar. O artigo usa exemplos de sistemas como AWS IoT, onde dispositivos podem ficar offline ou ler mensagens lentamente, o que dificulta distinguir backlog esperado de degradacao real.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Producer[Producer] --> Queue[Queue / PubSub]
+    Queue --> Consumer[Consumers]
+    Queue --> Age["Metricas de idade\nAgeOfFirstAttempt"]
+    Consumer --> DLQ[DLQ]
+    Age --> Alarm[Alarme cedo]
+    DLQ --> Investigation[Investigacao tardia]
+```
+
+**Por que esse design faz sentido**
+
+- medir apenas erro do producer nao mostra atraso de processamento
+- DLQ e util, mas detecta problema tarde
+- idade da mensagem revela se o sistema esta ficando para tras
+- request id em mensagens permite reconstruir o caminho distribuido
+
+**Licao para o dia a dia**
+
+Em sistemas assincronos, latencia nao e so tempo de handler. Voce precisa medir idade da mensagem, consumer lag, taxa de retry, DLQ e tempo ate primeira tentativa. Fila sem metrica de atraso vira estoque invisivel de falha.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 2, voce deve saber responder:
@@ -1391,6 +1466,7 @@ Antes de avancar para a Fase 2, voce deve saber responder:
 - [ ] Como o Kafka implementa exactly-once semantics (idempotent producer + transactions)?
 - [ ] Quando um modular monolith e melhor que microservicos?
 - [ ] O que e event sourcing e qual a diferenca para apenas publicar eventos apos gravar no banco?
+- [ ] O que os cases Amazon sobre retries e AWS IoT sobre backlogs ensinam sobre comunicacao em producao?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

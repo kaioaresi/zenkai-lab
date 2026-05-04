@@ -604,6 +604,74 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - Cracking GAAM Technical Interviews
 - Microservices Architecture Design Patterns
 
+---
+
+## Cases reais de uso
+
+### Case 1: Prime Video e a volta para um monolito operacional
+
+Fonte oficial:
+
+- [Prime Video Tech - Scaling up the Prime Video audio/video monitoring service and reducing costs by 90%](https://www.primevideotech.com/video-streaming/scaling-up-the-prime-video-audio-video-monitoring-service-and-reducing-costs-by-90)
+
+**Contexto**
+
+O servico de monitoramento de qualidade de audio/video do Prime Video usava componentes distribuidos e orquestracao serverless. Em alta escala, o custo de orquestracao e transferencia intermediaria ficou alto, e havia gargalos para monitorar todos os streams desejados.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Stream[Live stream] --> App[Single process app]
+    App --> Decode[Decode frames]
+    App --> Detectors[Defect detectors]
+    App --> Result[Analysis result]
+    App --> ECS[ECS on EC2]
+```
+
+**Por que esse design faz sentido**
+
+- remove transferencia intermediaria via storage quando os dados podiam ficar em memoria
+- reduz custo de orquestracao por segundo de stream analisado
+- simplifica fluxo operacional mantendo escala por replicas do processo
+- mostra que microservicos nao sao sempre a resposta mais barata ou mais simples
+
+**Licao para o dia a dia**
+
+Arquitetura distribuida se paga quando ha ownership, escala ou evolucao independentes. Se os componentes mudam juntos, escalam juntos e trocam muito dado intermediario, um modulo/processo unico pode ser mais simples, rapido e barato.
+
+### Case 2: Amazon e fallback que piorou uma falha
+
+Fonte oficial:
+
+- [Amazon Builders' Library - Avoiding fallback in distributed systems](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)
+
+**Contexto**
+
+A Amazon relata um caso antigo em que o site usava cache para velocidade de entrega. Quando caches falharam, a aplicacao caiu para um fallback que consultava diretamente o banco. O fallback intuitivo amplificou carga, travou o banco e aumentou o escopo do incidente.
+
+**Design**
+
+```mermaid
+flowchart TD
+    Web[Web servers] --> Cache[Cache local]
+    Cache --> DB[Supply chain DB]
+    Cache -- falha --> Fallback[Fallback direto ao DB]
+    Fallback --> Overload[DB overload]
+    Overload --> Outage[Outage ampliado]
+```
+
+**Por que esse design falhou**
+
+- fallback raramente executado nao tinha confiabilidade provada
+- caminho alternativo nao suportava o volume real
+- falha parcial virou falha sistemica
+- o design violou a pergunta: se o banco aguenta direto, por que cache existe?
+
+**Licao para o dia a dia**
+
+Todo fallback precisa ser tratado como modo operacional real, testado e dimensionado. Caso contrario, prefira fail fast, load shedding, dados precomputados, failover exercitado ou degradacao explicita. Fallback nao testado e divida operacional escondida.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 6, voce deve saber responder:
@@ -621,6 +689,7 @@ Antes de avancar para a Fase 6, voce deve saber responder:
 - [ ] Por que um sistema de votacao em massa deve separar ingestao, agregacao ao vivo e resultado oficial?
 - [ ] Quais componentes sao necessarios em notificacoes omnichannel?
 - [ ] Como uma saga de checkout compensa falhas em estoque, pagamento e pedido?
+- [ ] O que os cases Prime Video e Amazon fallback ensinam sobre trade-offs que parecem bons no diagrama, mas caros em producao?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

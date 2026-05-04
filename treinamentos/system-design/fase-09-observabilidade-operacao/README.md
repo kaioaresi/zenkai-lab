@@ -683,6 +683,77 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - ByteByteGo - The Big Archive
 - Cracking GAAM Technical Interviews
 
+---
+
+## Cases reais de uso
+
+### Case 1: Google SRE e SLOs como controle de operacao
+
+Fonte oficial:
+
+- [Google SRE Book - Service Level Objectives](https://sre.google/sre-book/service-level-objectives/)
+
+**Contexto**
+
+O Google SRE Book trata SLI/SLO/error budget como mecanismo de controle. A ideia e medir o que importa para o usuario e usar o erro permitido para decidir quando acelerar entrega, reduzir risco ou investir em confiabilidade.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Signals[Logs / metrics / traces] --> SLI[SLI]
+    SLI --> SLO[SLO]
+    SLO --> Budget[Error budget]
+    Budget --> Alert[Alertas acionaveis]
+    Budget --> Release[Decisao de release]
+```
+
+**Por que esse design faz sentido**
+
+- separa sintoma importante de ruido operacional
+- evita alertas para eventos que nao afetam usuario
+- conecta confiabilidade com decisao de produto
+- cria criterio para pausar releases quando o budget queima rapido
+
+**Licao para o dia a dia**
+
+Nao comece observabilidade perguntando "que metricas consigo coletar?". Comece perguntando "como o usuario percebe degradacao?". Depois transforme isso em SLI, SLO, alertas e runbooks.
+
+### Case 2: Uber Jaeger e tracing em microservicos
+
+Fontes oficiais:
+
+- [Uber Engineering - Evolving Distributed Tracing at Uber Engineering](https://www.uber.com/blog/distributed-tracing/)
+- [Jaeger Documentation - Architecture](https://www.jaegertracing.io/docs/latest/architecture/)
+
+**Contexto**
+
+Uber cresceu para milhares de microservicos e perdeu visibilidade sobre o caminho completo de uma request. Metrics e logs continuam uteis, mas nao mostram facilmente a cadeia causal entre servicos. Jaeger foi criado para rastrear spans e traces distribuidos.
+
+**Design**
+
+```mermaid
+flowchart LR
+    ServiceA[Service A] -->|trace context| ServiceB[Service B]
+    ServiceB -->|trace context| ServiceC[Service C]
+    ServiceA --> Agent[Agent / Collector]
+    ServiceB --> Agent
+    ServiceC --> Agent
+    Agent --> Storage[Trace storage]
+    Storage --> Query[Query UI]
+```
+
+**Por que esse design faz sentido**
+
+- propaga contexto de trace junto com a request
+- permite visualizar latencia por span e dependencia
+- ajuda a encontrar fan-out, caminho critico e downstream lento
+- suporta sampling para nao gravar tudo em escala alta
+
+**Licao para o dia a dia**
+
+Tracing nao substitui logs e metricas; ele conecta os dois ao caminho da request. Em arquitetura distribuida, inclua `trace_id`, `span_id`, propagacao entre servicos e sampling controlado desde cedo.
+
 ## Checklist de Competencia
 
 Antes de seguir para o desafio final, voce deve saber responder:
@@ -700,6 +771,7 @@ Antes de seguir para o desafio final, voce deve saber responder:
 - [ ] Qual a diferenca entre load test, stress test, spike test e soak test?
 - [ ] Quais metricas voce coleta no cliente e no servidor durante um teste de carga?
 - [ ] Como voce identifica o ponto de saturacao de um sistema?
+- [ ] O que os cases Google SRE e Uber Jaeger ensinam sobre observabilidade orientada a usuario e causalidade?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

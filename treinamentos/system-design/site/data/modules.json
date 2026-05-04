@@ -7,7 +7,8 @@
     "questions": [
       "Quais decisões arquiteturais desta fase mais impactam operação e SRE no dia a dia?",
       "Onde eu exigiria consistência forte e onde aceitaria consistência eventual?",
-      "Quais métricas ou números desta fase eu preciso memorizar ou revisar?"
+      "Quais métricas ou números desta fase eu preciso memorizar ou revisar?",
+      "O que os cases Google SRE e Amazon Builders' Library ensinam para meus requisitos operacionais?"
     ]
   },
   {
@@ -18,7 +19,8 @@
     "questions": [
       "Quando comunicação síncrona é aceitável no meu contexto e quando ela vira risco operacional?",
       "Como eu evitaria retry storm, timeouts ruins e cascading failure?",
-      "Que trade-offs existem entre fila, pub/sub e streaming para os casos deste módulo?"
+      "Que trade-offs existem entre fila, pub/sub e streaming para os casos deste módulo?",
+      "O que os cases Amazon sobre retries e AWS IoT sobre backlogs mudam no meu desenho de comunicação?"
     ]
   },
   {
@@ -42,7 +44,8 @@
     "questions": [
       "Quais dados do meu sistema exigem consistência forte e por quê?",
       "Como replicação, quorum ou lag afetam leitura e escrita neste módulo?",
-      "Em que cenário CQRS ou event sourcing fariam sentido para mim?"
+      "Em que cenário CQRS ou event sourcing fariam sentido para mim?",
+      "O que os cases Spanner e DynamoDB Global Tables ensinam sobre consistência, latência e RPO?"
     ]
   },
   {
@@ -53,7 +56,8 @@
     "questions": [
       "Quais falhas preciso assumir como inevitáveis e como reduzir seu impacto?",
       "Onde circuit breaker, timeout e bulkhead entram no meu desenho?",
-      "Como eu detectaria degradação antes de virar indisponibilidade total?"
+      "Como eu detectaria degradação antes de virar indisponibilidade total?",
+      "O que os cases Hystrix e shuffle sharding ensinam sobre limitar blast radius?"
     ]
   },
   {
@@ -64,7 +68,8 @@
     "questions": [
       "Qual é o primeiro gargalo provável de capacidade do meu sistema?",
       "Que métrica deveria acionar scale out neste contexto?",
-      "Onde a escalabilidade adiciona complexidade operacional que talvez ainda não valha?"
+      "Onde a escalabilidade adiciona complexidade operacional que talvez ainda não valha?",
+      "O que os cases Uber DOMA e Miro/EKS ensinam sobre escalar sem perder operabilidade?"
     ]
   },
   {
@@ -75,7 +80,8 @@
     "questions": [
       "Qual trade-off eu tenderia a errar por preferência técnica em vez de necessidade real?",
       "Que parte da arquitetura ficaria cara de operar ou evoluir?",
-      "Como simplificar sem perder requisitos realmente importantes?"
+      "Como simplificar sem perder requisitos realmente importantes?",
+      "O que os cases Prime Video e Amazon fallback ensinam sobre custo oculto de decisões arquiteturais?"
     ]
   },
   {
@@ -86,7 +92,8 @@
     "questions": [
       "Onde cache ajuda de verdade e onde ele mascara um problema estrutural?",
       "Qual estratégia de invalidação faz mais sentido para dados críticos deste módulo?",
-      "Que métrica usaria para provar ganho real de performance?"
+      "Que métrica usaria para provar ganho real de performance?",
+      "O que os cases Amazon cache e Cloudflare purge ensinam sobre performance e corretude?"
     ]
   },
   {
@@ -97,7 +104,8 @@
     "questions": [
       "Quando vale introduzir multi-region e quando isso é overengineering?",
       "Que problemas de latência e roteamento a borda resolve neste cenário?",
-      "Quais trade-offs de consistência aparecem quando o sistema se distribui globalmente?"
+      "Quais trade-offs de consistência aparecem quando o sistema se distribui globalmente?",
+      "O que os cases Netflix Open Connect e Spanner multi-region ensinam sobre distribuição global?"
     ]
   },
   {
@@ -108,7 +116,8 @@
     "questions": [
       "Qual é a fronteira de confiança mais sensível deste módulo?",
       "Onde autenticação e autorização precisam ser separadas com clareza?",
-      "Que abuso eu deveria esperar e bloquear antes de chegar ao core do sistema?"
+      "Que abuso eu deveria esperar e bloquear antes de chegar ao core do sistema?",
+      "O que os cases BeyondCorp e IAM Roles ensinam sobre confiança e credenciais temporárias?"
     ]
   },
   {
@@ -119,7 +128,8 @@
     "questions": [
       "Quais sinais me diriam rapidamente que o sistema está saudável ou degradando?",
       "Como distinguir métricas úteis de ruído operacional?",
-      "Que SLI/SLO faria sentido prometer e acompanhar neste domínio?"
+      "Que SLI/SLO faria sentido prometer e acompanhar neste domínio?",
+      "O que os cases Google SRE e Uber Jaeger ensinam sobre observabilidade acionável?"
     ]
   },
   {

@@ -589,6 +589,76 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - System Design on AWS
 - ByteByteGo - The Big Archive
 
+---
+
+## Cases reais de uso
+
+### Case 1: Netflix Open Connect e conteudo perto do usuario
+
+Fonte oficial:
+
+- [Netflix Open Connect](https://openconnect.netflix.com/en/)
+
+**Contexto**
+
+Netflix entrega video para milhoes de assinantes. O programa Open Connect aproxima conteudo dos usuarios por meio de parcerias com ISPs, peering e Open Connect Appliances dentro ou perto das redes dos provedores.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Netflix[Netflix origin/catalog] --> OCA[Open Connect Appliance]
+    OCA --> ISP[ISP network]
+    ISP --> User[Assinante]
+    Netflix --> Peering[Settlement-free interconnection]
+    Peering --> ISP
+```
+
+**Por que esse design faz sentido**
+
+- reduz latencia e congestionamento em links de transito
+- diminui custo de entrega ao localizar trafego pesado
+- melhora qualidade percebida de streaming
+- usa edge especializado para conteudo altamente cacheavel
+
+**Licao para o dia a dia**
+
+Distribuicao global nao e so multi-region de backend. Para conteudo pesado e cacheavel, a melhor arquitetura pode ser levar bytes para perto do usuario e evitar que cada request volte ao origin.
+
+### Case 2: Google Spanner multi-region e trade-off entre leitura global e escrita com quorum
+
+Fonte oficial:
+
+- [Google Cloud Spanner - Regional, dual-region, and multi-region configurations](https://cloud.google.com/spanner/docs/instance-configurations)
+
+**Contexto**
+
+Spanner oferece configuracoes regionais, dual-region e multi-region. A documentacao explicita que multi-region melhora disponibilidade e permite leituras de baixa latencia em mais locais, mas escrita precisa formar quorum entre replicas e pode pagar latencia adicional.
+
+**Design**
+
+```mermaid
+flowchart TD
+    Writer[Write client] --> Leader[Leader region]
+    Leader --> Quorum[Write quorum]
+    Quorum --> RW1[Read-write replica]
+    Quorum --> RW2[Read-write replica]
+    Quorum --> Witness[Witness region]
+    ReaderEU[Reader EU] --> ROEU[Read-only replica]
+    ReaderASIA[Reader Asia] --> ROASIA[Read-only replica]
+```
+
+**Por que esse design faz sentido**
+
+- posiciona replicas para sobreviver a falhas regionais
+- usa read-only replicas para reduzir latencia de leitura distante
+- mantem consistencia forte para transacoes
+- torna explicito o custo de escrita em sistemas globais
+
+**Licao para o dia a dia**
+
+Multi-region exige escolher onde ficam writes, reads, quorum e failover. Se voce espalha tudo sem entender o caminho do commit, pode melhorar leitura e piorar escrita. Desenhe a rota de leitura e a rota de escrita separadamente.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 8, voce deve saber responder:
@@ -605,6 +675,7 @@ Antes de avancar para a Fase 8, voce deve saber responder:
 - [ ] Como o HPACK reduz overhead de headers em HTTP/2? Qual a diferenca entre a tabela estatica e a tabela dinamica?
 - [ ] Como o request coalescing funciona mecanicamente no edge node? O que acontece com as requisicoes que chegam enquanto o fetch da origem ainda esta em andamento?
 - [ ] O que sao surrogate keys e como elas resolvem o problema de invalidar paginas compostas em e-commerce?
+- [ ] O que os cases Netflix Open Connect e Spanner multi-region ensinam sobre aproximar dados, conteudo e quorum do usuario?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

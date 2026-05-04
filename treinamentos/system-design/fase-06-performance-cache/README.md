@@ -570,6 +570,75 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - Web Performance Engineering in the Age of AI
 - ByteByteGo - The Big Archive
 
+---
+
+## Cases reais de uso
+
+### Case 1: Amazon e os riscos de dependencia em cache
+
+Fonte oficial:
+
+- [Amazon Builders' Library - Caching challenges and strategies](https://aws.amazon.com/builders-library/caching-challenges-and-strategies/)
+
+**Contexto**
+
+A Amazon descreve caches como poderosos e perigosos. Eles reduzem latencia e custo, mas podem criar comportamento modal: sistema rapido com cache quente e perigoso com cache frio/indisponivel. Se a dependencia foi reduzida assumindo hit ratio alto, uma falha no cache pode derrubar o backend.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Service[Servico] --> Cache[Cache]
+    Cache -->|hit| Response[Resposta rapida]
+    Cache -->|miss| Downstream[DB / dependencia]
+    Cache --> Metrics[Hit ratio / miss / load]
+    Downstream --> LoadShedding[Limite de carga]
+```
+
+**Por que esse design faz sentido**
+
+- cache deve ter metricas proprias, nao ser invisivel
+- miss rate precisa ser convertido em carga esperada no downstream
+- cold start e thundering herd precisam de coalescing ou limites
+- erro negativo tambem pode precisar ser cacheado com TTL menor
+
+**Licao para o dia a dia**
+
+Cache nao e apenas otimizacao. Quando o sistema passa a depender dele para sobreviver, ele vira componente critico. Dimensione o banco para miss storms plausiveis ou implemente protecoes claras: coalescing, TTL com jitter, negative cache e load shedding.
+
+### Case 2: Cloudflare Instant Purge e invalidacao global
+
+Fonte oficial:
+
+- [Cloudflare Blog - Instant Purge: invalidating cached content in under 150ms](https://blog.cloudflare.com/en-us/instant-purge/)
+
+**Contexto**
+
+CDNs nao sao avaliadas apenas por servir conteudo rapido; tambem precisam remover conteudo obsoleto rapidamente. Cloudflare redesenhou o sistema de purge para reduzir latencia global de invalidacao e escalar metodos como purge por tag, hostname e prefixo.
+
+**Design**
+
+```mermaid
+flowchart LR
+    User[Purge request] --> Control[Control plane]
+    Control --> Network[Distribuicao global]
+    Network --> EdgeA[Edge cache A]
+    Network --> EdgeB[Edge cache B]
+    Network --> EdgeC[Edge cache C]
+    EdgeA --> Fresh[Conteudo atualizado]
+```
+
+**Por que esse design faz sentido**
+
+- conteudo errado em cache pode ser bug de produto, preco ou compliance
+- invalidacao precisa chegar aos edges, nao so ao painel de controle
+- purge por tag/prefixo atende objetos compostos melhor que URL unica
+- performance de purge vira requisito de produto em sistemas muito dinamicos
+
+**Licao para o dia a dia**
+
+Escolha TTL e invalidacao pelo risco do dado. Assets versionados podem viver muito tempo. Preco, estoque, noticia e placar precisam de estrategia de purge, surrogate keys ou stale-while-revalidate com limites claros.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 7, voce deve saber responder:
@@ -583,6 +652,7 @@ Antes de avancar para a Fase 7, voce deve saber responder:
 - [ ] Como voce dimensiona o tamanho do cache? Que metricas indicam que esta subdimensionado?
 - [ ] Por que "delete" e preferivel a "update" na invalidacao de cache?
 - [ ] Dado um sistema com 50k QPS de leitura e hit ratio de 95%, quantas requests chegam ao banco? Se o banco aguenta 5k QPS, qual o hit ratio minimo para nao sobrecarrega-lo?
+- [ ] O que os cases Amazon cache e Cloudflare purge ensinam sobre performance sem sacrificar corretude?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

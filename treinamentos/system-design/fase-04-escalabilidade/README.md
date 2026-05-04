@@ -530,6 +530,74 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - ByteByteGo - The Big Archive
 - Cracking GAAM Technical Interviews
 
+---
+
+## Cases reais de uso
+
+### Case 1: Uber DOMA para reduzir complexidade de milhares de microservicos
+
+Fonte oficial:
+
+- [Uber Engineering - Introducing Domain-Oriented Microservice Architecture](https://www.uber.com/blog/microservice-architecture/)
+
+**Contexto**
+
+Uber saiu de poucos monolitos para milhares de microservicos. Isso aumentou autonomia e escala organizacional, mas tambem criou complexidade para features simples, descoberta de ownership e integracao entre dominios.
+
+**Design**
+
+```mermaid
+flowchart TD
+    Product[Product teams] --> Gateway[Domain gateway]
+    Gateway --> DomainA[Domain service A]
+    Gateway --> DomainB[Domain service B]
+    DomainA --> Extension[Extension points]
+    DomainB --> Platform[Shared platform]
+```
+
+**Por que esse design faz sentido**
+
+- agrupa servicos por dominio, nao por crescimento acidental
+- reduz acoplamento entre times consumidores e servicos internos
+- preserva independencia de deploy sem expor complexidade demais
+- cria extensoes e contratos para acelerar features repetidas
+
+**Licao para o dia a dia**
+
+Escalar servicos sem escalar boundaries vira entropia. Quando o numero de microservicos cresce, a pergunta deixa de ser "consigo escalar horizontalmente?" e passa a ser "consigo entender, operar e evoluir este dominio?"
+
+### Case 2: Miro em Amazon EKS para suportar hipercrescimento
+
+Fonte oficial:
+
+- [AWS Case Study - Miro Drives Hypergrowth with Amazon EKS](https://aws.amazon.com/solutions/case-studies/miro-eks-case-study/)
+
+**Contexto**
+
+Miro cresceu rapidamente e precisava reduzir overhead operacional para continuar entregando produto. Segundo o case oficial da AWS, a empresa passou a usar Amazon EKS para reduzir custo e tempo gasto em manutencao de clusters.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Users[Usuarios globais] --> App[Aplicacao Miro]
+    App --> Services[Servicos containerizados]
+    Services --> EKS[Amazon EKS]
+    EKS --> Autoscaling[Scaling e operacao gerenciada]
+    EKS --> Teams[Times focados em produto]
+```
+
+**Por que esse design faz sentido**
+
+- abstrai parte da operacao de Kubernetes para um servico gerenciado
+- permite escalar workload containerizado sem cada time operar cluster manualmente
+- reduz toil e libera engenharia para produto
+- torna capacidade, deploy e manutencao mais padronizados
+
+**Licao para o dia a dia**
+
+Escalabilidade nao e so adicionar replicas. Se a operacao da plataforma consome o time, o gargalo vira humano. Servicos gerenciados podem ser uma decisao arquitetural correta quando reduzem toil e preservam velocidade com controle.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 5, voce deve saber responder:
@@ -545,6 +613,7 @@ Antes de avancar para a Fase 5, voce deve saber responder:
 - [ ] Explique os eixos X, Y e Z do Scale Cube com exemplos.
 - [ ] Como Little's Law ajuda a relacionar QPS, latencia e requests em andamento?
 - [ ] Por que feature flags precisam de governanca e prazo de remocao?
+- [ ] O que os cases Uber DOMA e Miro/EKS ensinam sobre escalar arquitetura sem perder operabilidade?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

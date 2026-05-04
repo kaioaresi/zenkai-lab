@@ -791,6 +791,74 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - System Design Blueprint
 - System Design (Fundamentos)
 
+---
+
+## Cases reais de uso
+
+### Case 1: Google SRE e SLOs como contrato operacional
+
+Fonte oficial:
+
+- [Google SRE Book - Service Level Objectives](https://sre.google/sre-book/service-level-objectives/)
+
+**Contexto**
+
+O capitulo de SLOs do Google SRE Book defende que nao da para operar corretamente um servico sem saber quais comportamentos importam para o usuario e como medi-los. Essa e a base pratica dos pilares de confiabilidade, disponibilidade, latencia e operabilidade.
+
+**Design**
+
+```mermaid
+flowchart LR
+    User[Usuario] --> Need["Necessidade real\nex: resposta rapida"]
+    Need --> SLI["SLI\nlatencia / erro / throughput"]
+    SLI --> SLO["SLO\nobjetivo mensuravel"]
+    SLO --> Budget["Error budget"]
+    Budget --> Decision["Decisao\nlançar, pausar, corrigir"]
+```
+
+**Por que esse design faz sentido**
+
+- transforma qualidade em contrato mensuravel, nao em opiniao
+- conecta requisito de produto com decisao tecnica
+- evita perseguir 100% de disponibilidade quando o custo nao se justifica
+- cria criterio objetivo para priorizar confiabilidade versus novas features
+
+**Licao para o dia a dia**
+
+Antes de discutir arquitetura, defina o que precisa ser verdade para o usuario: latencia, disponibilidade, durabilidade, frescor dos dados ou throughput. Sem SLI/SLO, voce nao sabe se esta melhorando o sistema ou apenas adicionando componentes.
+
+### Case 2: Amazon e timeouts/retries como fundamento de sistemas distribuidos
+
+Fonte oficial:
+
+- [Amazon Builders' Library - Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+
+**Contexto**
+
+A Amazon trata falhas em chamadas remotas como inevitaveis. O artigo mostra que timeouts mal escolhidos, retries sem limite e falta de jitter podem transformar uma falha pequena em outage maior. Isso conecta diretamente comunicacao, latencia, throughput, disponibilidade e fault tolerance.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Caller[Servico chamador] --> Timeout[Timeout por chamada]
+    Timeout --> Retry[Retry limitado]
+    Retry --> Backoff[Exponential backoff]
+    Backoff --> Jitter[Jitter]
+    Jitter --> Downstream[Dependencia]
+```
+
+**Por que esse design faz sentido**
+
+- timeout impede consumo infinito de recursos esperando uma dependencia
+- retry limitado cobre falhas transientes sem multiplicar carga indefinidamente
+- backoff reduz pressao sobre sistemas degradados
+- jitter evita que todos os clientes tentem novamente ao mesmo tempo
+
+**Licao para o dia a dia**
+
+Timeout, retry e jitter nao sao detalhes de biblioteca; sao decisoes de system design. Todo desenho com chamada remota precisa declarar: timeout, quantidade maxima de retries, politica de backoff, idempotencia e metrica de retry rate.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 1, voce deve saber responder:
@@ -805,6 +873,7 @@ Antes de avancar para a Fase 1, voce deve saber responder:
 - [ ] Qual a diferenca entre load balancing L4 e L7? Quando voce usaria cada um?
 - [ ] Por que sticky session e perigoso para alta disponibilidade?
 - [ ] Como voce separa latencia de DNS, TCP/TLS, proxy, aplicacao e banco durante um incidente?
+- [ ] O que os cases Google SRE e Amazon Builders' Library ensinam sobre transformar requisitos em contratos operacionais?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

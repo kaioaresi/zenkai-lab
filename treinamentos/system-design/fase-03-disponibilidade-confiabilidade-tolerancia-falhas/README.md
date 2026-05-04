@@ -647,6 +647,78 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - ByteByteGo - The Big Archive
 - Microservices Architecture Design Patterns
 
+---
+
+## Cases reais de uso
+
+### Case 1: Netflix Hystrix e isolamento de dependencias
+
+Fontes oficiais:
+
+- [Netflix/Hystrix - GitHub](https://github.com/Netflix/Hystrix)
+- [Netflix/Hystrix Wiki - Home](https://github.com/Netflix/Hystrix/wiki)
+
+**Contexto**
+
+Hystrix nasceu para isolar pontos de acesso a sistemas remotos, parar falhas em cascata e permitir degradacao controlada. O problema era que uma dependencia lenta podia consumir threads, travar chamadas e derrubar a experiencia inteira.
+
+**Design**
+
+```mermaid
+flowchart LR
+    Caller[Servico chamador] --> Command[Hystrix Command]
+    Command --> Circuit[Circuit breaker]
+    Command --> Pool[Thread/Semaphore isolation]
+    Pool --> Dependency[Dependencia remota]
+    Circuit -->|open| Fallback[Fallback / fail fast]
+    Dependency -->|erro ou timeout| Metrics[Metricas em tempo real]
+    Metrics --> Circuit
+```
+
+**Por que esse design faz sentido**
+
+- limita concorrencia por dependencia, em vez de compartilhar todos os recursos
+- abre circuito quando erro/latencia passam do limite
+- falha rapido quando insistir so aumentaria saturacao
+- expoe metricas para operacao decidir e ajustar rapidamente
+
+**Licao para o dia a dia**
+
+Circuit breaker sem bulkhead e incompleto. Se todos os caminhos compartilham o mesmo pool, uma dependencia lenta ainda pode consumir recursos do sistema inteiro. Proteja por dependencia e monitore abertura de circuito como sinal de degradacao real.
+
+### Case 2: AWS Route 53 e shuffle sharding para reduzir blast radius
+
+Fonte oficial:
+
+- [AWS Architecture Blog - Shuffle Sharding: Massive and Magical Fault Isolation](https://aws.amazon.com/blogs/architecture/shuffle-sharding-massive-and-magical-fault-isolation/)
+
+**Contexto**
+
+Em sistemas multi-tenant, espalhar todos os clientes por todos os workers parece eficiente, mas aumenta blast radius: um cliente com trafego problemático ou poison request pode afetar todos. A AWS descreve shuffle sharding como tecnica para isolar grupos pequenos de recursos por cliente/objeto.
+
+**Design**
+
+```mermaid
+flowchart TD
+    CustomerA[Cliente A] --> ShardA["Workers 1, 4, 8"]
+    CustomerB[Cliente B] --> ShardB["Workers 2, 4, 9"]
+    CustomerC[Cliente C] --> ShardC["Workers 3, 6, 10"]
+    ShardA --> Fleet[Frota compartilhada]
+    ShardB --> Fleet
+    ShardC --> Fleet
+```
+
+**Por que esse design faz sentido**
+
+- preserva redundancia sem colocar todos os clientes no mesmo destino
+- reduz chance de dois clientes compartilharem exatamente o mesmo conjunto
+- limita impacto de um cliente problemático a um subconjunto da frota
+- combina horizontal scaling com isolamento probabilistico
+
+**Licao para o dia a dia**
+
+Alta disponibilidade nao e apenas ter mais instancias. Se todo mundo usa todas as instancias, falhas causadas por carga ou dados ruins podem se espalhar. Pergunte sempre: "qual e o menor grupo de usuarios afetado por esta falha?"
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 4, voce deve saber responder:
@@ -659,6 +731,7 @@ Antes de avancar para a Fase 4, voce deve saber responder:
 - [ ] No Kafka, o que e ISR e por que min.insync.replicas importa para durabilidade?
 - [ ] Como cross-datacenter replication funciona no Kafka? Quais os desafios de offset translation?
 - [ ] Dado um sistema com RTO de 5 minutos e RPO de zero, qual modelo de failover voce escolhe?
+- [ ] O que os cases Hystrix e shuffle sharding ensinam sobre limitar blast radius?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 

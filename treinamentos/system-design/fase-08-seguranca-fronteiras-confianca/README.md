@@ -600,6 +600,76 @@ Os titulos dos livros e caminhos dos PDFs estao centralizados em [REFERENCIAS.md
 - ByteByteGo - The Big Archive
 - Microservices Architecture Design Patterns
 
+---
+
+## Cases reais de uso
+
+### Case 1: Google BeyondCorp e Zero Trust
+
+Fonte oficial:
+
+- [BeyondCorp - A New Approach to Enterprise Security](https://www.beyondcorp.com/)
+
+**Contexto**
+
+BeyondCorp nasceu da necessidade de abandonar a confianca implicita na rede corporativa. Em vez de assumir que estar "dentro da rede" basta, o modelo muda o controle de acesso para usuario, dispositivo, contexto e aplicacao.
+
+**Design**
+
+```mermaid
+flowchart LR
+    User[Usuario] --> IdP[Identidade]
+    Device[Dispositivo] --> Posture[Postura do dispositivo]
+    IdP --> Policy[Policy engine]
+    Posture --> Policy
+    Policy --> Proxy[Access proxy]
+    Proxy --> App[Aplicacao interna]
+```
+
+**Por que esse design faz sentido**
+
+- reduz dependencia de perimetro/VPN como fronteira principal
+- avalia identidade e dispositivo por request
+- torna aplicacoes internas acessiveis com controle explicito
+- melhora auditoria porque decisoes passam por policy central
+
+**Licao para o dia a dia**
+
+Rede privada nao e permissao. Trate cada chamada como atravessando uma fronteira de confianca: quem e o usuario, qual e o dispositivo, qual recurso, qual contexto e qual evidencia autoriza o acesso?
+
+### Case 2: AWS IAM Roles para EC2 e credenciais temporarias
+
+Fontes oficiais:
+
+- [AWS EC2 User Guide - IAM roles for Amazon EC2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html)
+- [AWS IAM User Guide - Use an IAM role for applications running on EC2](https://docs.aws.amazon.com/IAM/latest/UserGuide/roles-usingrole-ec2instance.html)
+
+**Contexto**
+
+Aplicacoes em EC2 precisam chamar APIs AWS sem carregar access keys fixas. IAM Roles para EC2 permitem entregar credenciais temporarias via Instance Metadata Service, com permissao definida por policy e rotacao automatica.
+
+**Design**
+
+```mermaid
+flowchart LR
+    App[App na EC2] --> IMDS[Instance Metadata Service]
+    IMDS --> TempCreds[Credenciais temporarias]
+    TempCreds --> AWSAPI[AWS API]
+    Policy[IAM Policy] --> TempCreds
+    AWSAPI --> Resource[S3 / DynamoDB / etc]
+```
+
+**Por que esse design faz sentido**
+
+- evita hardcode de secrets em arquivo, imagem ou repositorio
+- reduz impacto de vazamento com credenciais temporarias
+- separa identidade da instancia de identidade humana
+- permite aplicar least privilege por workload
+
+**Licao para o dia a dia**
+
+Segredo bom e segredo que a aplicacao nao precisa armazenar. Prefira identidade de workload, credenciais temporarias, rotacao automatica e escopo minimo. `.env` com segredo estatico e solucao local, nao design de producao.
+
 ## Checklist de Competencia
 
 Antes de avancar para a Fase 9, voce deve saber responder:
@@ -616,6 +686,7 @@ Antes de avancar para a Fase 9, voce deve saber responder:
 - [ ] O que e tokenizacao no contexto de pagamentos e por que PCI compliance importa para SRE?
 - [ ] Qual a diferenca entre data plane e control plane em service mesh?
 - [ ] Quando service mesh e justificavel e quando ele e complexidade prematura?
+- [ ] O que os cases BeyondCorp e IAM Roles ensinam sobre fronteiras de confianca e credenciais temporarias?
 
 Se alguma resposta for vaga, releia a secao correspondente ou consulte os livros referenciados.
 
