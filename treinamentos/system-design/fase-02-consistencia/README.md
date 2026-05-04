@@ -136,17 +136,96 @@ sequenceDiagram
 
 ## CAP aplicado sem exagero
 
-CAP so importa quando existe partition de rede. Durante uma partition, voce escolhe:
+CAP e um modelo para pensar sistemas distribuidos quando existe falha de comunicacao entre nos. Ele diz que, diante de uma **partition de rede**, um sistema distribuido nao consegue garantir ao mesmo tempo:
+
+- **Consistency (C)**: todos os clientes veem a mesma versao correta do dado
+- **Availability (A)**: todo request para um no ativo recebe resposta de sucesso ou falha controlada, sem ficar bloqueado indefinidamente
+- **Partition tolerance (P)**: o sistema continua lidando com o fato de que a rede pode separar os nos em grupos que nao se comunicam
+
+O ponto mais importante: em sistema distribuido real, **P nao e opcional**. A rede pode falhar. AZ pode ficar isolada. Link pode degradar. Pacotes podem atrasar. Entao, quando a partition acontece, a decisao pratica fica entre preservar C ou preservar A.
+
+```mermaid
+flowchart TD
+    Normal["Sistema normal\nreplicas se comunicam"] --> Partition["Partition de rede\nreplicas nao concordam"]
+    Partition --> Choice{Durante a partition,\no que o sistema prioriza?}
+    Choice --> CP["CP\nrecusa operacoes que podem divergir"]
+    Choice --> AP["AP\naceita operacoes e reconcilia depois"]
+```
+
+### Exemplo concreto
+
+Imagine duas replicas do mesmo estoque:
+
+```text
+Replica A: estoque item X = 1
+Replica B: estoque item X = 1
+```
+
+A rede falha. A replica A nao consegue falar com a B.
+
+Agora dois usuarios tentam comprar o ultimo item, um chegando na replica A e outro na replica B.
+
+```mermaid
+sequenceDiagram
+    participant User1
+    participant ReplicaA
+    participant ReplicaB
+    participant User2
+
+    Note over ReplicaA,ReplicaB: Partition de rede
+    User1->>ReplicaA: comprar ultimo item
+    User2->>ReplicaB: comprar ultimo item
+```
+
+O sistema precisa escolher:
 
 - **CP**: preservar consistencia e recusar algumas operacoes
 - **AP**: continuar disponivel e aceitar divergencia temporaria
 
+### Escolha CP
+
+No modelo CP, a replica que nao consegue provar que tem quorum ou permissao para escrever recusa a operacao.
+
 ```mermaid
-flowchart TD
-    Partition[Network partition] --> Choice{Qual prioridade?}
-    Choice --> CP[CP: correto, mas pode recusar]
-    Choice --> AP[AP: disponivel, mas pode divergir]
+flowchart LR
+    Partition[Partition] --> Quorum{Tenho quorum?}
+    Quorum -->|sim| Write[aceita escrita]
+    Quorum -->|nao| Reject[recusa / read-only / erro controlado]
 ```
+
+**Por que escolher CP**: e melhor negar temporariamente do que confirmar um estado errado.
+
+Use quando uma resposta errada e pior do que indisponibilidade parcial:
+
+- vender o ultimo item duas vezes
+- autorizar acesso indevido
+- debitar saldo incorretamente
+- confirmar pagamento em ordem errada
+
+### Escolha AP
+
+No modelo AP, as replicas continuam aceitando operacoes mesmo sem falar entre si. Depois, quando a rede volta, o sistema tenta reconciliar.
+
+```mermaid
+flowchart LR
+    Partition[Partition] --> AcceptA[Replica A aceita escrita]
+    Partition --> AcceptB[Replica B aceita escrita]
+    AcceptA --> Divergence[Estados divergentes]
+    AcceptB --> Divergence
+    Divergence --> Reconcile[Reconciliacao posterior]
+```
+
+**Por que escolher AP**: e melhor responder agora e corrigir depois do que deixar a experiencia indisponivel.
+
+Use quando atraso ou divergencia temporaria e aceitavel:
+
+- feed social
+- curtidas
+- busca
+- recomendacoes
+- analytics
+- cache
+- views derivadas
 
 Tabela pratica:
 
@@ -158,7 +237,33 @@ Tabela pratica:
 | busca | AP | indice atrasado e aceitavel |
 | permissao de acesso | CP | acesso indevido e falha de seguranca |
 
-**Regra pratica**: use CP nos pontos de verdade do negocio. Use AP em leituras derivadas, cache, busca e experiencias que toleram atraso.
+### O que CAP nao esta dizendo
+
+CAP nao diz que voce precisa escolher "C, A ou P" para o sistema inteiro. Isso e uma simplificacao ruim.
+
+Em sistemas reais:
+
+- a escolha costuma ser **por operacao**, nao por empresa inteira
+- o mesmo produto pode usar CP para pagamento e AP para feed
+- "eventual consistency" nao significa "qualquer bagunca"; precisa convergir
+- "available" nao significa "sem latencia"; significa conseguir responder apesar da partition
+- fora de partition, voce ainda tem trade-offs de latencia, custo e complexidade, mas isso ja e PACELC, nao CAP puro
+
+### Pergunta certa de design
+
+Nao pergunte: "meu sistema e CP ou AP?"
+
+Pergunte:
+
+| Pergunta | Se a resposta for sim | Tendencia |
+|---|---|---|
+| Confirmar errado causa perda financeira, seguranca ou violacao legal? | prefira recusar durante falha | CP |
+| O usuario aceita ver dado antigo por alguns segundos? | prefira disponibilidade e convergencia | AP |
+| A informacao e uma view derivada de outro source of truth? | pode recalcular/reconciliar | AP |
+| A escrita define a verdade oficial do negocio? | precisa ordem e controle | CP |
+| Da para compensar depois sem dano grave? | aceite eventual + reconciliacao | AP |
+
+**Regra pratica**: use CP nos pontos de verdade do negocio. Use AP em leituras derivadas, cache, busca e experiencias que toleram atraso. O desenho maduro mistura os dois de forma consciente.
 
 ---
 
