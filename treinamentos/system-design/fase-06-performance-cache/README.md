@@ -149,6 +149,20 @@ Escrita vai so para o cache. O cache descarrega para o banco periodicamente em b
 | Write-Through | Rapida (hit) | Lenta (2x write) | Forte | Media |
 | Write-Behind | Rapida (hit) | Ultra-rapida | Fraca | Critica (perda de dados) |
 
+### Como escolher sem decorar
+
+```mermaid
+flowchart TD
+    Data[Dado a cachear] --> Critical{Perder dado e aceitavel?}
+    Critical -->|nao| WriteBehindNo[Nao use write-behind]
+    Critical -->|sim| WriteBehindMaybe[write-behind pode servir]
+    WriteBehindNo --> Fresh{Precisa sempre fresco?}
+    Fresh -->|sim| WriteThrough[write-through ou invalidacao ativa]
+    Fresh -->|nao| CacheAside[cache-aside + TTL]
+```
+
+Use `cache-aside` como default porque e simples e falha de cache vira degradacao, nao indisponibilidade. Use `write-through` quando cache stale causa problema real. Use `write-behind` apenas quando perda eventual e aceitavel ou quando ha durabilidade propria no caminho.
+
 ---
 
 ## Invalidacao de Cache
@@ -206,6 +220,19 @@ Fluxo com CDC:
 ### Delete vs Update no cache
 
 Ao invalidar, prefira **delete** ao inves de **update**. Delete e idempotente -- se falhar, o proximo read faz miss e busca o dado fresco. Update pode falhar parcialmente e deixar dado corrompido.
+
+### Pergunta certa de invalidacao
+
+Nao pergunte apenas "qual TTL usar?". Pergunte "qual e o dano de servir dado antigo?".
+
+| Dado | Stale aceitavel? | Estrategia comum |
+|---|---|---|
+| avatar, bio, preferencias | Sim | TTL minutos/horas |
+| catalogo de produto | Depende | TTL curto + purge por produto |
+| preco, estoque, permissao | Pouco ou nao | invalidacao ativa/delete |
+| ranking, feed, recomendacao | Sim | TTL + refresh async |
+
+**Regra pratica**: quanto maior o dano do stale, mais ativa precisa ser a invalidacao. Quanto menor o dano, mais TTL simples se paga.
 
 ---
 

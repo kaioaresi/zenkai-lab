@@ -130,6 +130,31 @@ Tempo 25min: CPU < 30% por 5 min, ASG remove instancia 2
 
 Voce so pagou pela instancia extra durante 20 minutos. Isso e o valor do auto-scaling.
 
+### Como escolher a metrica certa
+
+Auto-scaling bom escala pelo gargalo real, nao pela metrica mais facil.
+
+| Workload | Metrica melhor | Por que CPU pode enganar |
+|---|---|---|
+| API CPU-bound | CPU ou active requests | CPU representa trabalho real |
+| API esperando banco | p95/p99 + connection pool usage | CPU fica baixa enquanto threads esperam I/O |
+| Worker de fila | queue depth / age of oldest message | CPU pode estar baixa enquanto backlog cresce |
+| Kafka consumer | consumer lag | throughput precisa acompanhar producao |
+| Websocket | conexoes ativas + memoria | CPU nao mostra capacidade de conexoes |
+
+```mermaid
+flowchart LR
+    Load[Carga aumenta] --> Bottleneck{Qual recurso satura?}
+    Bottleneck --> CPU[CPU]
+    Bottleneck --> IO[I/O ou banco]
+    Bottleneck --> Queue[Fila]
+    CPU --> ScaleCPU[escala por CPU]
+    IO --> ScaleCustom[escala por latencia/pool]
+    Queue --> ScaleLag[escala por backlog/lag]
+```
+
+**Regra pratica**: scale out rapido, scale in lento. Escalar para cima tarde causa incidente; escalar para baixo cedo causa thrashing.
+
 ---
 
 ## Sharding (Particionamento de Dados)
@@ -152,6 +177,30 @@ Quando um unico banco nao aguenta o volume de dados ou a carga de queries, voce 
 ### O problema do resharding
 
 Quando voce tem 4 shards e precisa de 8, mover dados entre shards e um pesadelo operacional. Consistent hashing ameniza isso. Mesmo assim, e complexo. Sharding e uma decisao que voce evita ate nao ter escolha.
+
+### Antes de shardar, tente isto
+
+Sharding resolve capacidade, mas cria custo permanente de operacao. Antes dele, valide:
+
+- query tem indice correto?
+- cache resolveria o read-heavy path?
+- read replica absorve leitura?
+- particionamento por tempo resolve crescimento?
+- vertical scaling ainda e mais barato?
+- o gargalo e realmente banco ou e aplicacao/pool/conexao?
+
+```mermaid
+flowchart TD
+    Problem[Banco no limite] --> Index{Indice/modelo correto?}
+    Index -->|nao| FixIndex[ajuste query/modelo]
+    Index -->|sim| Reads{Leitura domina?}
+    Reads -->|sim| CacheReplica[cache/read replicas]
+    Reads -->|nao| Writes{Escrita domina?}
+    Writes -->|sim| Sharding[considerar sharding]
+    Writes -->|nao| Investigate[medir gargalo real]
+```
+
+**Por que ser conservador**: depois de shardar, join cross-shard, transacao multi-shard, rebalancing, backup, restore e debugging ficam mais dificeis. Sharding deve ser resposta a evidencia, nao a ansiedade de escala.
 
 ### Consistent Hashing
 

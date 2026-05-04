@@ -118,6 +118,17 @@ Flows principais:
 
 Camada de identidade sobre OAuth 2.0. Adiciona o **ID Token** (JWT) com claims sobre o usuario (sub, email, name). Diferenca pratica: OAuth te da acesso a recursos; OIDC te diz quem e o usuario.
 
+```mermaid
+flowchart LR
+    User[Usuario] --> Client[Aplicacao cliente]
+    Client --> Authz[Authorization Server]
+    Authz --> IDToken[OIDC: ID Token\nquem e o usuario]
+    Authz --> AccessToken[OAuth: Access Token\no que pode acessar]
+    AccessToken --> API[Resource Server / API]
+```
+
+**Regra pratica**: se sua pergunta e "quem e este usuario?", use OIDC. Se sua pergunta e "esta aplicacao pode acessar este recurso?", use OAuth. Em produtos reais, login moderno normalmente usa os dois juntos.
+
 #### PKCE: por que SPAs precisam de protecao extra
 
 **Por que existe**: no Authorization Code flow, o servidor de autorizacao emite um `code` temporario que e trocado por um token. Em aplicacoes server-side, essa troca acontece no backend -- segura. Em SPAs e apps mobile, nao existe "backend seguro" para guardar um client secret. Um atacante poderia interceptar o `code` e troca-lo por um token.
@@ -248,6 +259,16 @@ JWT e stateless. Uma vez emitido, e valido ate expirar. Se o usuario for bloquea
 
 **Para SRE**: JWT com `exp` de 24h ou mais e um risco operacional. Em caso de comprometimento, voce nao tem como revogar sem infraestrutura adicional. Prefira access tokens curtos (5-15 min) com refresh tokens de vida mais longa armazenados de forma segura.
 
+### Erros comuns com JWT
+
+| Erro | Por que e perigoso | O que fazer |
+|---|---|---|
+| aceitar `alg=none` ou algoritmo inesperado | bypass de assinatura | fixe algoritmos permitidos |
+| nao validar `aud` | token emitido para outro servico e aceito aqui | valide audience por API |
+| nao validar `iss` | token de emissor errado entra | valide issuer |
+| token longo demais | revogacao vira impossivel na pratica | access token curto + refresh token |
+| colocar segredo no payload | JWT e assinado, nao criptografado por padrao | nao coloque segredo em claims |
+
 ---
 
 ## Design de APIs Seguras
@@ -292,6 +313,19 @@ JWT e stateless. Uma vez emitido, e valido ate expirar. Se o usuario for bloquea
 | WAF | Por IP/geo | Bloquear IPs com mais de 5000 req/min |
 
 **Para SRE**: rate limiting mal configurado causa mais incidentes do que previne. Limites muito baixos bloqueiam trafego legitimo. Limites muito altos nao protegem. Comece permissivo, monitore distribuicao de requests por cliente, e ajuste baseado em dados reais. Sempre retorne `429 Too Many Requests` com header `Retry-After`.
+
+### Como escolher a chave do rate limit
+
+```mermaid
+flowchart TD
+    Request[Request] --> Key{Qual identidade limita?}
+    Key --> IP[IP\nbom contra abuso anonimo]
+    Key --> User[Usuario\nbom para produto logado]
+    Key --> Tenant[Tenant\nbom para B2B]
+    Key --> Route[Rota\nbom para endpoint caro]
+```
+
+Use IP para trafego anonimo e abuso volumetrico. Use usuario quando existe login. Use tenant quando um cliente B2B pode afetar outros. Use rota quando alguns endpoints sao muito mais caros que outros, como login, exportacao, busca profunda ou GraphQL.
 
 ---
 

@@ -138,6 +138,21 @@ Failover e o mecanismo de **troca automatica** do componente com falha para o co
 | **Cold standby** | Horas | Variavel (backup restore) | DR, ambientes nao-criticos |
 | **Pilot light** | Minutos a horas | Depende da replicacao | DR cross-region com custo otimizado |
 
+### Como escolher o modo
+
+Nao escolha failover pelo nome da arquitetura. Escolha pelo dano de negocio.
+
+```mermaid
+flowchart TD
+    Failure[Falha do primario] --> Question{Quanto tempo e dado\nposso perder?}
+    Question -->|segundos e zero perda| Hot[Hot standby]
+    Question -->|minutos e pequeno gap| Warm[Warm standby]
+    Question -->|horas aceitaveis| Cold[Cold standby]
+    Question -->|DR com custo menor| Pilot[Pilot light]
+```
+
+Exemplo: checkout e banco de pagamentos normalmente pedem RTO baixo e RPO proximo de zero. Um ambiente de relatorios pode aceitar restauracao mais lenta. O erro comum e desenhar tudo como hot standby e descobrir depois que o custo operacional nao se paga.
+
 ### Failover automatico vs manual
 
 Failover automatico e o ideal, mas tem riscos:
@@ -318,6 +333,17 @@ Health checks sao o mecanismo de **deteccao de falha**. Sem health check confiav
 
 **Regra pratica**: liveness simples (processo vivo), readiness com dependencias diretas (nao transitivas), threshold de pelo menos 3 falhas consecutivas antes de remover do pool, intervalo de 5-15 segundos para a maioria dos casos.
 
+### Modelo mental correto
+
+```mermaid
+flowchart LR
+    Liveness["Liveness\nprocesso vivo"] --> Restart[reinicia container]
+    Readiness["Readiness\npronto para trafego"] --> LoadBalancer[remove/adiciona no pool]
+    Startup["Startup\ninicializacao longa"] --> Protect[evita restart prematuro]
+```
+
+Liveness nao deve testar banco, fila e todos os downstreams. Se fizer isso, uma dependencia lenta pode causar restart em massa de servicos saudaveis. Readiness pode verificar dependencias diretas porque decide se a instancia deve receber trafego agora. Startup existe para aplicacoes que demoram a inicializar e nao devem ser mortas antes de terminar boot.
+
 ---
 
 ## Circuit Breaker
@@ -378,6 +404,19 @@ Quando o circuit esta aberto, o que o servico faz?
 - **Degrada funcionalidade**: feature desabilitada temporariamente
 
 **Para SRE**: circuit breaker sem metricas e invisivel. Instrumente: quantas vezes abriu, tempo em cada estado, taxa de fallback. Se o circuit esta abrindo frequentemente, a dependencia tem um problema estrutural.
+
+### Quando nao usar fallback
+
+Fallback ruim e pior que erro claro. Nao retorne valor padrao quando o dominio exige corretude.
+
+| Cenario | Fallback aceitavel? | Por que |
+|---|---|---|
+| recomendacao de produto falhou | Sim | lista popular ainda entrega experiencia util |
+| preco do produto falhou | Nao | preco errado causa perda financeira/compliance |
+| autorizacao falhou | Nao | liberar acesso por default e falha de seguranca |
+| avatar do usuario falhou | Sim | placeholder nao corrompe negocio |
+
+**Regra pratica**: fallback e bom para experiencia opcional. Para dinheiro, permissao, estoque e identidade, prefira erro claro ou fail closed.
 
 ---
 

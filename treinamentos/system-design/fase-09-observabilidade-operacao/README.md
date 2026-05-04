@@ -329,6 +329,23 @@ Se ambas as janelas indicam queima acelerada do budget, o alerta dispara. Isso r
 
 **Para SRE**: multi-burn rate e o padrao recomendado pelo Google SRE Workbook para alertas baseados em SLO. E mais complexo de configurar, mas elimina a maioria do ruido de alertas.
 
+### Exemplo mental de burn rate
+
+Se o SLO mensal permite 43 minutos de erro e o servico consome 10 minutos em 30 minutos, o problema nao e "um pico pequeno". A taxa de queima esta alta demais e, se continuar, o budget acaba antes do fim do periodo.
+
+```mermaid
+flowchart LR
+    SLO[SLO define budget] --> Burn[Burn rate mede velocidade de consumo]
+    Burn --> Short[Janela curta\nincidente agudo]
+    Burn --> Long[Janela longa\ndegradacao sustentada]
+    Short --> Alert{Ambas ruins?}
+    Long --> Alert
+    Alert -->|sim| Page[aciona humano]
+    Alert -->|nao| Dashboard[fica em dashboard]
+```
+
+**Regra pratica**: alerte quando o usuario esta sofrendo e alguem precisa agir agora. O resto deve virar dashboard, ticket ou relatorio.
+
 ---
 
 ## SLI, SLO e SLA
@@ -365,6 +382,25 @@ SLO 99.9% em 30 dias
 | Streaming (Kafka) | Consumer lag, End-to-end latency |
 
 **Para SRE**: SLI ruim gera SLO que nao reflete a experiencia do usuario. "CPU < 80%" nao e SLI -- e metrica de recurso. "99.9% das requests completam em < 500ms" e SLI porque reflete o que o usuario percebe.
+
+### Como sair de metrica para SLO
+
+```mermaid
+flowchart TD
+    UserNeed["Usuario quer concluir checkout"] --> SLI["SLI\n% de checkouts concluídos\nem menos de 2s"]
+    SLI --> SLO["SLO\n99.5% em 30 dias"]
+    SLO --> Alert["Alerta\nburn rate alto"]
+    SLO --> Decision["Decisao\npausar release ou corrigir"]
+```
+
+Checklist para um bom SLO:
+
+- mede experiencia do usuario, nao apenas recurso interno
+- tem janela temporal clara
+- tem threshold objetivo
+- tem dono
+- tem acao quando falha
+- nao promete perfeicao sem necessidade de negocio
 
 ---
 
