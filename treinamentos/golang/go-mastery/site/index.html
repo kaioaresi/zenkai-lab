@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Go Mastery</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <p class="eyebrow">Treinamento</p>
+          <h1>Go Mastery</h1>
+          <p class="subtitle">
+            Fases, labs, exercicios e progresso local.
+          </p>
+        </div>
+
+        <section class="panel summary-panel">
+          <label class="profile-field" for="student-name">
+            <span>Aluno</span>
+            <input
+              id="student-name"
+              type="text"
+              placeholder="Nome do aluno"
+              autocomplete="name"
+            />
+          </label>
+          <div class="summary-head">
+            <span>Progresso geral</span>
+            <strong id="overall-progress-label">0%</strong>
+          </div>
+          <div class="progress-track">
+            <div id="overall-progress-bar" class="progress-fill"></div>
+          </div>
+          <p id="student-progress-owner" class="muted">
+            Progresso local sem identificacao
+          </p>
+          <p id="overall-progress-text" class="muted">
+            0 de 0 etapas concluidas
+          </p>
+        </section>
+
+        <section class="panel controls-panel">
+          <button id="resume-button" class="primary-button" type="button">
+            Continuar de onde parei
+          </button>
+          <div class="action-row">
+            <button id="export-button" class="secondary-button" type="button">
+              Exportar progresso
+            </button>
+            <label class="secondary-button file-button" for="import-input">
+              Importar JSON
+            </label>
+            <input id="import-input" type="file" accept="application/json" />
+          </div>
+        </section>
+
+        <nav id="phase-nav" class="phase-nav" aria-label="Fases do treinamento"></nav>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div>
+            <p id="phase-kicker" class="eyebrow">Painel</p>
+            <h2 id="page-title">Carregando treinamento...</h2>
+            <p id="page-subtitle" class="subtitle">
+              Selecione um modulo para iniciar a leitura.
+            </p>
+          </div>
+          <div class="topbar-actions">
+            <span id="status-pill" class="status-pill">Nao iniciado</span>
+          </div>
+        </header>
+
+        <section id="dashboard-view" class="view">
+          <div id="phase-cards" class="phase-cards"></div>
+        </section>
+
+        <section id="module-view" class="view hidden">
+          <div class="module-layout">
+            <aside class="module-tools panel">
+              <div class="tool-section">
+                <h3>Checklist</h3>
+                <div id="checkpoint-list" class="checkpoint-list"></div>
+              </div>
+
+              <div class="tool-section">
+                <h3>Anotacoes</h3>
+                <textarea
+                  id="module-notes"
+                  rows="10"
+              placeholder="Registre duvidas, comandos executados, bugs encontrados e pontos para revisar."
+                ></textarea>
+              </div>
+
+              <div class="tool-section stacked-actions">
+                <button id="save-notes-button" class="secondary-button" type="button">
+                  Salvar anotacoes
+                </button>
+                <button id="complete-button" class="primary-button" type="button">
+                  Marcar modulo como concluido
+                </button>
+                <button id="next-button" class="ghost-button" type="button">
+                  Proximo modulo
+                </button>
+              </div>
+            </aside>
+
+            <article class="module-reader panel">
+              <div id="module-meta" class="module-meta"></div>
+              <div id="module-content" class="markdown-body">
+                Carregando modulo...
+              </div>
+              <section id="module-questions" class="module-questions hidden">
+                <div class="questions-head">
+                  <p class="eyebrow">Pratica</p>
+                  <h3>Perguntas do modulo</h3>
+                  <p class="muted">
+                    Responda primeiro sem consultar material. Depois compare com a resposta esperada.
+                  </p>
+                </div>
+                <div id="questions-list" class="questions-list"></div>
+              </section>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>

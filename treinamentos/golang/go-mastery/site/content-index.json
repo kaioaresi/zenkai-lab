@@ -1,0 +1,133 @@
+{
+  "title": "Go Mastery - De Zero a Profissional",
+  "phases": [
+    {
+      "id": "iniciante",
+      "title": "Faixa Iniciante",
+      "shortTitle": "Iniciante",
+      "description": "Setup, sintaxe, tipos, controle de fluxo, structs, interfaces e composicao basica.",
+      "modules": [
+        {
+          "id": "fase-00-o-despertar-do-gopher/README.md",
+          "title": "Fase 00 - O Despertar do Gopher",
+          "path": "../fase-00-o-despertar-do-gopher/README.md"
+        },
+        {
+          "id": "fase-01-os-alicerces/README.md",
+          "title": "Fase 01 - Os Alicerces da Linguagem",
+          "path": "../fase-01-os-alicerces/README.md"
+        },
+        {
+          "id": "fase-02-as-estruturas-de-poder/README.md",
+          "title": "Fase 02 - As Estruturas de Poder",
+          "path": "../fase-02-as-estruturas-de-poder/README.md"
+        }
+      ]
+    },
+    {
+      "id": "intermediario",
+      "title": "Faixa Intermediaria",
+      "shortTitle": "Intermediario",
+      "description": "Colecoes, erros, I/O, modularidade, packages, concorrencia, channels e patterns de execucao.",
+      "modules": [
+        {
+          "id": "fase-03-o-arsenal/README.md",
+          "title": "Fase 03 - O Arsenal Completo",
+          "path": "../fase-03-o-arsenal/README.md"
+        },
+        {
+          "id": "fase-04-a-modularidade/README.md",
+          "title": "Fase 04 - A Modularidade do Codigo",
+          "path": "../fase-04-a-modularidade/README.md"
+        },
+        {
+          "id": "fase-05-a-concorrencia/README.md",
+          "title": "Fase 05 - A Grande Concorrencia",
+          "path": "../fase-05-a-concorrencia/README.md"
+        }
+      ]
+    },
+    {
+      "id": "avancado",
+      "title": "Faixa Avancada",
+      "shortTitle": "Avancado",
+      "description": "Testes, benchmarking, APIs HTTP, middleware, banco de dados, transacoes e CLIs profissionais.",
+      "modules": [
+        {
+          "id": "fase-06-o-teste/README.md",
+          "title": "Fase 06 - O Teste e Lei",
+          "path": "../fase-06-o-teste/README.md"
+        },
+        {
+          "id": "fase-07-a-rede/README.md",
+          "title": "Fase 07 - A Rede Digital",
+          "path": "../fase-07-a-rede/README.md"
+        },
+        {
+          "id": "fase-07b-o-guardiao-dos-dados/README.md",
+          "title": "Fase 07b - O Guardiao dos Dados",
+          "path": "../fase-07b-o-guardiao-dos-dados/README.md"
+        },
+        {
+          "id": "fase-08-o-artesao/README.md",
+          "title": "Fase 08 - O Artesao de CLIs",
+          "path": "../fase-08-o-artesao/README.md"
+        }
+      ]
+    },
+    {
+      "id": "mestre",
+      "title": "Faixa Mestre",
+      "shortTitle": "Mestre",
+      "description": "Arquitetura limpa, injecao de dependencias, build, Docker, CI, profiling, observabilidade e producao.",
+      "modules": [
+        {
+          "id": "fase-09-a-arquitetura/README.md",
+          "title": "Fase 09 - A Arquitetura Limpa",
+          "path": "../fase-09-a-arquitetura/README.md"
+        },
+        {
+          "id": "fase-10-o-mestre/README.md",
+          "title": "Fase 10 - O Mestre Completo",
+          "path": "../fase-10-o-mestre/README.md"
+        }
+      ]
+    },
+    {
+      "id": "platform-engineering",
+      "title": "Faixa Mestre+",
+      "shortTitle": "Mestre+",
+      "description": "Kubernetes client-go, operators, Terraform providers, Prometheus, SSH automation, chaos e ChatOps.",
+      "modules": [
+        {
+          "id": "fase-11-o-engenheiro-de-plataforma/README.md",
+          "title": "Fase 11 - O Engenheiro de Plataforma",
+          "path": "../fase-11-o-engenheiro-de-plataforma/README.md"
+        }
+      ]
+    },
+    {
+      "id": "consolidacao",
+      "title": "Consolidacao Final",
+      "shortTitle": "Final",
+      "description": "Projeto final, banco de desafios e criterios de avaliacao para validar dominio real.",
+      "modules": [
+        {
+          "id": "desafio-final/README.md",
+          "title": "Desafio Final - Mini System Analyzer",
+          "path": "../desafio-final/README.md"
+        },
+        {
+          "id": "desafios/README.md",
+          "title": "Banco de Desafios Finais",
+          "path": "../desafios/README.md"
+        },
+        {
+          "id": "avaliacao/README.md",
+          "title": "Agente de Avaliacao - Go Mastery",
+          "path": "../avaliacao/README.md"
+        }
+      ]
+    }
+  ]
+}

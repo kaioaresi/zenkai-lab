@@ -1,0 +1,210 @@
+{
+  "modules": {
+    "fase-00-o-despertar-do-gopher/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "fundamento",
+        "prompt": "Explique por que Go e especialmente adequado para DevOps, SRE e engenharia de plataforma.",
+        "expected": "A resposta deve conectar compilacao rapida, binario estatico, concorrencia simples, tooling padrao e predominancia no ecossistema cloud-native."
+      },
+      {
+        "id": "q2",
+        "difficulty": "pratica",
+        "prompt": "Qual e a diferenca operacional entre go run, go build, go fmt e go vet?",
+        "expected": "go run compila e executa temporariamente; go build gera binario; go fmt normaliza estilo; go vet encontra erros suspeitos que compilam."
+      }
+    ],
+    "fase-01-os-alicerces/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "fundamento",
+        "prompt": "Quando voce escolheria if/else, switch ou uma funcao pequena para representar uma regra?",
+        "expected": "A resposta deve falar de clareza, repeticao, legibilidade, testabilidade e complexidade crescente da regra."
+      },
+      {
+        "id": "q2",
+        "difficulty": "codigo",
+        "prompt": "Como voce validaria entradas numericas e strings sem esconder erros do usuario?",
+        "expected": "Deve mencionar parsing explicito, tratamento de erro, mensagens claras e separacao entre validacao e apresentacao."
+      }
+    ],
+    "fase-02-as-estruturas-de-poder/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "fundamento",
+        "prompt": "Explique a diferenca entre struct, metodo, interface e composicao em Go.",
+        "expected": "Struct agrupa dados, metodo associa comportamento, interface define contrato implicito e composicao reutiliza comportamento sem heranca classica."
+      },
+      {
+        "id": "q2",
+        "difficulty": "design",
+        "prompt": "Por que interfaces pequenas tendem a produzir codigo Go mais testavel?",
+        "expected": "Interfaces pequenas reduzem acoplamento, facilitam mocks/fakes e expressam apenas o comportamento necessario para o consumidor."
+      }
+    ],
+    "fase-03-o-arsenal/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "fundamento",
+        "prompt": "Quando usar slice, map, struct ou um tipo customizado para modelar dados?",
+        "expected": "A resposta deve considerar ordem, chaveamento, semantica de dominio, invariantes e custo de leitura/manutencao."
+      },
+      {
+        "id": "q2",
+        "difficulty": "operacao",
+        "prompt": "Como errors, wrapping e sentinel errors ajudam em ferramentas de linha de comando?",
+        "expected": "Eles preservam contexto, permitem decisao por tipo/valor de erro e produzem diagnosticos melhores para o operador."
+      }
+    ],
+    "fase-04-a-modularidade/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "arquitetura",
+        "prompt": "O que deve ficar em package interno e o que deve ficar na API publica de um modulo?",
+        "expected": "API publica deve expor contratos estaveis de uso externo; internal deve conter detalhes mutaveis e implementacao protegida."
+      },
+      {
+        "id": "q2",
+        "difficulty": "pratica",
+        "prompt": "Como go mod tidy ajuda a manter um projeto saudavel?",
+        "expected": "Remove dependencias nao usadas, adiciona dependencias faltantes e mantem go.mod/go.sum coerentes com o codigo importado."
+      }
+    ],
+    "fase-05-a-concorrencia/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "fundamento",
+        "prompt": "Explique a diferenca entre concorrencia e paralelismo usando goroutines.",
+        "expected": "Concorrencia estrutura tarefas que progridem independentemente; paralelismo executa tarefas ao mesmo tempo em nucleos diferentes."
+      },
+      {
+        "id": "q2",
+        "difficulty": "producao",
+        "prompt": "Quais sinais indicam que um worker pool precisa de context, timeout ou backpressure?",
+        "expected": "Fila crescendo, latencia alta, cancelamento ignorado, vazamento de goroutines, API externa saturada ou consumo de memoria instavel."
+      }
+    ],
+    "fase-06-o-teste/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "qualidade",
+        "prompt": "O que torna um teste de tabela idiomatico em Go?",
+        "expected": "Casos claros, nome do caso, entradas/saidas esperadas, loop simples, t.Run quando util e mensagens de erro objetivas."
+      },
+      {
+        "id": "q2",
+        "difficulty": "performance",
+        "prompt": "Quando um benchmark e mais apropriado que um teste unitario?",
+        "expected": "Quando a pergunta e custo, alocacao, throughput ou regressao de performance, nao apenas corretude funcional."
+      }
+    ],
+    "fase-07-a-rede/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "api",
+        "prompt": "Quais responsabilidades pertencem ao handler HTTP e quais deveriam sair para services/use cases?",
+        "expected": "Handler deve lidar com protocolo, parsing, status e serializacao; regras de negocio e persistencia devem ficar fora dele."
+      },
+      {
+        "id": "q2",
+        "difficulty": "operacao",
+        "prompt": "Por que graceful shutdown e importante em APIs Go?",
+        "expected": "Evita derrubar requisicoes em andamento, libera recursos, fecha conexoes e reduz erro durante deploy ou encerramento controlado."
+      }
+    ],
+    "fase-07b-o-guardiao-dos-dados/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "dados",
+        "prompt": "Quando usar transacao explicita em uma operacao de banco?",
+        "expected": "Quando varias escritas/leitura-escrita precisam ser atomicas, consistentes e reversiveis em caso de erro parcial."
+      },
+      {
+        "id": "q2",
+        "difficulty": "arquitetura",
+        "prompt": "Qual e o papel de um repository em uma API Go?",
+        "expected": "Isolar detalhes de persistencia, expor operacoes de dominio e permitir teste do service sem depender diretamente do banco."
+      }
+    ],
+    "fase-08-o-artesao/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "cli",
+        "prompt": "O que diferencia uma CLI de estudo de uma CLI profissional?",
+        "expected": "Comandos coerentes, flags previsiveis, config, saida estruturada, erros acionaveis, logs, testes e compatibilidade com automacao."
+      },
+      {
+        "id": "q2",
+        "difficulty": "ux",
+        "prompt": "Quando uma CLI deve imprimir JSON em vez de texto humano?",
+        "expected": "Quando sera consumida por scripts, pipelines, outras ferramentas ou precisa de contrato estavel para automacao."
+      }
+    ],
+    "fase-09-a-arquitetura/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "arquitetura",
+        "prompt": "Explique ports and adapters em termos de dependencia de dominio.",
+        "expected": "O dominio define contratos; adaptadores implementam detalhes externos; dependencias apontam para dentro, protegendo regras centrais."
+      },
+      {
+        "id": "q2",
+        "difficulty": "design",
+        "prompt": "Quando injecao de dependencias melhora o codigo e quando vira exagero?",
+        "expected": "Melhora quando reduz acoplamento e facilita testes; exagera quando cria camadas para objetos triviais sem variacao real."
+      }
+    ],
+    "fase-10-o-mestre/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "producao",
+        "prompt": "Quais sinais voce avaliaria antes de chamar uma aplicacao Go de production-ready?",
+        "expected": "Build reproduzivel, config, logs, metricas, healthcheck, testes, CI, container seguro, profiling possivel e operacao documentada."
+      },
+      {
+        "id": "q2",
+        "difficulty": "performance",
+        "prompt": "Como pprof e escape analysis se complementam na investigacao de performance?",
+        "expected": "pprof mostra onde tempo/memoria sao gastos; escape analysis explica decisoes de alocacao que podem causar custo no heap."
+      }
+    ],
+    "fase-11-o-engenheiro-de-plataforma/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "platform",
+        "prompt": "Por que informers sao preferiveis a polling constante contra a API do Kubernetes?",
+        "expected": "Informers mantem cache sincronizado por watch, reduzem carga na API e oferecem handlers de eventos para reconciliacao."
+      },
+      {
+        "id": "q2",
+        "difficulty": "sre",
+        "prompt": "O que um operator precisa controlar para nao piorar uma falha em producao?",
+        "expected": "Idempotencia, rate limiting, observabilidade, tratamento de erro, requeue controlado, RBAC minimo e rollback ou compensacao."
+      }
+    ],
+    "desafio-final/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "integracao",
+        "prompt": "Quais decisoes arquiteturais sustentam um Mini System Analyzer confiavel?",
+        "expected": "Separacao entre coleta, analise e apresentacao; erros explicitos; testes; saida estruturada; limites de permissao; observabilidade."
+      }
+    ],
+    "desafios/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "planejamento",
+        "prompt": "Como escolher dois desafios finais que maximizem consolidacao tecnica?",
+        "expected": "Escolher um desafio alinhado ao trabalho real e outro que force fraquezas, cobrindo pelo menos uma dificuldade 4/5 ou 5/5."
+      }
+    ],
+    "avaliacao/README.md": [
+      {
+        "id": "q1",
+        "difficulty": "avaliacao",
+        "prompt": "Quais evidencias demonstram dominio alem de codigo que compila?",
+        "expected": "Testes, trade-offs documentados, confiabilidade operacional, seguranca, legibilidade, benchmarks quando cabiveis e resposta a revisao critica."
+      }
+    ]
+  }
+}
