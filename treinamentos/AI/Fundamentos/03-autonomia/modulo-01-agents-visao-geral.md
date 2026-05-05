@@ -95,6 +95,44 @@ flowchart LR
     F -->|Nao| G["Conclusao"]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Agente nao e qualquer chamada a LLM. Um agente combina modelo, objetivo, estado, ferramentas e ciclo de decisao. A diferenca central e que ele pode escolher proximos passos, nao apenas responder uma pergunta.
+
+Um agente minimo tem:
+
+```text
+objetivo -> observacao -> decisao -> acao -> nova observacao -> parada
+```
+
+Sem criterio de parada, permissao e avaliacao, autonomia vira imprevisibilidade.
+
+### Modelo operacional
+
+Ao desenhar um agente, explicite:
+
+- qual e a tarefa
+- que ferramentas ele pode usar
+- que estado ele carrega
+- quais acoes exigem confirmacao humana
+- como ele sabe que terminou
+- como falhas sao registradas
+
+### Diagnostico aplicado
+
+| Sintoma | Hipotese | Controle |
+|---|---|---|
+| agente entra em loop | falta de criterio de parada | limite de passos e detector de progresso |
+| usa ferramenta errada | tool schema ruim | descricoes e exemplos melhores |
+| toma acao perigosa | permissao ampla demais | allowlist e aprovacao humana |
+| resposta final nao auditavel | ausencia de trace | log de observacoes e acoes |
+
+### The Lab
+
+Desenhe um agente para triagem de tickets. Defina objetivo, ferramentas, estado, limite de passos, regras de escalonamento e situacoes em que ele deve parar e pedir ajuda humana.
+
 ## Pratica
 
 ### Pratica principal

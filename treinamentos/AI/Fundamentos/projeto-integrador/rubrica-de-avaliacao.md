@@ -33,6 +33,13 @@ Avalia se as escolhas de:
 
 foram justificadas tecnicamente.
 
+Evidencias esperadas:
+
+- alternativas consideradas
+- baseline comparado
+- razao para aceitar custo e complexidade
+- criterios de rollback ou substituicao
+
 ### 3. Qualidade do sistema
 
 Avalia se existe:
@@ -42,6 +49,13 @@ Avalia se existe:
 - criterio de task success
 - groundedness, quando aplicavel
 - criterio de regressao
+
+Evidencias esperadas:
+
+- resultados por caso
+- analise de erro
+- separacao entre falha de retrieval, geracao, ferramenta e UX
+- decisao clara sobre aprovar, reprovar ou iterar
 
 ### 4. Maturidade operacional
 
@@ -73,6 +87,13 @@ Avalia se o aluno:
 - sabe justificar trade-offs
 - sabe reconhecer limites
 - nao usa jargao para esconder fragilidade
+
+Evidencias esperadas:
+
+- trade-offs escritos em linguagem direta
+- riscos assumidos explicitamente
+- diferenca entre opiniao, evidencia e hipotese
+- proxima melhoria priorizada por impacto
 
 ## Regra de aprovacao
 

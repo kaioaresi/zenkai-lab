@@ -77,6 +77,44 @@ evento
   -> persistencia
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Memoria em agentes nao e uma coisa unica. Misturar tudo como "contexto" torna o sistema fragil.
+
+Separe:
+
+- estado da tarefa atual
+- historico conversacional
+- preferencias do usuario
+- memoria de longo prazo
+- registros auditaveis
+- conhecimento externo recuperavel
+
+Cada tipo tem regra diferente de escrita, leitura, expiracao e privacidade.
+
+### Modelo operacional
+
+```text
+evento -> decidir o que salvar -> escolher armazenamento -> recuperar quando relevante -> validar antes de usar
+```
+
+O ponto dificil nao e salvar informacao. E salvar somente o que deve persistir, recuperar no momento certo e evitar que memoria antiga contamine decisoes novas.
+
+### Diagnostico aplicado
+
+| Problema | Hipotese | Mitigacao |
+|---|---|---|
+| agente esquece contexto recente | estado nao propagado | estado estruturado por tarefa |
+| usa preferencia antiga errada | memoria sem validade | TTL e confirmacao |
+| vaza dado entre usuarios | isolamento fraco | tenant/user scoping |
+| contexto fica enorme | memoria sem resumo | compressao e selecao |
+
+### The Lab
+
+Projete memoria para um agente assistente de projetos. Defina quais dados entram em memoria curta, longa, auditavel e nunca persistida. Inclua regra de expiracao e exemplo de recuperacao segura.
+
 ## Pratica
 
 ### Pratica principal

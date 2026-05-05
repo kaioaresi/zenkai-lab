@@ -24,6 +24,23 @@ A ideia central e simples:
 
 O objetivo nao e decorar ferramentas. O objetivo e formar criterio tecnico para pensar, discutir, projetar e revisar sistemas com AI moderna.
 
+## Contrato pedagogico Zenkai
+
+Esta trilha usa quatro lentes complementares:
+
+- ETH: rigor conceitual, definicoes, limites e criterios de validade
+- MIT: custo real, latencia, tokens, infraestrutura e restricoes fisicas
+- CMU: sistemas, contratos, observabilidade, seguranca, testes e manutencao
+- NUS: aplicacao pratica, produto, adocao e decisao rapida com criterio
+
+Cada fase deve responder tres perguntas:
+
+1. qual fundamento tecnico impede uma explicacao superficial?
+2. que laboratorio produz evidencia, nao apenas opiniao?
+3. que criterio mostra dominio suficiente para seguir adiante?
+
+O aluno nao deve terminar um modulo apenas "entendendo a ideia". Ele deve sair com um artefato: diagrama, tabela de trade-offs, prompt avaliado, teste, rubrica, trace, threat model, benchmark ou decisao tecnica justificada.
+
 ## Do ChatGPT para AI Engineering
 
 Muita gente entra no tema por meio de interfaces como ChatGPT, Claude ou Gemini. Isso ajuda a perceber o potencial da tecnologia, mas nao basta para formar entendimento tecnico.
@@ -178,6 +195,7 @@ Conhecimentos centrais:
 - embeddings
 - arquitetura transformer
 - janela de contexto
+- memoria
 - inferencia e decoding
 - pos-treinamento e alignment
 - limites de generalizacao
@@ -189,6 +207,7 @@ Por que isso vem primeiro:
 Ao final da fase, a pessoa deve conseguir:
 
 - explicar o fluxo `texto -> tokens -> embeddings -> transformer -> logits -> token`
+- distinguir contexto, historico, memoria persistente e conhecimento parametrico
 - explicar por que a geracao muda com `temperature`, `top-k`, `top-p` e greedy
 - distinguir problema de modelo, problema de prompt e problema de contexto
 

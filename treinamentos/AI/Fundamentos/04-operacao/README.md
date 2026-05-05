@@ -10,6 +10,15 @@
 - Pre-requisito: conclusao das fases de fundamentos, integracoes e autonomia
 - Saida esperada: o aluno consegue operar uma aplicacao com AI com visibilidade, controle de custo, limites de uso e criterio de deploy
 
+## Matriz Zenkai da fase
+
+- MIT: latencia, tokens, cache, throughput, GPU/API e custo como restricoes fisicas
+- CMU: SRE, observabilidade, rollback, versionamento, CI/CD e manutencao de sistemas reais
+- NUS: decisao economica entre API, self-hosted, fine-tuning, prompt, RAG e cache
+- ETH: metricas, invariantes operacionais e comparacao controlada entre versoes
+
+O eixo da fase e tirar a AI da demo: todo comportamento relevante precisa ser medido, versionado e operavel.
+
 ## Ordem dos modulos
 
 1. [modulo-01-devops-sre-para-ai.md](./modulo-01-devops-sre-para-ai.md)
@@ -39,6 +48,10 @@ Ao final desta fase, o aluno deve entregar:
 - uma comparacao entre deploy via API e self-hosted para um caso de uso definido
 - uma estrategia de rate limit e cache para proteger custo e estabilidade
 - uma analise de quando fine-tuning vale mais do que RAG, prompt design ou ajuste de contexto
+
+## Criterio de conclusao da fase
+
+O aluno conclui esta fase quando consegue olhar um sistema com LLM em producao e propor SLOs, traces, limites de custo, rollback e criterio de deploy para uma mudanca de modelo, prompt ou retrieval.
 
 ## Referencias-base do acervo
 

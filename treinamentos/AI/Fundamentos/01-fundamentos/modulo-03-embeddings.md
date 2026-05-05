@@ -192,6 +192,53 @@ Exemplo de erro de diagnostico:
 - se o documento recuperado e semanticamente proximo, mas responde mal a pergunta, talvez o problema nao esteja no embedding
 - se os vetores nem colocam topicos parecidos perto uns dos outros, ai sim a representacao pode ser a origem
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Embedding nao e "significado puro". E uma representacao numerica treinada para ser util em uma tarefa. Esse detalhe impede tres erros:
+
+- achar que proximidade vetorial prova verdade
+- misturar embedding interno do LLM com embedding de retrieval
+- acreditar que todo vetor vive no mesmo espaco comparavel
+
+Um vetor so tem sentido dentro do espaco e do objetivo que o produziram.
+
+### Modelo operacional
+
+Existem duas perguntas diferentes:
+
+```text
+Como o LLM representa tokens internamente?
+Como um sistema encontra documentos parecidos?
+```
+
+A primeira pergunta envolve embeddings de entrada e hidden states contextualizados. A segunda envolve modelos de embedding dedicados, bancos vetoriais e metricas de similaridade.
+
+Essa separacao e essencial em RAG. O embedding pode encontrar um trecho semanticamente parecido, mas a resposta final ainda depende de ranking, contexto enviado ao LLM, prompt, decoding e avaliacao.
+
+### Diagnostico aplicado
+
+| Problema | Possivel causa | Correcao conceitual |
+|---|---|---|
+| recupera texto parecido mas inutil | similaridade nao mede resposta | usar reranking e perguntas de avaliacao |
+| confunde termos de dominio | embedding geral fraco no dominio | exemplos, modelo especializado ou metadados |
+| busca ignora filtro importante | vetor nao carrega regra simbolica | combinar busca vetorial com filtros estruturados |
+| resultado parece correto mas contradiz fonte | LLM extrapolou alem do retrieval | exigir citacao e groundedness |
+
+### The Lab
+
+Desenhe um mini sistema de busca semantica para uma base de 20 documentos. Defina:
+
+- unidade de chunk
+- metadados obrigatorios
+- modelo de embedding esperado
+- criterio de similaridade
+- regra de desempate
+- como validar se o resultado recuperado realmente responde a pergunta
+
+Zenkai Boost: inclua um caso em que palavra-chave vence busca vetorial e explique por que.
+
 ## Pratica
 
 ### Pratica principal

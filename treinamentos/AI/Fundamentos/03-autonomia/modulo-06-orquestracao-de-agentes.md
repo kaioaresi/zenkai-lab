@@ -51,6 +51,40 @@ entrada
   -> resposta ou escalonamento
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Orquestrar agentes e controlar dependencias, nao apenas encadear prompts. O orquestrador decide ordem, paralelismo, estado compartilhado, tratamento de falhas e consolidacao.
+
+Sem orquestracao clara, o sistema fica dificil de debugar porque cada agente pode alterar o rumo da tarefa.
+
+### Modelo operacional
+
+```text
+entrada -> roteamento -> execucao de agentes -> validacao parcial -> agregacao -> resposta final
+```
+
+Decisoes importantes:
+
+- agentes rodam em paralelo ou sequencia?
+- quem tem autoridade final?
+- que estado e compartilhado?
+- como conflitos sao resolvidos?
+- como o custo e limitado?
+
+### Padroes uteis
+
+- supervisor com workers especializados
+- pipeline deterministico com avaliador no fim
+- roteador que escolhe apenas um especialista
+- quorum para tarefas de alto risco
+- humano no loop para acoes irreversiveis
+
+### The Lab
+
+Desenhe a orquestracao de um fluxo de incident response com agentes de triagem, busca de logs, hipotese e comunicacao. Defina contratos, limites, rollback e evidencias minimas para encerrar o incidente.
+
 ## Pratica
 
 ### Pratica principal

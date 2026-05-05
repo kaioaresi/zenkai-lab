@@ -68,6 +68,42 @@ entrada
   -> revisao posterior
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Auditoria nao e guardar tudo. E guardar evidencias suficientes, proporcionais e protegidas para reconstruir decisoes importantes.
+
+Transparencia tambem nao significa expor cadeia interna completa. Significa explicar ao usuario e ao operador:
+
+- que sistema tomou a decisao
+- com quais fontes
+- sob quais limites
+- como contestar ou revisar
+
+### Modelo operacional
+
+```text
+decisao -> trace -> evidencia -> politica aplicada -> resultado -> revisao
+```
+
+Em sistemas com LLM, auditoria deve incluir modelo, prompt versionado, documentos recuperados, ferramentas chamadas, validadores e usuario/tenant.
+
+### Boas evidencias
+
+- `trace_id`
+- versao do prompt
+- versao do modelo
+- parametros principais
+- fontes recuperadas
+- chamadas de ferramenta
+- validacoes aplicadas
+- decisao final e responsavel
+
+### The Lab
+
+Desenhe o log auditavel de uma resposta RAG que influencia uma decisao operacional. Defina campos obrigatorios, campos proibidos, mascaramento e processo de revisao humana.
+
 ## Pratica
 
 ### Pratica principal

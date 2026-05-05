@@ -9,6 +9,15 @@
 - Pre-requisito: conclusao da fase de fundamentos e no minimo compreensao basica de ferramentas, contexto e integracao de APIs
 - Saida esperada: o aluno consegue distinguir assistente, workflow deterministico, agente e sistema multiagente, desenhar o ciclo de decisao e justificar escolhas de orquestracao
 
+## Matriz Zenkai da fase
+
+- CMU: desenho de agentes como sistemas com estado, contratos, logs, falhas e manutencao
+- ETH: definicao clara de agente, acao, observacao, memoria, criterio de parada e topologia
+- MIT: limites de custo, latencia, passos, ferramentas e memoria em loops agentic
+- NUS: aplicacao pragmatica de autonomia quando ela gera valor real, nao quando apenas aumenta complexidade
+
+O eixo da fase e converter autonomia em controle: todo agente precisa ter objetivo, limites, permissao, memoria e criterio de parada.
+
 ## Ordem dos modulos
 
 1. [modulo-01-agents-visao-geral.md](./modulo-01-agents-visao-geral.md)
@@ -36,6 +45,10 @@ Ao final desta fase, o aluno deve entregar:
 - uma comparacao entre single-agent, supervisor e multi-agent para um problema real
 - uma proposta de orquestracao com limites de autonomia, handoffs e intervencao humana
 - uma explicacao escrita do ciclo `Thought -> Action -> Observation` aplicado a um caso de uso, com raciocinio resumido, acoes observaveis e evidencias de verificacao
+
+## Criterio de conclusao da fase
+
+O aluno conclui esta fase quando consegue defender por escrito por que uma tarefa deve ser resolvida com workflow, single-agent, multi-agent ou sem agente, incluindo custo, risco, observabilidade e criterio de parada.
 
 ## Referencias-base do acervo
 

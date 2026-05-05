@@ -9,6 +9,15 @@
 - Pre-requisito: nenhum
 - Saida esperada: o aluno consegue explicar como um LLM funciona, onde estao seus limites e por que isso importa para as fases seguintes
 
+## Matriz Zenkai da fase
+
+- ETH: rigor conceitual para distinguir token, embedding, Transformer, logits e decoding sem confundir camadas
+- MIT: custo fisico de tokens, contexto e inferencia como restricao real de sistemas
+- CMU: diagnostico de falhas por camada, separando modelo, prompt, contexto, retrieval e avaliacao
+- NUS: leitura aplicada para transformar fundamento em decisao de produto e arquitetura
+
+O dominio desta fase nao e decorar definicoes. E conseguir explicar causalmente por que uma mudanca na entrada, no contexto ou no decoding muda a saida.
+
 ## Ordem dos modulos
 
 1. [modulo-01-llms-visao-geral.md](./modulo-01-llms-visao-geral.md)
@@ -16,9 +25,10 @@
 3. [modulo-03-embeddings.md](./modulo-03-embeddings.md)
 4. [modulo-04-arquitetura-transformer.md](./modulo-04-arquitetura-transformer.md)
 5. [modulo-05-janela-de-contexto.md](./modulo-05-janela-de-contexto.md)
-6. [modulo-06-inferencia-e-decoding.md](./modulo-06-inferencia-e-decoding.md)
-7. [modulo-07-pos-treinamento-e-alignment.md](./modulo-07-pos-treinamento-e-alignment.md)
-8. [modulo-08-overfitting-e-underfitting-em-llms.md](./modulo-08-overfitting-e-underfitting-em-llms.md)
+6. [modulo-09-memoria-em-llms.md](./modulo-09-memoria-em-llms.md)
+7. [modulo-06-inferencia-e-decoding.md](./modulo-06-inferencia-e-decoding.md)
+8. [modulo-07-pos-treinamento-e-alignment.md](./modulo-07-pos-treinamento-e-alignment.md)
+9. [modulo-08-overfitting-e-underfitting-em-llms.md](./modulo-08-overfitting-e-underfitting-em-llms.md)
 
 ## Regra de uso
 
@@ -38,7 +48,12 @@ Ao final desta fase, o aluno deve entregar:
 - uma explicacao escrita de como a geracao muda entre `greedy`, `sampling`, `temperature` e `top-p`
 - uma comparacao entre modelo base, modelo instruido e modelo alinhado
 - um mapa dos limites de contexto de um LLM
+- uma explicacao da diferenca entre contexto, historico, memoria persistente e conhecimento parametrico
 - uma comparacao entre problema de modelo, problema de prompt e problema de contexto
+
+## Criterio de conclusao da fase
+
+O aluno conclui esta fase quando consegue receber uma resposta ruim de um LLM e formular pelo menos tres hipoteses tecnicas distintas para a falha, indicando que evidencia confirmaria ou rejeitaria cada hipotese.
 
 ## Referencias-base do acervo
 
@@ -95,6 +110,13 @@ Ao final desta fase, o aluno deve entregar:
 - `llm-engineers-handbook.pdf`: custo, latencia e limites praticos do uso de contexto
 - `how-to-lower-your-llm-costs.pdf`: uso eficiente de tokens e reducao de desperdicio
 
+### Modulo 09 - Memoria em LLMs
+
+- `ai-engineering.pdf`: contexto, arquitetura de aplicacoes e uso de informacao externa
+- `llm-engineers-handbook.pdf`: memoria, logging, producao e observabilidade em sistemas reais
+- `hands-on-rag-for-production.pdf`: apoio para diferenciar memoria de usuario, retrieval e contexto recuperado
+- `building-applications-with-ai-agents.pdf`: aprofundamento posterior de memoria e estado em agentes
+
 ### Modulo 06 - Inferencia e Decoding
 
 - `ai-engineering.pdf`: sampling, structured outputs e impacto de decisoes de geracao
@@ -116,9 +138,9 @@ Ao final desta fase, o aluno deve entregar:
 - `llm-engineers-handbook.pdf`: avaliacao, qualidade de dados e riscos de ajuste estreito
 - `a-hands-on-guide-to-fine-tuning-large-language-models-with-pytorch-and-hugging-face.pdf`: sinais de especializacao excessiva em cenarios de fine-tuning
 
-## Padrao editorial dos modulos 02 a 08
+## Padrao editorial dos modulos 02 a 09
 
-Os modulos 02 a 08 passam a seguir este padrao minimo:
+Os modulos 02 a 09 passam a seguir este padrao minimo:
 
 1. `Contexto`
 2. `Definicao curta`
@@ -140,6 +162,7 @@ Os modulos 02 a 08 passam a seguir este padrao minimo:
 - Modulo 03 mostra como tokens viram representacoes numericas uteis
 - Modulo 04 explica como essas representacoes interagem dentro do Transformer
 - Modulo 05 mostra por que contexto e um recurso limitado, mesmo com boa arquitetura
+- Modulo 09 separa contexto, historico, memoria persistente e conhecimento parametrico
 - Modulo 06 mostra como a saida final depende da politica de geracao
 - Modulo 07 explica por que o comportamento observado tambem depende de pos-treinamento
 - Modulo 08 fecha a fase com criterio de diagnostico entre ajuste, contexto, prompt e sistema

@@ -49,6 +49,42 @@ flowchart TD
     F --> G[medicao operacional]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+SRE para AI nao troca confiabilidade por magia estatistica. O sistema continua precisando de disponibilidade, latencia, controle de mudanca, rollback e incident response. A diferenca e que agora parte do comportamento e probabilistica.
+
+Isso muda o que deve ser observado:
+
+- qualidade da resposta
+- custo por tarefa
+- taxa de fallback
+- violacoes de politica
+- drift de dados
+- degradacao por modelo ou prompt
+
+### Modelo operacional
+
+```text
+mudanca de prompt/modelo/dados -> deploy controlado -> metricas -> alerta -> rollback ou mitigacao
+```
+
+Prompts, retrievers, modelos e ferramentas devem ser tratados como artefatos versionados. Sem versionamento, voce nao sabe o que mudou quando a qualidade cai.
+
+### SLOs uteis
+
+- p95 de latencia por tipo de tarefa
+- taxa de respostas validas por schema
+- custo medio por requisicao
+- groundedness minima em tarefas com fonte
+- taxa de escalonamento humano
+- taxa de erro de ferramenta
+
+### The Lab
+
+Defina SLOs para um assistente interno de suporte. Inclua disponibilidade, latencia, custo, qualidade e seguranca. Depois escreva quais alertas acionariam rollback.
+
 ## Pratica
 
 ### Pratica principal

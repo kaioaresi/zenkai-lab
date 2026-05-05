@@ -59,6 +59,37 @@ request
   -> comparacao entre versoes
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Performance em LLM nao e so "tempo de resposta". Ela combina latencia, throughput, tokens, cache, tamanho de contexto, modelo escolhido e politica de streaming.
+
+Custo tambem nao e apenas preco por token. Ele inclui retries, chamadas de ferramentas, retrieval, armazenamento, avaliacao e tempo humano quando o sistema falha.
+
+### Modelo operacional
+
+```text
+custo total = entrada + saida + retrieval + ferramentas + retries + observabilidade + operacao
+```
+
+Em muitas aplicacoes, tokens de saida dominam latencia percebida. Em outras, contexto longo e retrieval dominam custo. Meca por tipo de tarefa, nao apenas media global.
+
+### Metricas essenciais
+
+- input tokens e output tokens
+- time to first token
+- tokens por segundo
+- p50/p95/p99 de latencia
+- custo por tarefa concluida
+- cache hit rate
+- retry rate
+- taxa de respostas invalidadas
+
+### The Lab
+
+Pegue tres fluxos: chat curto, RAG longo e extracao estruturada. Estime custo e latencia de cada um. Depois proponha uma otimizacao e diga que metrica provaria melhoria.
+
 ## Pratica
 
 ### Pratica principal

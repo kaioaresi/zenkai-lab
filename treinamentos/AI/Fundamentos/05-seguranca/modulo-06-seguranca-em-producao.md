@@ -56,6 +56,44 @@ requisicao
   -> fallback ou entrega
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Seguranca em producao e composicao de controles. Prompt, filtros, IAM, rede, logs, avaliacao, revisao humana e incident response precisam trabalhar juntos.
+
+O risco em LLMs muda com:
+
+- novo modelo
+- novo prompt
+- novo documento indexado
+- nova ferramenta
+- novo tipo de usuario
+- nova politica de produto
+
+### Modelo operacional
+
+```text
+threat model -> controles -> testes adversariais -> monitoramento -> resposta a incidente -> melhoria
+```
+
+O sistema deve assumir que entradas hostis vao chegar. A pergunta e se elas conseguem cruzar camadas ate produzir dano.
+
+### Checklist de producao
+
+- threat model atualizado
+- permissoes de ferramenta revisadas
+- logs protegidos
+- filtros de entrada e saida
+- avaliacao adversarial
+- runbook de incidente
+- rollback de prompt/modelo
+- revisao periodica de documentos indexados
+
+### The Lab
+
+Crie um runbook para incidente de prompt injection que tentou executar ferramenta indevida. Inclua deteccao, contencao, investigacao, comunicacao, correcao e teste de regressao.
+
 ## Pratica
 
 ### Pratica principal

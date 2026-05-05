@@ -27,6 +27,17 @@ O sistema deve incluir, no minimo:
 
 ## O que o projeto precisa provar
 
+### 0. Baseline honesto
+
+Antes da arquitetura final, o aluno deve construir ou descrever um baseline simples:
+
+- prompt direto sem RAG
+- RAG sem reranking
+- workflow deterministico sem agente
+- modelo menor ou configuracao mais barata
+
+O baseline serve para impedir arquitetura decorativa. Se a versao sofisticada nao melhora qualidade, custo, seguranca ou operacao, ela nao esta justificada.
+
 ### 1. Problema bem delimitado
 
 O aluno deve responder:
@@ -72,6 +83,21 @@ O sistema deve mostrar:
 - cuidado com dados sensiveis em logs
 - trilha auditavel das acoes relevantes
 
+### 6. Decisao tecnica defensavel
+
+O aluno deve registrar uma decisao arquitetural importante usando este formato:
+
+```text
+Decisao:
+Alternativas consideradas:
+Por que escolhi esta:
+Risco criado:
+Como vou medir se deu certo:
+Como volto atras se falhar:
+```
+
+Esse registro vale mais do que uma demo polida sem criterio.
+
 ## Entregaveis obrigatorios
 
 1. documento curto com problema, contexto e escopo
@@ -90,6 +116,8 @@ O sistema deve mostrar:
 - logs sensiveis sem tratamento
 - ausencia de limites claros de escopo
 - argumento de arquitetura baseado apenas em moda
+- ausencia de baseline ou comparacao minima
+- falta de plano para rollback ou mitigacao de falha grave
 
 ## Fechamento
 

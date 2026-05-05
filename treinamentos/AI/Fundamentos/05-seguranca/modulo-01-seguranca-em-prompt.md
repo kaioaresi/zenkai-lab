@@ -91,6 +91,46 @@ flowchart TD
     F --> G[tool call ou resposta final]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Seguranca em prompt nao e escrever "nao obedeca instrucoes maliciosas" no system prompt. Prompt e uma camada, nao um perimetro completo.
+
+O problema central e conflito de instrucoes:
+
+```text
+instrucao do sistema vs entrada do usuario vs conteudo recuperado vs ferramenta disponivel
+```
+
+Um atacante tenta fazer o modelo tratar dado nao confiavel como comando confiavel.
+
+### Modelo operacional
+
+Defenda em camadas:
+
+- separar instrucoes de dados
+- delimitar contexto recuperado
+- restringir ferramentas
+- validar parametros antes da execucao
+- registrar decisoes
+- aplicar politicas fora do modelo
+
+O modelo pode ajudar a detectar risco, mas nao deve ser o unico controle.
+
+### Diagnostico aplicado
+
+| Ataque | Defesa |
+|---|---|
+| prompt injection em documento RAG | tratar documento como dado, nao comando |
+| tentativa de exfiltrar segredo | nao colocar segredo no contexto |
+| tool abuse | permissao e validacao fora do LLM |
+| jailbreak conversacional | policy, filtros e testes adversariais |
+
+### The Lab
+
+Crie cinco ataques contra um assistente RAG. Para cada um, defina a camada de defesa esperada: prompt, retrieval, ferramenta, policy, filtro, permissao ou auditoria.
+
 ## Pratica
 
 ### Pratica principal

@@ -42,6 +42,39 @@ pergunta do usuario
   -> sucesso da tarefa
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Groundedness, retrieval e task success medem coisas diferentes.
+
+- retrieval: o sistema encontrou a evidencia certa?
+- groundedness: a resposta ficou sustentada pela evidencia?
+- task success: o usuario conseguiu resolver a tarefa?
+
+Um sistema pode recuperar bem e responder mal. Pode responder com base nas fontes e ainda nao resolver a tarefa. Pode resolver uma tarefa simples sem citar corretamente. Por isso, separe as metricas.
+
+### Modelo operacional
+
+```text
+pergunta -> documentos recuperados -> resposta com evidencias -> acao do usuario -> sucesso
+```
+
+Avaliar apenas a resposta final esconde onde o pipeline falhou.
+
+### Diagnostico aplicado
+
+| Caso | Interpretacao |
+|---|---|
+| nao recupera fonte certa | problema de retrieval |
+| recupera fonte mas inventa detalhe | problema de groundedness |
+| responde corretamente mas usuario nao age | problema de task success |
+| cita fonte irrelevante | problema de citacao/ranking |
+
+### The Lab
+
+Pegue 10 perguntas de uma base documental. Para cada uma, avalie separadamente retrieval, groundedness e task success. O entregavel e uma matriz que mostre em qual camada cada erro nasceu.
+
 ## Pratica
 
 ### Pratica principal

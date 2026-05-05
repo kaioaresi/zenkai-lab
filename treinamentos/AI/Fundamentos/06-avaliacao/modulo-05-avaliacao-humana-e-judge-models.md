@@ -92,6 +92,38 @@ resposta do sistema
   -> consolidacao
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Avaliacao humana e cara, mas captura nuances que metricas automaticas perdem. Judge model escala julgamento, mas tambem erra, tem vies e precisa de calibracao.
+
+Use humano e judge como instrumentos diferentes:
+
+- humano para calibrar rubrica, casos criticos e ambiguidade
+- judge para volume, triagem e monitoramento
+- regras deterministicas para formato, schema e invariantes
+
+### Modelo operacional
+
+```text
+rubrica -> avaliadores humanos -> calibracao -> judge prompt -> validacao contra humano -> uso monitorado
+```
+
+Um judge model nao deve ser autoridade absoluta sem medir concordancia com avaliadores confiaveis.
+
+### Riscos comuns
+
+- judge favorece respostas longas
+- judge aceita plausibilidade sem fonte
+- humanos discordam por rubrica vaga
+- avaliadores veem dados sensiveis demais
+- avaliacao mistura estilo com corretude
+
+### The Lab
+
+Crie uma rubrica de 4 dimensoes e avalie 5 respostas com humano simulado e judge model. Compare discordancias e ajuste a rubrica ate reduzir ambiguidade.
+
 ## Pratica
 
 ### Pratica principal

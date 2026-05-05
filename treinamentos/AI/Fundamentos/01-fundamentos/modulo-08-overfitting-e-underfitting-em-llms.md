@@ -118,6 +118,48 @@ Uma heuristica util:
 - piora fora do padrao visto no ajuste: suspeite mais de sobreespecializacao
 - falha sempre, mesmo em casos centrais: suspeite de capacidade insuficiente ou ajuste fraco
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Overfitting e underfitting em LLMs nao aparecem apenas como metricas abstratas de treino. Eles aparecem como comportamento de produto.
+
+Um sistema pode:
+
+- memorizar exemplos e falhar fora deles
+- generalizar demais e perder regras especificas
+- ir bem no conjunto de validacao e mal em prompts reais
+- parecer bom em demos e fragil em casos de borda
+
+### Modelo operacional
+
+Pense em tres niveis:
+
+```text
+modelo base -> ajuste fino -> sistema com prompt/RAG/tools
+```
+
+Overfitting pode acontecer no fine-tuning, na selecao de exemplos, na rubrica de avaliacao ou ate no prompt que foi otimizado para um benchmark estreito. Underfitting pode aparecer quando o modelo, os dados ou o contexto nao capturam a complexidade real da tarefa.
+
+### Sinais praticos
+
+| Sinal | Hipotese |
+|---|---|
+| acerta exemplos vistos e erra variacoes simples | overfitting |
+| respostas genericas para casos especificos | underfitting ou falta de contexto |
+| melhora benchmark mas piora usuario real | avaliacao estreita |
+| falha em dados novos de dominio | distribuicao mudou |
+
+### The Lab
+
+Monte 12 casos para uma tarefa de LLM:
+
+- 4 casos faceis
+- 4 variacoes realistas
+- 4 casos adversariais ou de borda
+
+Depois defina o que seria overfitting e underfitting nesse conjunto. O entregavel e uma tabela com caso, expectativa, erro aceitavel, erro grave e sinal de generalizacao.
+
 ## Pratica
 
 ### Pratica principal

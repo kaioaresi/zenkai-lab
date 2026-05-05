@@ -39,6 +39,43 @@ flowchart LR
     F --> G["Acao de retorno"]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Webhook e uma promessa de entrega, nao uma garantia de entendimento. Arquitetura orientada a eventos exige tratar duplicidade, ordem, falhas, idempotencia e reprocessamento.
+
+Quando LLM entra nesse fluxo, o risco aumenta porque a interpretacao pode ser probabilistica. Por isso, eventos devem carregar dados estruturados e o sistema deve registrar decisoes.
+
+### Modelo operacional
+
+```text
+evento externo -> verificacao de assinatura -> normalizacao -> fila -> processamento -> acao -> auditoria
+```
+
+Nao chame LLM diretamente de qualquer webhook critico sem controle de retry, timeout e deduplicacao. O evento deve ser recebido rapidamente; o trabalho pesado pode acontecer de forma assincrona.
+
+### Diagnostico aplicado
+
+| Problema | Causa comum | Defesa |
+|---|---|---|
+| evento processado duas vezes | retry do provedor | chave idempotente |
+| ordem errada | entrega concorrente | versionamento e estado |
+| acao indevida | payload nao validado | schema e assinatura |
+| custo inesperado | tempestade de eventos | rate limit e fila |
+
+### The Lab
+
+Desenhe um fluxo em que um webhook de CRM dispara resumo com LLM. Inclua:
+
+- validacao de assinatura
+- idempotency key
+- fila
+- chamada ao modelo
+- persistencia de resultado
+- alerta em caso de falha
+- criterio para reprocessar sem duplicar acao
+
 ## Pratica
 
 Crie um fluxo que:

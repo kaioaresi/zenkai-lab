@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="560" viewBox="0 0 1040 560" role="img" aria-labelledby="title desc">
+  <title id="title">Matriz de decisao para parametros de inferencia</title>
+  <desc id="desc">Matriz comparando tarefas estruturadas, suporte, explicacao e brainstorming por controle de formato, variabilidade, criterio de parada e avaliacao.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .head { fill: #0f766e; }
+      .rowA { fill: #ffffff; }
+      .rowB { fill: #f1f5f9; }
+      .line { stroke: #cbd5e1; stroke-width: 1.5; }
+      .text { font: 17px Arial, sans-serif; fill: #0f172a; }
+      .small { font: 14px Arial, sans-serif; fill: #475569; }
+      .white { font: 16px Arial, sans-serif; fill: #ffffff; font-weight: 700; }
+      .title { font: 25px Arial, sans-serif; font-weight: 700; fill: #0f172a; }
+      .badgeLow { fill: #dcfce7; stroke: #16a34a; stroke-width: 1.5; rx: 8; }
+      .badgeMed { fill: #fef3c7; stroke: #d97706; stroke-width: 1.5; rx: 8; }
+      .badgeHigh { fill: #fee2e2; stroke: #dc2626; stroke-width: 1.5; rx: 8; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1040" height="560"/>
+  <text class="title" x="42" y="48">Escolha de decoding depende da tarefa, nao de preferencia estetica</text>
+
+  <rect class="head" x="42" y="86" width="956" height="52" rx="8"/>
+  <text class="white" x="66" y="119">Caso</text>
+  <text class="white" x="255" y="119">Variabilidade</text>
+  <text class="white" x="430" y="119">Politica inicial</text>
+  <text class="white" x="650" y="119">Parada/formato</text>
+  <text class="white" x="835" y="119">Evidencia de erro</text>
+
+  <rect class="rowA" x="42" y="138" width="956" height="82"/>
+  <rect class="rowB" x="42" y="220" width="956" height="82"/>
+  <rect class="rowA" x="42" y="302" width="956" height="82"/>
+  <rect class="rowB" x="42" y="384" width="956" height="82"/>
+  <line class="line" x1="225" y1="86" x2="225" y2="466"/>
+  <line class="line" x1="400" y1="86" x2="400" y2="466"/>
+  <line class="line" x1="620" y1="86" x2="620" y2="466"/>
+  <line class="line" x1="805" y1="86" x2="805" y2="466"/>
+
+  <text class="text" x="66" y="174">Extracao JSON</text>
+  <text class="small" x="66" y="198">contrato estrito</text>
+  <rect class="badgeLow" x="255" y="160" width="96" height="30"/>
+  <text class="small" x="279" y="181">baixa</text>
+  <text class="small" x="430" y="166">temperature baixa</text>
+  <text class="small" x="430" y="190">schema + validacao</text>
+  <text class="small" x="650" y="166">JSON schema</text>
+  <text class="small" x="650" y="190">limite e retry controlado</text>
+  <text class="small" x="835" y="166">campo ausente</text>
+  <text class="small" x="835" y="190">JSON invalido</text>
+
+  <text class="text" x="66" y="256">Suporte</text>
+  <text class="small" x="66" y="280">resposta confiavel</text>
+  <rect class="badgeLow" x="255" y="242" width="96" height="30"/>
+  <text class="small" x="279" y="263">baixa</text>
+  <text class="small" x="430" y="248">greedy ou top-p baixo</text>
+  <text class="small" x="430" y="272">resposta com politica clara</text>
+  <text class="small" x="650" y="248">tom e tamanho fixos</text>
+  <text class="small" x="650" y="272">citacao quando houver RAG</text>
+  <text class="small" x="835" y="248">inconsistencia entre runs</text>
+  <text class="small" x="835" y="272">resposta fora da politica</text>
+
+  <text class="text" x="66" y="338">Explicacao</text>
+  <text class="small" x="66" y="362">didatica tecnica</text>
+  <rect class="badgeMed" x="255" y="324" width="96" height="30"/>
+  <text class="small" x="276" y="345">media</text>
+  <text class="small" x="430" y="330">top-p moderado</text>
+  <text class="small" x="430" y="354">temperature moderada</text>
+  <text class="small" x="650" y="330">secoes esperadas</text>
+  <text class="small" x="650" y="354">limite por profundidade</text>
+  <text class="small" x="835" y="330">exemplo fraco</text>
+  <text class="small" x="835" y="354">perda de precisao</text>
+
+  <text class="text" x="66" y="420">Brainstorming</text>
+  <text class="small" x="66" y="444">exploracao de opcoes</text>
+  <rect class="badgeHigh" x="255" y="406" width="96" height="30"/>
+  <text class="small" x="277" y="427">alta</text>
+  <text class="small" x="430" y="412">sampling amplo</text>
+  <text class="small" x="430" y="436">top-p maior</text>
+  <text class="small" x="650" y="412">quantidade de ideias</text>
+  <text class="small" x="650" y="436">criterios de selecao</text>
+  <text class="small" x="835" y="412">ideias repetidas</text>
+  <text class="small" x="835" y="436">muita deriva</text>
+
+  <text class="small" x="42" y="512">Regra pratica: primeiro defina o erro toleravel. So depois ajuste temperature, top-p, top-k, stop e formato.</text>
+</svg>

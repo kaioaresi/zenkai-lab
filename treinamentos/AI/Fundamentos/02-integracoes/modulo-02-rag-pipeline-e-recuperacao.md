@@ -101,6 +101,54 @@ flowchart LR
     H --> I["Resposta"]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+RAG nao e "colocar documentos no prompt". RAG e um pipeline de recuperacao, selecao e uso de evidencias. Ele existe porque LLMs nao devem ser tratados como fonte unica de verdade factual.
+
+Um pipeline minimo tem:
+
+```text
+documentos -> chunking -> embeddings/indexacao -> retrieval -> ranking -> contexto -> geracao -> avaliacao
+```
+
+Cada etapa pode melhorar ou destruir a resposta.
+
+### Modelo operacional
+
+O erro mais comum e diagnosticar RAG apenas olhando a resposta final. Em sistemas reais, separe:
+
+- o documento certo existe?
+- o chunk certo foi criado?
+- o embedding colocou esse chunk perto da pergunta?
+- o retriever trouxe esse chunk?
+- o reranker priorizou corretamente?
+- o prompt delimitou a evidencia?
+- o LLM usou a evidencia sem extrapolar?
+
+### Padroes importantes
+
+- chunk pequeno demais perde contexto
+- chunk grande demais dilui relevancia
+- metadados resolvem filtros que embedding nao deveria resolver
+- reranking pode ser mais importante que trocar o modelo gerador
+- citacao ajuda auditoria, mas nao garante groundedness
+
+### The Lab
+
+Escolha um dominio com 10 documentos curtos. Especifique:
+
+- regra de chunking
+- metadados de cada chunk
+- consulta de exemplo
+- top-k inicial
+- criterio de reranking
+- prompt final com delimitadores
+- metrica de sucesso
+
+Zenkai Boost: adicione um caso em que o documento recuperado e parecido, mas nao responde a pergunta.
+
 ## Pratica
 
 Monte um RAG pequeno com:

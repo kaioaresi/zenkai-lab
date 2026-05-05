@@ -77,6 +77,40 @@ versao nova
   -> decisao de roll forward ou rollback
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Online eval mede o sistema em contato com usuario real. Ela captura distribuicao, comportamento e contexto que o teste offline nao viu.
+
+Mas experimento online exige cuidado:
+
+- nao exponha usuarios a risco desnecessario
+- defina metrica primaria antes
+- segmente trafego
+- monitore seguranca
+- tenha rollback
+
+### Modelo operacional
+
+```text
+hipotese -> alocacao de trafego -> coleta -> analise -> decisao -> rollout ou rollback
+```
+
+Em LLMs, alem de conversao ou clique, observe qualidade, custo, latencia, escalonamento humano e violacoes de politica.
+
+### Padroes de experimento
+
+- A/B test para comparar variantes
+- canary para reduzir risco
+- shadow mode para avaliar sem impactar usuario
+- interleaving quando comparacao direta faz sentido
+- holdout para medir efeito de longo prazo
+
+### The Lab
+
+Desenhe um experimento online para trocar o prompt de um assistente. Defina hipotese, grupo controle, grupo tratamento, metricas, tamanho minimo de amostra, rollback e riscos eticos.
+
 ## Pratica
 
 ### Pratica principal

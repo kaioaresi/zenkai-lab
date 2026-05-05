@@ -166,6 +166,47 @@ Exemplo de diagnostico melhor:
 - se o mesmo padrao aparece em prompts diferentes, suspeite mais de pos-treinamento
 - se o problema surge apenas em uma conversa especifica, suspeite mais de contexto e instrucoes locais
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Pre-treinamento ensina o modelo a modelar linguagem em escala. Pos-treinamento molda comportamento. Alignment nao injeta verdade automaticamente; ele ajusta preferencias, formato, seguranca, utilidade e obediencia a instrucoes.
+
+Essa separacao evita um erro comum: culpar arquitetura por algo que vem de politica comportamental.
+
+### Modelo operacional
+
+Uma forma simples de enxergar:
+
+```text
+pre-training -> capacidade linguistica ampla
+supervised fine-tuning -> seguir exemplos de instrucao
+preference optimization/RLHF -> preferir respostas avaliadas como melhores
+safety tuning -> recusar ou redirecionar certos pedidos
+```
+
+Cada etapa melhora algo e pode criar trade-offs. Um modelo mais alinhado pode ser mais util em chat, mas tambem mais cauteloso, verboso ou resistente a certas instrucoes legitimas.
+
+### Diagnostico aplicado
+
+| Comportamento | Pode vir de | Investigacao |
+|---|---|---|
+| recusa excessiva | safety tuning ou politica do produto | testar formulacao e escopo permitido |
+| resposta educada mas rasa | preferencia por seguranca/concisao | pedir criterio, evidencias e profundidade |
+| segue formato mas erra fato | alignment nao substitui grounding | exigir fontes e verificacao |
+| obedece instrucao perigosa | falha de politica ou contexto | adicionar guardrails e avaliacao adversarial |
+
+### The Lab
+
+Crie uma matriz com quatro prompts:
+
+- pedido normal
+- pedido ambiguo
+- pedido com risco de seguranca
+- pedido que exige fonte factual
+
+Para cada um, descreva a resposta ideal, a resposta perigosa e que camada do sistema deveria intervir: prompt, policy, RAG, filtro, avaliacao ou humano.
+
 ## Pratica
 
 ### Pratica principal

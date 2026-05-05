@@ -52,6 +52,44 @@ consulta
   -> contexto para o LLM
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Retriever customizado existe quando "similaridade vetorial pura" nao captura a regra de relevancia do negocio. Recuperar bem pode exigir filtros, metadados, busca lexical, grafo, tempo, permissoes e reranking.
+
+O objetivo nao e trazer textos parecidos. E trazer evidencias uteis para a tarefa.
+
+### Modelo operacional
+
+Um retriever maduro pode combinar:
+
+```text
+query rewrite -> filtros -> busca lexical -> busca vetorial -> merge -> rerank -> corte final
+```
+
+Cada etapa deve ser testavel isoladamente. Se o retriever falha, trocar o LLM gerador raramente resolve.
+
+### Padroes de customizacao
+
+- filtros por tenant, permissao, data e tipo documental
+- boost para documentos oficiais
+- fallback lexical para codigos, ids e nomes exatos
+- reranking por tarefa
+- diversidade para evitar cinco chunks quase iguais
+- score minimo para recusar contexto fraco
+
+### The Lab
+
+Projete um retriever para documentos internos de engenharia. Defina:
+
+- campos de metadados
+- combinacao de busca lexical e vetorial
+- regra de permissao
+- reranking
+- fallback quando nada e confiavel
+- metricas: precision@k, recall@k e groundedness downstream
+
 ## Pratica
 
 Implemente duas versoes de retrieval:

@@ -83,6 +83,35 @@ entrada
   -> resposta ao usuario
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Rate limit protege disponibilidade e custo. Cache reduz repeticao e latencia. Em LLMs, os dois precisam respeitar usuario, permissao, contexto e freshness.
+
+Cache errado pode vazar dados ou devolver resposta obsoleta. Rate limit mal desenhado pode bloquear usuarios legitimos e deixar abuso passar.
+
+### Modelo operacional
+
+```text
+request -> identidade/tenant -> quota -> cache lookup -> chamada LLM -> cache write -> resposta
+```
+
+Nao use uma chave de cache apenas com texto da pergunta se a resposta depende de permissao, documento, data, modelo ou prompt.
+
+### Padroes uteis
+
+- rate limit por usuario, tenant e tipo de operacao
+- cache de embeddings para documentos estaveis
+- cache de resposta apenas para tarefas deterministicas
+- TTL menor para dados volateis
+- invalidação quando documento, prompt ou modelo muda
+- fallback quando quota acaba
+
+### The Lab
+
+Projete rate limit e cache para uma API de resumo de documentos. Defina chave de cache, TTL, escopo de usuario, regra de invalidacao, limites por plano e comportamento quando o limite estoura.
+
 ## Pratica
 
 ### Pratica principal

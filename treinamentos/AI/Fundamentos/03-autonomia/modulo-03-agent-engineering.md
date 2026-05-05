@@ -61,6 +61,53 @@ flowchart LR
     F --> G["Parada"]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Agent engineering e engenharia de sistemas com um componente probabilistico no centro. O objetivo nao e "dar liberdade" ao modelo, mas transformar autonomia em comportamento observavel, limitado e testavel.
+
+Um agente de producao precisa de:
+
+- ferramentas bem tipadas
+- politica de permissao
+- estado explicito
+- planejamento controlado
+- retries e timeouts
+- avaliacao de resultado
+- logs de decisao
+
+### Modelo operacional
+
+Use esta decomposicao:
+
+```text
+task intake -> planning -> tool selection -> execution -> validation -> final response
+```
+
+Cada fronteira deve ter contrato. Se uma etapa falha, o sistema deve saber se tenta de novo, reduz escopo, pede humano ou encerra com erro claro.
+
+### Padroes de robustez
+
+- limite de passos e limite de custo
+- tool schemas pequenos e especificos
+- dry-run para acoes destrutivas
+- memoria separada de contexto temporario
+- avaliador independente para resultado final
+- fallback deterministico quando possivel
+
+### The Lab
+
+Pegue um agente existente ou imaginado e escreva um "design review":
+
+- objetivo
+- ferramentas
+- riscos
+- limites
+- telemetria
+- testes
+- plano de rollback
+
 ## Pratica
 
 ### Pratica principal

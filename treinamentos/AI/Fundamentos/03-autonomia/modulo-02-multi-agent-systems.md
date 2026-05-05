@@ -68,6 +68,46 @@ flowchart TD
     F --> G[resposta final]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Multi-agent system nao e colocar varios LLMs conversando. Ele so faz sentido quando ha decomposicao real de papeis, informacao ou responsabilidades.
+
+Antes de usar multiplos agentes, pergunte:
+
+- a tarefa tem subproblemas independentes?
+- ha ganho de verificacao cruzada?
+- os agentes precisam de ferramentas diferentes?
+- existe um coordenador ou protocolo de decisao?
+- o custo adicional se justifica?
+
+### Modelo operacional
+
+Arquiteturas comuns:
+
+```text
+supervisor -> workers -> agregacao
+planner -> executor -> critic
+debate -> juiz
+especialistas -> roteador -> resposta final
+```
+
+O risco principal e criar mais superficie de erro. Cada agente adiciona latencia, custo, estado e possibilidade de desalinhamento.
+
+### Diagnostico aplicado
+
+| Falha | Possivel causa |
+|---|---|
+| agentes discordam sem convergir | falta de protocolo de decisao |
+| custo explode | muita conversa intermediaria |
+| resultado piora | papeis redundantes |
+| erro se propaga | ausencia de validacao entre etapas |
+
+### The Lab
+
+Projete um sistema com tres papeis: pesquisador, executor e revisor. Defina contrato de entrada e saida de cada papel, regra de parada, quem decide em conflito e quais logs seriam necessarios para auditar a decisao final.
+
 ## Pratica
 
 ### Pratica principal

@@ -9,6 +9,15 @@
 - Pre-requisito: Fase 1 concluida
 - Saida esperada: o aluno consegue montar integracoes reais com LLMs sem depender de receita cega, entendendo fluxo, limites e trade-offs
 
+## Matriz Zenkai da fase
+
+- CMU: contratos, fronteiras, schemas, observabilidade e manutencao de integracoes
+- MIT: custo de tokens, latencia, throughput e impacto de retrieval no tempo de resposta
+- NUS: aplicacao rapida de RAG, APIs, eventos e MCP em problemas reais
+- ETH: criterio para separar recuperacao, geracao, ranking e avaliacao sem misturar responsabilidades
+
+O eixo da fase e transformar "o modelo responde" em "o sistema recebe contexto correto, executa contratos verificaveis e mede qualidade".
+
 ## Ordem dos modulos
 
 1. [modulo-01-mcp-contexto-e-ferramentas.md](./modulo-01-mcp-contexto-e-ferramentas.md)
@@ -47,6 +56,10 @@ Ao final desta fase, o aluno deve entregar:
 - uma integracao contextualizada com MCP ou equivalente, com justificativa clara de escolha
 - uma avaliacao minima de qualidade para retrieval e resposta, com base de teste e criterio de aceitacao
 - uma comparacao entre baseline e versao melhorada do retrieval
+
+## Criterio de conclusao da fase
+
+O aluno conclui esta fase quando consegue explicar, para uma resposta ruim em um sistema RAG ou com tools, se a falha nasceu em ingestao, retrieval, reranking, prompt, ferramenta, modelo ou avaliacao.
 
 ## Referencias-base do acervo
 

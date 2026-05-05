@@ -76,6 +76,49 @@ problema
   -> comparacao com baseline
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Fine-tuning nao e a primeira resposta para todo problema. Muitas falhas devem ser resolvidas com prompt, RAG, ferramenta, schema, reranking ou avaliacao. Fine-tuning entra quando voce precisa mudar comportamento aprendido de forma repetida e mensuravel.
+
+Use fine-tuning para:
+
+- estilo e formato recorrente
+- dominio com exemplos suficientes
+- classificacoes especificas
+- reducao de prompt longo
+- consistencia em tarefas estreitas
+
+Evite para:
+
+- conhecimento que muda frequentemente
+- fatos que deveriam vir de fonte externa
+- bugs de prompt mal especificado
+- falta de avaliacao
+
+### Modelo operacional
+
+```text
+hipotese -> dataset -> baseline -> treino -> avaliacao -> canary -> monitoramento
+```
+
+O dataset e o produto. Exemplos ruins ensinam comportamento ruim. Avaliacao fraca cria falsa melhoria.
+
+### Diagnostico aplicado
+
+| Necessidade | Melhor primeira opcao |
+|---|---|
+| responder com dados atualizados | RAG ou ferramenta |
+| obedecer JSON estrito | schema e validacao |
+| falar em estilo da empresa | fine-tuning pode ajudar |
+| reduzir custo de prompt repetitivo | fine-tuning pode ajudar |
+| melhorar raciocinio geral | modelo melhor ou decomposicao |
+
+### The Lab
+
+Escolha uma tarefa candidata a fine-tuning. Escreva a hipotese, exemplos necessarios, baseline, metrica de sucesso, riscos de overfitting e criterio para abandonar o fine-tuning.
+
 ## Pratica
 
 ### Pratica principal

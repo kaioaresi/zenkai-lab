@@ -59,6 +59,54 @@ flowchart TD
     E --> F[resposta ou tool call]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+MCP nao e "mais um plugin". Ele e uma forma de padronizar como modelos e agentes acessam contexto externo e ferramentas. A ideia central e separar tres responsabilidades:
+
+- o modelo decide ou solicita uma acao
+- o cliente/orquestrador controla permissao, estado e execucao
+- o servidor MCP expoe recursos, ferramentas e dados de forma estruturada
+
+Essa separacao reduz acoplamento. Em vez de cada app inventar uma integracao proprietaria com o agente, o protocolo cria uma fronteira comum.
+
+### Modelo operacional
+
+Pense no MCP como uma camada de I/O para sistemas de AI:
+
+```text
+LLM/agent -> cliente MCP -> servidor MCP -> sistema externo
+```
+
+O servidor pode expor:
+
+- `resources`: dados consultaveis
+- `tools`: acoes executaveis
+- `prompts`: templates ou fluxos guiados
+
+O ponto critico e permissao. Dar ferramenta a um modelo nao significa entregar controle irrestrito. O sistema precisa validar parametros, registrar chamadas, limitar escopo e proteger dados.
+
+### Diagnostico aplicado
+
+| Sintoma | Hipotese | Verificacao |
+|---|---|---|
+| agente chama ferramenta errada | descricao ruim ou tool overlap | revisar schemas e nomes |
+| vazamento de dado sensivel | recurso exposto alem do necessario | aplicar escopo e mascaramento |
+| resultado nao reproduzivel | falta de logs de tool calls | registrar parametros, usuario e resposta |
+| integracao fragil | contrato pouco tipado | fortalecer schema e erros |
+
+### The Lab
+
+Desenhe um servidor MCP para um sistema de tickets. Defina:
+
+- tres recursos que podem ser lidos
+- duas ferramentas que podem alterar estado
+- permissoes por papel de usuario
+- erros esperados
+- logs obrigatorios
+- caso em que a ferramenta deve recusar execucao
+
 ## Pratica
 
 Implemente um fluxo minimo com:

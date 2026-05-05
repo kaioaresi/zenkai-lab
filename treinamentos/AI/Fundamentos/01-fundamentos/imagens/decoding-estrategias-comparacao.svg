@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="560" viewBox="0 0 1040 560" role="img" aria-labelledby="title desc">
+  <title id="title">Comparacao entre estrategias de decoding</title>
+  <desc id="desc">Grafico conceitual comparando greedy, sampling com temperature, top-k e top-p sobre uma distribuicao de tokens candidatos.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .panel { fill: #ffffff; stroke: #cbd5e1; stroke-width: 2; rx: 8; }
+      .axis { stroke: #64748b; stroke-width: 2; }
+      .bar { fill: #cbd5e1; }
+      .hot { fill: #0284c7; }
+      .sample { fill: #d97706; }
+      .keep { fill: #16a34a; }
+      .drop { fill: #e2e8f0; }
+      .text { font: 18px Arial, sans-serif; fill: #0f172a; }
+      .small { font: 14px Arial, sans-serif; fill: #475569; }
+      .title { font: 25px Arial, sans-serif; font-weight: 700; fill: #0f172a; }
+      .label { font: 13px Arial, sans-serif; fill: #334155; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1040" height="560"/>
+  <text class="title" x="42" y="48">Decoding: a mesma distribuicao pode virar escolhas diferentes</text>
+
+  <rect class="panel" x="42" y="82" width="956" height="156"/>
+  <text class="text" x="66" y="118">Distribuicao base do proximo token</text>
+  <line class="axis" x1="82" y1="205" x2="944" y2="205"/>
+  <rect class="hot" x="104" y="126" width="54" height="79"/>
+  <rect class="bar" x="186" y="148" width="54" height="57"/>
+  <rect class="bar" x="268" y="163" width="54" height="42"/>
+  <rect class="bar" x="350" y="174" width="54" height="31"/>
+  <rect class="bar" x="432" y="184" width="54" height="21"/>
+  <rect class="bar" x="514" y="190" width="54" height="15"/>
+  <rect class="bar" x="596" y="194" width="54" height="11"/>
+  <rect class="bar" x="678" y="197" width="54" height="8"/>
+  <rect class="bar" x="760" y="200" width="54" height="5"/>
+  <rect class="bar" x="842" y="202" width="54" height="3"/>
+  <text class="label" x="110" y="224">t1</text>
+  <text class="label" x="192" y="224">t2</text>
+  <text class="label" x="274" y="224">t3</text>
+  <text class="label" x="356" y="224">t4</text>
+  <text class="label" x="438" y="224">t5</text>
+  <text class="small" x="650" y="118">barras maiores = tokens mais provaveis</text>
+
+  <rect class="panel" x="42" y="270" width="220" height="214"/>
+  <text class="text" x="66" y="306">Greedy</text>
+  <text class="small" x="66" y="332">sempre escolhe o maior</text>
+  <rect class="hot" x="78" y="370" width="42" height="72"/>
+  <rect class="drop" x="136" y="392" width="42" height="50"/>
+  <rect class="drop" x="194" y="407" width="42" height="35"/>
+  <text class="small" x="66" y="464">+ estavel</text>
+  <text class="small" x="66" y="484">- pode repetir ou travar</text>
+
+  <rect class="panel" x="286" y="270" width="220" height="214"/>
+  <text class="text" x="310" y="306">Temperature</text>
+  <text class="small" x="310" y="332">reescalona a distribuicao</text>
+  <rect class="sample" x="322" y="372" width="34" height="70"/>
+  <rect class="sample" x="372" y="384" width="34" height="58"/>
+  <rect class="sample" x="422" y="395" width="34" height="47"/>
+  <text class="small" x="310" y="464">baixa: concentra</text>
+  <text class="small" x="310" y="484">alta: espalha risco</text>
+
+  <rect class="panel" x="530" y="270" width="220" height="214"/>
+  <text class="text" x="554" y="306">Top-k</text>
+  <text class="small" x="554" y="332">mantem os k maiores</text>
+  <rect class="keep" x="566" y="372" width="34" height="70"/>
+  <rect class="keep" x="616" y="390" width="34" height="52"/>
+  <rect class="keep" x="666" y="406" width="34" height="36"/>
+  <rect class="drop" x="716" y="422" width="18" height="20"/>
+  <text class="small" x="554" y="464">remove cauda longa</text>
+  <text class="small" x="554" y="484">k muito baixo limita cobertura</text>
+
+  <rect class="panel" x="774" y="270" width="224" height="214"/>
+  <text class="text" x="798" y="306">Top-p</text>
+  <text class="small" x="798" y="332">mantem ate prob. acumulada</text>
+  <rect class="keep" x="810" y="372" width="34" height="70"/>
+  <rect class="keep" x="860" y="390" width="34" height="52"/>
+  <rect class="drop" x="910" y="406" width="34" height="36"/>
+  <rect class="drop" x="960" y="422" width="18" height="20"/>
+  <text class="small" x="798" y="464">adapta o tamanho do conjunto</text>
+  <text class="small" x="798" y="484">bom quando a incerteza varia</text>
+</svg>

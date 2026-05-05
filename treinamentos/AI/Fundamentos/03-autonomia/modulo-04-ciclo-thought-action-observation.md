@@ -79,6 +79,45 @@ objetivo
   -> repetir ou parar
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+O ciclo `thought -> action -> observation` e um modelo de controle. Ele separa raciocinio interno, acao externa e evidencia retornada pelo ambiente.
+
+Em produto, nem todo pensamento precisa ser exposto ao usuario. O que precisa ser registrado e suficiente para auditoria:
+
+- qual acao foi escolhida
+- com quais parametros
+- qual observacao voltou
+- qual decisao operacional foi tomada depois
+
+### Modelo operacional
+
+```text
+estado atual
+  -> selecionar proxima acao
+  -> executar ferramenta
+  -> receber observacao
+  -> atualizar estado
+  -> decidir continuar ou parar
+```
+
+O ciclo falha quando observacoes ruins sao tratadas como verdade, quando ferramentas retornam erro silencioso ou quando o agente continua sem progresso.
+
+### Diagnostico aplicado
+
+| Sintoma | Possivel causa | Defesa |
+|---|---|---|
+| repete a mesma ferramenta | estado nao registra progresso | detector de repeticao |
+| interpreta erro como sucesso | observacao mal tipada | status explicito |
+| para cedo demais | criterio de sucesso fraco | checklist de conclusao |
+| continua demais | falta de budget | max steps e max tokens |
+
+### The Lab
+
+Simule manualmente tres iteracoes de um agente que busca informacao e atualiza um ticket. Para cada iteracao, escreva estado, acao, observacao, decisao e criterio de parada.
+
 ## Pratica
 
 ### Pratica principal

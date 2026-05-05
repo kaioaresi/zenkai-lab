@@ -37,6 +37,37 @@ casos reais
   -> versionamento
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Golden set e memoria institucional de qualidade. Ele deve conter exemplos que representam o que o sistema precisa resolver, nao apenas casos faceis que fazem a demo parecer boa.
+
+Rubrica e o contrato de julgamento. Sem rubrica, dois avaliadores podem discordar e ambos parecerem razoaveis.
+
+### Modelo operacional
+
+```text
+caso -> entrada -> contexto esperado -> resposta ideal -> criterios -> severidade dos erros
+```
+
+Um bom golden set inclui casos normais, casos de borda, casos adversariais e casos impossiveis de responder.
+
+### Rubrica forte
+
+Uma rubrica util define:
+
+- dimensoes avaliadas
+- escala de pontuacao
+- exemplos de cada nivel
+- erros bloqueantes
+- tolerancias aceitaveis
+- prioridade entre criterios
+
+### The Lab
+
+Crie 8 casos para um assistente RAG. Para cada caso, escreva resposta ideal, fontes esperadas, criterio de groundedness, criterio de utilidade e erro que reprova automaticamente.
+
 ## Pratica
 
 ### Pratica principal

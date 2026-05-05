@@ -2,22 +2,22 @@
 
 Interface estatica para navegar pelos modulos do treinamento, ler os arquivos `.md`, acompanhar progresso local e exportar/importar esse progresso em JSON.
 
-O diretorio `site/` agora e autocontido: os modulos usados pela interface ficam espelhados em `site/content/`.
+O site usa diretamente os arquivos Markdown do treinamento. O indice em `site/content-index.json` aponta para os diretorios originais, como `../01-fundamentos/`, `../02-integracoes/` e assim por diante. Nao mantenha copias em `site/content/`.
 
 ## Como executar
 
-Voce pode servir apenas a pasta `site/` por HTTP.
+Sirva a raiz deste treinamento por HTTP e acesse a interface em `/site/`. Isso permite que o navegador carregue tanto os assets do site quanto os Markdown originais.
 
 Exemplo:
 
 ```bash
 cd /home/aresi/projetos/zenkai-lab/treinamentos/AI/Fundamentos
-python3 -m http.server 8765 --directory site
+python3 -m http.server 8765
 ```
 
 Depois abra:
 
-`http://127.0.0.1:8765/`
+`http://127.0.0.1:8765/site/`
 
 ## Como o progresso funciona
 
@@ -29,7 +29,7 @@ Depois abra:
 ## Escopo atual
 
 - fases oficiais do `README.md`
-- leitura dos modulos originais em Markdown
+- leitura direta dos modulos originais em Markdown
 - checklist por modulo
 - anotacoes locais
 - progresso por fase e progresso geral

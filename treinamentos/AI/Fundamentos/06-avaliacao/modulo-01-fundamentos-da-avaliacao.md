@@ -40,6 +40,41 @@ problema real
   -> decisao tecnica
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Avaliar LLM nao e perguntar "a resposta parece boa?". Avaliacao e transformar qualidade em evidencias comparaveis. Sem avaliacao, toda melhoria vira opiniao.
+
+O primeiro passo e separar:
+
+- tarefa
+- criterio de sucesso
+- conjunto de exemplos
+- metrica
+- processo de revisao
+- decisao que sera tomada com o resultado
+
+### Modelo operacional
+
+```text
+hipotese de melhoria -> conjunto de teste -> execucao -> julgamento -> analise -> decisao
+```
+
+Se a avaliacao nao muda nenhuma decisao, ela e apenas decoracao.
+
+### Tipos de avaliacao
+
+- offline eval: antes de deploy
+- online eval: em trafego real
+- human eval: julgamento especializado
+- automated eval: regra, metricas ou judge model
+- regression eval: impede piora em casos conhecidos
+
+### The Lab
+
+Escolha uma feature com LLM e escreva um plano de avaliacao com 10 exemplos, criterio de sucesso, metrica primaria, metrica de seguranca e decisao de go/no-go.
+
 ## Pratica
 
 ### Pratica principal

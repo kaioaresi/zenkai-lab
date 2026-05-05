@@ -75,6 +75,43 @@ caso de uso
   -> revisao de custo e risco
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Deploy de modelo e deploy de comportamento. Trocar modelo pode mudar qualidade, custo, latencia, recusas, formato e seguranca mesmo se a API continuar igual.
+
+Por isso, deploy de LLM deve tratar como artefatos:
+
+- modelo
+- prompt
+- retriever
+- ferramentas
+- parametros de decoding
+- validadores
+- policy
+
+### Modelo operacional
+
+```text
+avaliacao offline -> canary -> monitoramento online -> comparacao -> rollback ou promocao
+```
+
+Nunca promova um modelo apenas porque ele parece melhor em exemplos manuais. Use golden sets e metricas de producao.
+
+### Padroes de deploy
+
+- shadow traffic para comparar sem afetar usuario
+- canary por percentual pequeno
+- feature flag por caso de uso
+- rollback rapido
+- compatibilidade de schema
+- avaliacao antes e depois do deploy
+
+### The Lab
+
+Desenhe um plano de deploy para trocar o modelo de um assistente RAG. Inclua criterios de entrada, canary, metricas, plano de rollback e comunicacao de incidente.
+
 ## Pratica
 
 ### Pratica principal

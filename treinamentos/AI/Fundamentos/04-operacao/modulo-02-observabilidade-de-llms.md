@@ -62,6 +62,42 @@ flowchart LR
     E --> F["Ajuste tecnico"]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Observabilidade de LLM precisa capturar mais do que status HTTP. Uma chamada pode retornar `200 OK` e ainda ser inutil, insegura, cara ou sem grounding.
+
+Observe quatro camadas:
+
+- entrada: usuario, tarefa, tokens, contexto
+- processamento: modelo, parametros, ferramentas, retrieval
+- saida: texto, schema, citacoes, validacao
+- resultado: feedback, task success, custo e latencia
+
+### Modelo operacional
+
+```text
+trace_id -> prompt/version -> retrieval -> tool calls -> model response -> validators -> user outcome
+```
+
+Sem `trace_id`, investigar incidente vira adivinhacao. Sem versao de prompt e modelo, comparar qualidade vira ruído.
+
+### Eventos que devem aparecer no trace
+
+- prompt template e versao
+- modelo e parametros
+- contagem de tokens
+- documentos recuperados
+- chamadas de ferramenta
+- erros e retries
+- validadores aplicados
+- feedback ou avaliacao automatica
+
+### The Lab
+
+Desenhe um trace para uma pergunta respondida com RAG. Inclua campos obrigatorios, dados que devem ser mascarados, metricas derivadas e um exemplo de alerta de qualidade.
+
 ## Pratica
 
 ### Pratica principal

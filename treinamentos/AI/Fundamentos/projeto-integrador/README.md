@@ -29,6 +29,15 @@ Ao final, o aluno deve entregar um sistema que demonstre:
 - guardrails de seguranca
 - avaliacao de qualidade reproduzivel
 
+## Matriz Zenkai do projeto
+
+- ETH: justificar arquitetura, metricas, limites e criterios de avaliacao com argumentos verificaveis
+- MIT: demonstrar consciencia de custo, latencia, tokens, cache e restricoes de infraestrutura
+- CMU: entregar um sistema observavel, testavel, versionado, seguro e manutenivel
+- NUS: resolver um problema real com escopo claro, experiencia utilizavel e decisao de produto defensavel
+
+O projeto nao e aprovado por parecer impressionante. Ele e aprovado quando cada escolha importante tem evidencia, trade-off e forma de verificacao.
+
 ## Estrutura do projeto
 
 1. [guia-do-projeto.md](./guia-do-projeto.md)
@@ -43,6 +52,15 @@ O projeto nao pode ser apenas uma demo funcional. Ele precisa provar:
 - que a arquitetura tem justificativa
 - que os riscos foram tratados
 - que existe criterio de qualidade
+
+## Contrato de dominio
+
+O aluno deve conseguir defender o projeto em quatro perguntas:
+
+1. por que esta arquitetura e adequada para o problema?
+2. como o sistema sabe quando esta certo, errado ou incerto?
+3. que falhas de seguranca, custo e qualidade foram previstas?
+4. que evidencia mostra melhoria sobre um baseline simples?
 
 ## Livro base do projeto
 

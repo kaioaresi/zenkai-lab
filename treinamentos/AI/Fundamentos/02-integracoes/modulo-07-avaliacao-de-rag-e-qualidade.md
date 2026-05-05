@@ -68,6 +68,51 @@ consulta
   -> decisao tecnica
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Avaliar RAG exige separar recuperacao de geracao. Uma resposta ruim pode acontecer porque o contexto certo nao foi recuperado, porque foi recuperado mas ignorado, ou porque o modelo extrapolou.
+
+Portanto, avalie em camadas:
+
+```text
+retrieval -> reranking -> prompt -> resposta -> citacao -> utilidade
+```
+
+### Metricas essenciais
+
+- `recall@k`: o contexto correto apareceu nos k primeiros?
+- `precision@k`: os resultados trazidos eram relevantes?
+- groundedness: a resposta esta sustentada pelas fontes?
+- answer correctness: a resposta resolve a pergunta?
+- task success: o usuario consegue concluir a tarefa?
+
+Nenhuma metrica sozinha basta. Um sistema pode ter bom recall e resposta ruim, ou resposta util mas mal citada.
+
+### Diagnostico aplicado
+
+| Falha | Camada provavel |
+|---|---|
+| fonte correta nao aparece | retrieval/indexacao |
+| fonte aparece em posicao baixa | reranking |
+| fonte aparece mas resposta ignora | prompt/LLM |
+| resposta cita fonte errada | groundedness/citacao |
+| resposta correta mas nao acionavel | criterio de task success |
+
+### The Lab
+
+Monte um golden set de 10 perguntas para RAG. Para cada pergunta, registre:
+
+- documentos esperados
+- trechos aceitaveis
+- resposta ideal
+- criterios de citacao
+- erros graves
+- metrica principal
+
+Zenkai Boost: inclua perguntas impossiveis de responder com a base e espere uma recusa correta.
+
 ## Pratica
 
 Monte uma avaliacao minima com:

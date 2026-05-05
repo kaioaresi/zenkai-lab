@@ -19,6 +19,8 @@ Entrega:
 - decisao sobre RAG
 - decisao sobre tools e eventos
 - decisao sobre autonomia ou workflow
+- baseline escolhido para comparacao
+- riscos principais da arquitetura
 
 ## Milestone 3 - Baseline funcional
 
@@ -28,6 +30,8 @@ Entrega:
 - fluxo principal executando
 - logs basicos
 - primeira medicao de custo e latencia
+- resultado do baseline em pelo menos 5 casos
+- decisao sobre o que precisa melhorar na proxima versao
 
 ## Milestone 4 - Confiabilidade e seguranca
 
@@ -37,6 +41,8 @@ Entrega:
 - rate limit ou protecao equivalente
 - tratamento de dados sensiveis em telemetria
 - trilha de acoes relevantes
+- criterio de rollback
+- teste adversarial minimo
 
 ## Milestone 5 - Avaliacao
 
@@ -47,6 +53,8 @@ Entrega:
 - rubrica humana ou criterio equivalente
 - avaliacao de retrieval, se houver
 - avaliacao de task success
+- comparacao entre baseline e versao final
+- analise de falhas por camada
 
 ## Milestone 6 - Revisao final
 
@@ -56,6 +64,8 @@ Entrega:
 - relatorio de trade-offs
 - pontos fracos conhecidos
 - backlog priorizado de evolucao
+- decisao go/no-go para uso controlado
+- evidencias anexadas ou referenciadas
 
 ## Regra de passagem
 

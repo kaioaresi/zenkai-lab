@@ -8,6 +8,8 @@ Depois de entender a arquitetura, o aluno precisa entender o momento em que o mo
 
 Inferencia e o uso do modelo treinado para gerar saidas, e decoding e a politica que transforma distribuicoes de probabilidade em tokens concretos.
 
+![Ciclo autoregressivo de inferencia](imagens/inferencia-ciclo-autoregressivo.svg)
+
 ## Conceitos
 
 ### Inferencia nao e treino
@@ -32,6 +34,8 @@ Em alto nivel, o fluxo e:
 5. o token escolhido volta para o contexto e altera o passo seguinte
 
 Ou seja: decoding nao e detalhe cosmetico. Ele participa diretamente do comportamento observavel.
+
+![Comparacao entre estrategias de decoding](imagens/decoding-estrategias-comparacao.svg)
 
 ### Greedy decoding
 
@@ -69,6 +73,12 @@ Temperature controla o nivel de aleatoriedade.
 - `top-p`: restringe a amostra ao menor conjunto de tokens cuja probabilidade acumulada atinge um limiar
 
 Esses mecanismos reduzem ruido sem exigir determinismo total.
+
+### Como escolher parametros na pratica
+
+Antes de escolher `temperature`, `top-k` ou `top-p`, defina o erro toleravel da tarefa. Extracao estruturada, suporte ao cliente, explicacao didatica e brainstorming nao deveriam usar a mesma politica de geracao.
+
+![Matriz de decisao para parametros de inferencia](imagens/decoding-matriz-decisao.svg)
 
 ### Determinismo e variabilidade
 
@@ -135,13 +145,13 @@ Decoding nao resolve sozinho:
 
 ## Mapa mental do fluxo
 
-```text
-contexto
-  -> modelo gera logits
-  -> estrategia de decoding escolhe token
-  -> token entra no contexto
-  -> processo repete ate stop
-```
+Use o diagrama inicial como mapa operacional:
+
+1. o contexto entra no modelo
+2. o modelo produz logits para o proximo token
+3. a politica de decoding transforma logits em escolha
+4. o token escolhido volta ao contexto
+5. o ciclo repete ate uma condicao de parada
 
 ## Diagnostico aplicado
 
@@ -156,6 +166,51 @@ Sinais uteis:
 - se a estrutura muda muito entre execucoes, suspeite de variabilidade excessiva
 - se a resposta repete ou entra em loop, suspeite de politica de geracao mal ajustada
 - se todas as respostas sao consistentemente ruins, o problema pode estar antes do decoding
+
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Inferencia nao e apenas "rodar o modelo". E o momento em que logits viram escolhas. O modelo produz pontuacoes para tokens; o decoding decide como transformar essas pontuacoes em texto.
+
+Dois sistemas podem usar o mesmo modelo e produzir comportamentos diferentes se mudarem:
+
+- temperatura
+- top-p
+- top-k
+- penalidades
+- stop sequences
+- formato de resposta
+- streaming e retries
+
+### Modelo operacional
+
+Fluxo simplificado:
+
+```text
+hidden state final -> logits -> normalizacao -> distribuicao -> estrategia de escolha -> token gerado
+```
+
+`greedy` favorece previsibilidade. `sampling` favorece variedade. Temperatura baixa reduz aleatoriedade. Temperatura alta aumenta exploracao e risco.
+
+### Diagnostico aplicado
+
+| Sintoma | Hipotese | Ajuste inicial |
+|---|---|---|
+| resposta muito repetitiva | decoding conservador ou prompt restrito | revisar penalidades e formato |
+| resposta criativa demais | temperatura/top-p altos | reduzir variabilidade |
+| formato quebra | falta de restricao ou stop mal definido | usar schema, exemplos e validacao |
+| resposta termina cedo | stop sequence agressiva | revisar delimitadores |
+
+### The Lab
+
+Defina uma mesma tarefa em tres modos:
+
+- suporte ao cliente: precisa ser estavel
+- brainstorming: precisa variar
+- extracao JSON: precisa ser estrita
+
+Para cada modo, escolha uma politica de decoding e justifique os parametros. Depois escreva que teste mostraria se a politica esta errada.
 
 ## Pratica
 

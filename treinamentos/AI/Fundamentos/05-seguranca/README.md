@@ -9,6 +9,15 @@
 - Pre-requisito: conclusao das fases anteriores, especialmente integracoes, autonomia e operacao
 - Saida esperada: o aluno consegue reconhecer riscos, desenhar mitigacoes e justificar controles de seguranca para uso real
 
+## Matriz Zenkai da fase
+
+- CMU: trust boundaries, controle de acesso, logs, auditoria, incident response e seguranca operacional
+- ETH: modelagem de ameacas, invariantes de permissao e separacao entre dado e instrucao
+- MIT: custo de defesa, disponibilidade, rate limit e impacto operacional de abuso
+- NUS: controles praticos que reduzem risco sem inviabilizar produto
+
+O eixo da fase e tratar LLM como componente dentro de uma superficie de ataque, nao como juiz confiavel da propria seguranca.
+
 ## Classificacao dos modulos
 
 | Bloco | Formato |
@@ -48,6 +57,10 @@ Ao final desta fase, o aluno deve entregar:
 - uma politica simples de filtro de entrada e saida
 - um esquema de auditoria com logs, tool calls, trilha de decisao e redaction de conteudo bruto
 - uma proposta de controle de acesso e fallback para operacao segura
+
+## Criterio de conclusao da fase
+
+O aluno conclui esta fase quando consegue produzir um threat model simples para um sistema com RAG e tools, com ataques, impacto, mitigacao, teste adversarial e evidencia auditavel.
 
 ## Referencias-base do acervo
 

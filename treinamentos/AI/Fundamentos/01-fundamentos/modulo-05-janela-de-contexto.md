@@ -117,6 +117,47 @@ Sinais tipicos de contexto mal gerenciado:
 - a resposta fica mais lenta e menos focada ao longo da conversa
 - o sistema repete detalhes antigos sem necessidade
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Janela de contexto nao e memoria. Ela e o limite de tokens que o modelo consegue considerar em uma chamada. Estar dentro da janela significa estar acessivel ao calculo, nao necessariamente ser usado bem.
+
+Essa diferenca explica um comportamento comum: o prompt "cabe", mas o modelo ignora uma restricao, mistura documentos ou perde uma instrucao antiga.
+
+### Modelo operacional
+
+Pense na janela como um espaco de trabalho caro:
+
+```text
+instrucoes + historico + documentos + pergunta + formato esperado <= limite de tokens
+```
+
+Tudo compete por atencao, custo e posicao. Uma janela maior amplia possibilidades, mas aumenta latencia e pode piorar foco se o contexto for mal organizado.
+
+### Padroes de organizacao
+
+- coloque regras globais perto do inicio e reforce restricoes criticas perto da pergunta
+- use delimitadores claros para separar fonte, instrucao e pergunta
+- resuma historico quando a conversa crescer
+- recupere apenas trechos que ajudam a tarefa atual
+- prefira contexto pequeno e relevante a contexto grande e confuso
+
+### The Lab
+
+Pegue uma conversa longa ou um documento grande e produza tres versoes de prompt:
+
+1. prompt bruto, sem organizacao
+2. prompt com secoes e delimitadores
+3. prompt comprimido com apenas evidencias relevantes
+
+Compare:
+
+- tokens estimados
+- risco de instrucao perdida
+- risco de informacao irrelevante competir com a resposta
+- facilidade de avaliacao
+
 ## Pratica
 
 ### Pratica principal

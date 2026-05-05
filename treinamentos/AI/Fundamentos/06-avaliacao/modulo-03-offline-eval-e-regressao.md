@@ -38,6 +38,43 @@ golden set
   -> decisao de deploy
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Offline eval mede comportamento antes de expor usuarios. Regressao garante que uma mudanca nova nao quebrou casos que ja funcionavam.
+
+Ela deve rodar quando mudar:
+
+- modelo
+- prompt
+- retriever
+- ferramenta
+- dataset
+- policy
+- parametros de decoding
+
+### Modelo operacional
+
+```text
+baseline -> nova versao -> mesmo conjunto -> comparacao -> decisao
+```
+
+O ponto importante e controlar variaveis. Se voce muda modelo, prompt e retriever ao mesmo tempo, fica dificil saber o que causou melhoria ou piora.
+
+### Diagnostico aplicado
+
+| Resultado | Interpretacao |
+|---|---|
+| melhora media mas falha caso critico | nao promover sem mitigacao |
+| melhora casos faceis e piora bordas | avaliar cobertura |
+| varia muito entre execucoes | controlar decoding ou repetir amostras |
+| judge discorda de humano | calibrar rubrica |
+
+### The Lab
+
+Monte uma regressao com 12 casos. Defina baseline, nova versao, metrica primaria, limiar de aceitacao e tres casos bloqueantes que impedem deploy mesmo se a media melhorar.
+
 ## Pratica
 
 ### Pratica principal

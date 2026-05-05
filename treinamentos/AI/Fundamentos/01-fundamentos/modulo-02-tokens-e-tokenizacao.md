@@ -131,6 +131,57 @@ Exemplo de leitura tecnica:
 - se o modelo para antes do fim, o problema pode ser budget de entrada + saida
 - se o contexto estoura cedo em fluxos longos, o problema pode estar menos no modelo e mais na politica de compactacao
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Tokenizacao e a primeira perda de ingenuidade: o modelo nao recebe palavras, recebe unidades discretas. Essas unidades podem ser palavras, pedacos de palavras, espacos, sinais, acentos, bytes ou fragmentos de codigo.
+
+Isso explica por que duas frases visualmente parecidas podem ter custos diferentes:
+
+```text
+"cachorro"          -> pode virar poucos tokens
+"anticonstitucional" -> pode virar varios fragmentos
+"user_id=42"        -> pode separar letras, simbolos e numeros
+```
+
+Token nao e significado. Token e unidade de processamento.
+
+### Modelo operacional
+
+Quando um texto entra no sistema, ocorre uma compressao estrutural:
+
+```text
+texto bruto -> normalizacao implicita do tokenizer -> ids -> embeddings
+```
+
+Os ids sao indices em um vocabulario. Eles nao carregam semantica por proximidade numerica. O id `1001` nao e mais parecido com `1002` por causa do numero. A semelhanca util aparece depois, quando esses ids buscam vetores aprendidos.
+
+### Onde isso aparece em sistemas reais
+
+- custo de API geralmente acompanha quantidade de tokens
+- prompts em portugues podem ter distribuicao de tokens diferente de ingles
+- codigo, tabelas e JSON podem explodir contagem de tokens
+- limites de contexto sao limites de tokens, nao de caracteres
+- truncamento pode cortar uma instrucao no meio de uma unidade semantica
+
+### The Lab
+
+Pegue tres entradas:
+
+1. uma pergunta simples em portugues
+2. um trecho de codigo ou JSON
+3. um paragrafo com nomes proprios, siglas e numeros
+
+Para cada uma, estime:
+
+- quais partes virariam tokens separados
+- onde o custo provavelmente cresce
+- o que poderia ser comprimido sem perder sentido
+- que risco haveria se o texto fosse truncado
+
+Zenkai Boost: reescreva cada entrada para reduzir tokens preservando a intencao operacional.
+
 ## Pratica
 
 ### Pratica principal

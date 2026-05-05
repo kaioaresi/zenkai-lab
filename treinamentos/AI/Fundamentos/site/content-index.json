@@ -5,48 +5,53 @@
       "id": "01-fundamentos",
       "title": "Fase 1 - Fundamentos",
       "shortTitle": "Fundamentos",
-      "description": "Modelo mental de LLMs, tokens, embeddings, Transformer, contexto, inferencia e alignment.",
-      "readme": "./content/01-fundamentos/README.md",
+      "description": "Modelo mental de LLMs, tokens, embeddings, Transformer, contexto, memoria, inferencia e alignment.",
+      "readme": "../01-fundamentos/README.md",
       "modules": [
         {
           "id": "01-fundamentos/modulo-01-llms-visao-geral.md",
           "title": "Modulo 01 - LLMs: Visao Geral",
-          "path": "./content/01-fundamentos/modulo-01-llms-visao-geral.md"
+          "path": "../01-fundamentos/modulo-01-llms-visao-geral.md"
         },
         {
           "id": "01-fundamentos/modulo-02-tokens-e-tokenizacao.md",
           "title": "Modulo 02 - Tokens e Tokenizacao",
-          "path": "./content/01-fundamentos/modulo-02-tokens-e-tokenizacao.md"
+          "path": "../01-fundamentos/modulo-02-tokens-e-tokenizacao.md"
         },
         {
           "id": "01-fundamentos/modulo-03-embeddings.md",
           "title": "Modulo 03 - Embeddings",
-          "path": "./content/01-fundamentos/modulo-03-embeddings.md"
+          "path": "../01-fundamentos/modulo-03-embeddings.md"
         },
         {
           "id": "01-fundamentos/modulo-04-arquitetura-transformer.md",
           "title": "Modulo 04 - Arquitetura Transformer",
-          "path": "./content/01-fundamentos/modulo-04-arquitetura-transformer.md"
+          "path": "../01-fundamentos/modulo-04-arquitetura-transformer.md"
         },
         {
           "id": "01-fundamentos/modulo-05-janela-de-contexto.md",
           "title": "Modulo 05 - Janela de Contexto",
-          "path": "./content/01-fundamentos/modulo-05-janela-de-contexto.md"
+          "path": "../01-fundamentos/modulo-05-janela-de-contexto.md"
+        },
+        {
+          "id": "01-fundamentos/modulo-09-memoria-em-llms.md",
+          "title": "Modulo 09 - Memoria em LLMs",
+          "path": "../01-fundamentos/modulo-09-memoria-em-llms.md"
         },
         {
           "id": "01-fundamentos/modulo-06-inferencia-e-decoding.md",
           "title": "Modulo 06 - Inferencia e Decoding",
-          "path": "./content/01-fundamentos/modulo-06-inferencia-e-decoding.md"
+          "path": "../01-fundamentos/modulo-06-inferencia-e-decoding.md"
         },
         {
           "id": "01-fundamentos/modulo-07-pos-treinamento-e-alignment.md",
           "title": "Modulo 07 - Pos-treinamento e Alignment",
-          "path": "./content/01-fundamentos/modulo-07-pos-treinamento-e-alignment.md"
+          "path": "../01-fundamentos/modulo-07-pos-treinamento-e-alignment.md"
         },
         {
           "id": "01-fundamentos/modulo-08-overfitting-e-underfitting-em-llms.md",
           "title": "Modulo 08 - Overfitting e Underfitting em LLMs",
-          "path": "./content/01-fundamentos/modulo-08-overfitting-e-underfitting-em-llms.md"
+          "path": "../01-fundamentos/modulo-08-overfitting-e-underfitting-em-llms.md"
         }
       ]
     },
@@ -55,42 +60,42 @@
       "title": "Fase 2 - Integracoes",
       "shortTitle": "Integracoes",
       "description": "APIs, contexto externo, MCP, RAG, retrievers, eventos e controle de qualidade.",
-      "readme": "./content/02-integracoes/README.md",
+      "readme": "../02-integracoes/README.md",
       "modules": [
         {
           "id": "02-integracoes/modulo-01-mcp-contexto-e-ferramentas.md",
           "title": "Modulo 01 - MCP, Contexto e Ferramentas",
-          "path": "./content/02-integracoes/modulo-01-mcp-contexto-e-ferramentas.md"
+          "path": "../02-integracoes/modulo-01-mcp-contexto-e-ferramentas.md"
         },
         {
           "id": "02-integracoes/modulo-02-rag-pipeline-e-recuperacao.md",
           "title": "Modulo 02 - RAG, Pipeline e Recuperacao",
-          "path": "./content/02-integracoes/modulo-02-rag-pipeline-e-recuperacao.md"
+          "path": "../02-integracoes/modulo-02-rag-pipeline-e-recuperacao.md"
         },
         {
           "id": "02-integracoes/modulo-03-apis-de-llm-e-controle-de-prompt.md",
           "title": "Modulo 03 - APIs de LLM e Controle de Prompt",
-          "path": "./content/02-integracoes/modulo-03-apis-de-llm-e-controle-de-prompt.md"
+          "path": "../02-integracoes/modulo-03-apis-de-llm-e-controle-de-prompt.md"
         },
         {
           "id": "02-integracoes/modulo-04-frameworks-de-orquestracao.md",
           "title": "Modulo 04 - Frameworks de Orquestracao",
-          "path": "./content/02-integracoes/modulo-04-frameworks-de-orquestracao.md"
+          "path": "../02-integracoes/modulo-04-frameworks-de-orquestracao.md"
         },
         {
           "id": "02-integracoes/modulo-05-webhooks-e-event-driven-architecture.md",
           "title": "Modulo 05 - Webhooks e Event-Driven Architecture",
-          "path": "./content/02-integracoes/modulo-05-webhooks-e-event-driven-architecture.md"
+          "path": "../02-integracoes/modulo-05-webhooks-e-event-driven-architecture.md"
         },
         {
           "id": "02-integracoes/modulo-06-retrievers-customizados.md",
           "title": "Modulo 06 - Retrievers Customizados",
-          "path": "./content/02-integracoes/modulo-06-retrievers-customizados.md"
+          "path": "../02-integracoes/modulo-06-retrievers-customizados.md"
         },
         {
           "id": "02-integracoes/modulo-07-avaliacao-de-rag-e-qualidade.md",
           "title": "Modulo 07 - Avaliacao de RAG e Qualidade",
-          "path": "./content/02-integracoes/modulo-07-avaliacao-de-rag-e-qualidade.md"
+          "path": "../02-integracoes/modulo-07-avaliacao-de-rag-e-qualidade.md"
         }
       ]
     },
@@ -99,37 +104,37 @@
       "title": "Fase 3 - Autonomia",
       "shortTitle": "Autonomia",
       "description": "Agents, memoria, estado, orquestracao e limites de autonomia controlada.",
-      "readme": "./content/03-autonomia/README.md",
+      "readme": "../03-autonomia/README.md",
       "modules": [
         {
           "id": "03-autonomia/modulo-01-agents-visao-geral.md",
           "title": "Modulo 01 - Agents: Visao Geral",
-          "path": "./content/03-autonomia/modulo-01-agents-visao-geral.md"
+          "path": "../03-autonomia/modulo-01-agents-visao-geral.md"
         },
         {
           "id": "03-autonomia/modulo-02-multi-agent-systems.md",
           "title": "Modulo 02 - Multi-Agent Systems",
-          "path": "./content/03-autonomia/modulo-02-multi-agent-systems.md"
+          "path": "../03-autonomia/modulo-02-multi-agent-systems.md"
         },
         {
           "id": "03-autonomia/modulo-03-agent-engineering.md",
           "title": "Modulo 03 - Agent Engineering",
-          "path": "./content/03-autonomia/modulo-03-agent-engineering.md"
+          "path": "../03-autonomia/modulo-03-agent-engineering.md"
         },
         {
           "id": "03-autonomia/modulo-04-ciclo-thought-action-observation.md",
           "title": "Modulo 04 - Ciclo Thought, Action, Observation",
-          "path": "./content/03-autonomia/modulo-04-ciclo-thought-action-observation.md"
+          "path": "../03-autonomia/modulo-04-ciclo-thought-action-observation.md"
         },
         {
           "id": "03-autonomia/modulo-05-memoria-e-estado.md",
           "title": "Modulo 05 - Memoria e Estado",
-          "path": "./content/03-autonomia/modulo-05-memoria-e-estado.md"
+          "path": "../03-autonomia/modulo-05-memoria-e-estado.md"
         },
         {
           "id": "03-autonomia/modulo-06-orquestracao-de-agentes.md",
           "title": "Modulo 06 - Orquestracao de Agentes",
-          "path": "./content/03-autonomia/modulo-06-orquestracao-de-agentes.md"
+          "path": "../03-autonomia/modulo-06-orquestracao-de-agentes.md"
         }
       ]
     },
@@ -138,37 +143,37 @@
       "title": "Fase 4 - Operacao",
       "shortTitle": "Operacao",
       "description": "Observabilidade, custo, latencia, deploy, cache e estrategias de ajuste fino.",
-      "readme": "./content/04-operacao/README.md",
+      "readme": "../04-operacao/README.md",
       "modules": [
         {
           "id": "04-operacao/modulo-01-devops-sre-para-ai.md",
           "title": "Modulo 01 - DevOps e SRE para AI",
-          "path": "./content/04-operacao/modulo-01-devops-sre-para-ai.md"
+          "path": "../04-operacao/modulo-01-devops-sre-para-ai.md"
         },
         {
           "id": "04-operacao/modulo-02-observabilidade-de-llms.md",
           "title": "Modulo 02 - Observabilidade de LLMs",
-          "path": "./content/04-operacao/modulo-02-observabilidade-de-llms.md"
+          "path": "../04-operacao/modulo-02-observabilidade-de-llms.md"
         },
         {
           "id": "04-operacao/modulo-03-metricas-de-performance-e-custo.md",
           "title": "Modulo 03 - Metricas de Performance e Custo",
-          "path": "./content/04-operacao/modulo-03-metricas-de-performance-e-custo.md"
+          "path": "../04-operacao/modulo-03-metricas-de-performance-e-custo.md"
         },
         {
           "id": "04-operacao/modulo-04-deploy-de-modelos.md",
           "title": "Modulo 04 - Deploy de Modelos",
-          "path": "./content/04-operacao/modulo-04-deploy-de-modelos.md"
+          "path": "../04-operacao/modulo-04-deploy-de-modelos.md"
         },
         {
           "id": "04-operacao/modulo-05-rate-limit-e-cache.md",
           "title": "Modulo 05 - Rate Limit e Cache",
-          "path": "./content/04-operacao/modulo-05-rate-limit-e-cache.md"
+          "path": "../04-operacao/modulo-05-rate-limit-e-cache.md"
         },
         {
           "id": "04-operacao/modulo-06-fine-tuning-e-tecnicas-de-ajuste-fino.md",
           "title": "Modulo 06 - Fine-Tuning e Tecnicas de Ajuste Fino",
-          "path": "./content/04-operacao/modulo-06-fine-tuning-e-tecnicas-de-ajuste-fino.md"
+          "path": "../04-operacao/modulo-06-fine-tuning-e-tecnicas-de-ajuste-fino.md"
         }
       ]
     },
@@ -177,37 +182,37 @@
       "title": "Fase 5 - Seguranca",
       "shortTitle": "Seguranca",
       "description": "Prompt injection, privacidade, filtros, auditoria, acesso e seguranca em producao.",
-      "readme": "./content/05-seguranca/README.md",
+      "readme": "../05-seguranca/README.md",
       "modules": [
         {
           "id": "05-seguranca/modulo-01-seguranca-em-prompt.md",
           "title": "Modulo 01 - Seguranca em Prompt",
-          "path": "./content/05-seguranca/modulo-01-seguranca-em-prompt.md"
+          "path": "../05-seguranca/modulo-01-seguranca-em-prompt.md"
         },
         {
           "id": "05-seguranca/modulo-02-privacidade-de-dados.md",
           "title": "Modulo 02 - Privacidade de Dados",
-          "path": "./content/05-seguranca/modulo-02-privacidade-de-dados.md"
+          "path": "../05-seguranca/modulo-02-privacidade-de-dados.md"
         },
         {
           "id": "05-seguranca/modulo-03-robustez-e-filtros.md",
           "title": "Modulo 03 - Robustez e Filtros",
-          "path": "./content/05-seguranca/modulo-03-robustez-e-filtros.md"
+          "path": "../05-seguranca/modulo-03-robustez-e-filtros.md"
         },
         {
           "id": "05-seguranca/modulo-04-auditoria-e-transparencia.md",
           "title": "Modulo 04 - Auditoria e Transparencia",
-          "path": "./content/05-seguranca/modulo-04-auditoria-e-transparencia.md"
+          "path": "../05-seguranca/modulo-04-auditoria-e-transparencia.md"
         },
         {
           "id": "05-seguranca/modulo-05-controle-de-acesso.md",
           "title": "Modulo 05 - Controle de Acesso",
-          "path": "./content/05-seguranca/modulo-05-controle-de-acesso.md"
+          "path": "../05-seguranca/modulo-05-controle-de-acesso.md"
         },
         {
           "id": "05-seguranca/modulo-06-seguranca-em-producao.md",
           "title": "Modulo 06 - Seguranca em Producao",
-          "path": "./content/05-seguranca/modulo-06-seguranca-em-producao.md"
+          "path": "../05-seguranca/modulo-06-seguranca-em-producao.md"
         }
       ]
     },
@@ -216,37 +221,37 @@
       "title": "Fase 6 - Avaliacao",
       "shortTitle": "Avaliacao",
       "description": "Golden sets, regressao, experimentos, evaluacao humana e metricas de groundedness.",
-      "readme": "./content/06-avaliacao/README.md",
+      "readme": "../06-avaliacao/README.md",
       "modules": [
         {
           "id": "06-avaliacao/modulo-01-fundamentos-da-avaliacao.md",
           "title": "Modulo 01 - Fundamentos da Avaliacao",
-          "path": "./content/06-avaliacao/modulo-01-fundamentos-da-avaliacao.md"
+          "path": "../06-avaliacao/modulo-01-fundamentos-da-avaliacao.md"
         },
         {
           "id": "06-avaliacao/modulo-02-golden-sets-e-rubricas.md",
           "title": "Modulo 02 - Golden Sets e Rubricas",
-          "path": "./content/06-avaliacao/modulo-02-golden-sets-e-rubricas.md"
+          "path": "../06-avaliacao/modulo-02-golden-sets-e-rubricas.md"
         },
         {
           "id": "06-avaliacao/modulo-03-offline-eval-e-regressao.md",
           "title": "Modulo 03 - Offline Eval e Regressao",
-          "path": "./content/06-avaliacao/modulo-03-offline-eval-e-regressao.md"
+          "path": "../06-avaliacao/modulo-03-offline-eval-e-regressao.md"
         },
         {
           "id": "06-avaliacao/modulo-04-online-eval-e-experimentos.md",
           "title": "Modulo 04 - Online Eval e Experimentos",
-          "path": "./content/06-avaliacao/modulo-04-online-eval-e-experimentos.md"
+          "path": "../06-avaliacao/modulo-04-online-eval-e-experimentos.md"
         },
         {
           "id": "06-avaliacao/modulo-05-avaliacao-humana-e-judge-models.md",
           "title": "Modulo 05 - Avaliacao Humana e Judge Models",
-          "path": "./content/06-avaliacao/modulo-05-avaliacao-humana-e-judge-models.md"
+          "path": "../06-avaliacao/modulo-05-avaliacao-humana-e-judge-models.md"
         },
         {
           "id": "06-avaliacao/modulo-06-groundedness-retrieval-e-task-success.md",
           "title": "Modulo 06 - Groundedness, Retrieval e Task Success",
-          "path": "./content/06-avaliacao/modulo-06-groundedness-retrieval-e-task-success.md"
+          "path": "../06-avaliacao/modulo-06-groundedness-retrieval-e-task-success.md"
         }
       ]
     },
@@ -255,22 +260,22 @@
       "title": "Projeto Integrador",
       "shortTitle": "Projeto",
       "description": "Convergencia final: arquitetura, contexto, retrieval, autonomia, operacao, seguranca e avaliacao.",
-      "readme": "./content/projeto-integrador/README.md",
+      "readme": "../projeto-integrador/README.md",
       "modules": [
         {
           "id": "projeto-integrador/guia-do-projeto.md",
           "title": "Guia do Projeto",
-          "path": "./content/projeto-integrador/guia-do-projeto.md"
+          "path": "../projeto-integrador/guia-do-projeto.md"
         },
         {
           "id": "projeto-integrador/milestones.md",
           "title": "Milestones",
-          "path": "./content/projeto-integrador/milestones.md"
+          "path": "../projeto-integrador/milestones.md"
         },
         {
           "id": "projeto-integrador/rubrica-de-avaliacao.md",
           "title": "Rubrica de Avaliacao",
-          "path": "./content/projeto-integrador/rubrica-de-avaliacao.md"
+          "path": "../projeto-integrador/rubrica-de-avaliacao.md"
         }
       ]
     }

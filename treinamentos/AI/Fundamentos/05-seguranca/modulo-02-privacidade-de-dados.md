@@ -103,6 +103,46 @@ dado sensivel
   -> descarte ou anonimização
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Privacidade em LLM comeca antes da chamada ao modelo. O sistema deve decidir que dados podem entrar no prompt, que dados podem ser persistidos, que dados aparecem em logs e que dados podem ser usados para melhoria.
+
+Nao trate prompt como espaco neutro. Prompt e transferencia de dados.
+
+### Modelo operacional
+
+```text
+coleta -> minimizacao -> classificacao -> mascaramento -> chamada LLM -> logs -> retencao -> exclusao
+```
+
+Cada etapa precisa de regra. Uma arquitetura segura reduz dados sensiveis antes de depender do modelo.
+
+### Controles praticos
+
+- data classification
+- mascaramento de PII
+- isolamento por tenant
+- consentimento e base legal
+- retencao limitada
+- logs redigidos
+- controle de acesso a traces
+- revisao de fornecedores
+
+### Diagnostico aplicado
+
+| Sintoma | Risco |
+|---|---|
+| prompt inclui documento inteiro sem filtro | exposicao excessiva |
+| logs guardam entrada bruta | vazamento posterior |
+| memoria persiste preferencias sensiveis | uso indevido |
+| avaliadores humanos veem dados reais | ampliacao de acesso |
+
+### The Lab
+
+Mapeie um fluxo que usa dados de cliente com LLM. Liste dados coletados, dados enviados ao modelo, dados logados, tempo de retencao e controles de acesso.
+
 ## Pratica
 
 ### Pratica principal

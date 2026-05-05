@@ -51,6 +51,36 @@ usuario autenticado
   -> confirmacao ou resposta
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Controle de acesso em sistemas com LLM precisa proteger dados e acoes. Nao basta perguntar "o usuario pode ver este documento?". Tambem e preciso perguntar "o agente pode executar esta ferramenta em nome deste usuario?".
+
+O LLM nao deve decidir permissao sozinho. Permissao e regra deterministica do sistema.
+
+### Modelo operacional
+
+```text
+usuario -> identidade -> autorizacao -> contexto permitido -> ferramenta permitida -> auditoria
+```
+
+O prompt deve receber apenas o contexto que o usuario pode acessar. Ferramentas devem validar permissao novamente no servidor, mesmo que o modelo tenha escolhido a acao.
+
+### Padroes importantes
+
+- least privilege
+- isolamento por tenant
+- filtros de documento antes do retrieval
+- autorizacao por ferramenta
+- escopo temporal
+- aprovacao para acoes sensiveis
+- logs por usuario e acao
+
+### The Lab
+
+Modele permissoes para um agente que consulta documentos e abre chamados. Defina papeis, recursos, ferramentas, acoes proibidas, aprovacao humana e exemplos de tentativa bloqueada.
+
 ## Pratica
 
 ### Pratica principal

@@ -45,6 +45,52 @@ flowchart TD
     E --> F[parse ou fallback]
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+API de LLM nao e apenas endpoint de texto. Ela e uma fronteira de contrato entre produto e modelo. Um bom uso de API explicita:
+
+- papel das mensagens
+- formato esperado de saida
+- limites de tokens
+- parametros de decoding
+- tratamento de erro
+- observabilidade
+- politica de seguranca
+
+Prompt e parte do contrato, mas nao substitui validacao.
+
+### Modelo operacional
+
+Fluxo robusto:
+
+```text
+entrada do usuario -> normalizacao -> prompt/messages -> chamada LLM -> validacao -> pos-processamento -> resposta
+```
+
+Quando a saida precisa ser consumida por software, use schema, campos obrigatorios e validacao. Quando a saida e texto para humano, defina tom, escopo, evidencias e criterios de recusa.
+
+### Diagnostico aplicado
+
+| Sintoma | Possivel causa | Mitigacao |
+|---|---|---|
+| JSON invalido | prompt sem schema ou decoding variavel | schema, retries e parser |
+| custo alto | contexto excessivo | compressao e cache |
+| resposta fora do papel | mensagens mal hierarquizadas | separar system, developer e user |
+| erro intermitente | falta de retry/backoff | politica de resiliencia |
+
+### The Lab
+
+Projete uma chamada de API para classificar tickets. Defina:
+
+- mensagens do sistema e do usuario
+- schema de resposta
+- parametros de decoding
+- tratamento para saida invalida
+- logs minimos
+- teste de regressao com 5 tickets
+
 ## Pratica
 
 Crie um cliente minimo para uma API de LLM com:

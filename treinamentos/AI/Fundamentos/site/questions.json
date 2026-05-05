@@ -101,6 +101,29 @@
         "expected": "Porque ele so vale dentro da execucao atual e pode perder efeito, ser resumido ou ser truncado; nao representa aprendizado persistente do modelo."
       }
     ],
+    "01-fundamentos/modulo-09-memoria-em-llms.md": [
+      {
+        "id": "q1",
+        "type": "open",
+        "difficulty": "essencial",
+        "prompt": "Qual a diferenca entre memoria persistente e janela de contexto?",
+        "expected": "Janela de contexto e a area temporaria de tokens visiveis em uma chamada; memoria persistente e informacao salva fora da chamada e recuperada depois pelo sistema."
+      },
+      {
+        "id": "q2",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Por que um LLM nao aprende automaticamente uma preferencia do usuario em uma conversa comum?",
+        "expected": "Porque a conversa comum nao altera os parametros do modelo nem salva estado por si so; o sistema precisa persistir e recuperar essa preferencia externamente."
+      },
+      {
+        "id": "q3",
+        "type": "open",
+        "difficulty": "diagnostico",
+        "prompt": "Quando um problema deve ser diagnosticado como falha de memoria, e nao como falha de retrieval?",
+        "expected": "Quando a informacao deveria vir de estado, preferencia ou dado persistido do usuario/tarefa; retrieval costuma buscar documentos ou conhecimento externo relevante, nao continuidade pessoal ou operacional."
+      }
+    ],
     "01-fundamentos/modulo-06-inferencia-e-decoding.md": [
       {
         "id": "q1",

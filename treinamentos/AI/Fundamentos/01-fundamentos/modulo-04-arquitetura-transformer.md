@@ -24,7 +24,45 @@ Transformer e uma arquitetura neural para processar sequencias. Em alto nivel, e
 
 O resultado e uma representacao contextualizada da sequencia, usada depois para produzir logits.
 
+Uma definicao mais operacional:
+
+> Um Transformer e uma pilha de blocos que repetidamente faz cada posicao da sequencia perguntar "quais outras posicoes ajudam a melhorar minha representacao agora?", mistura essas informacoes com pesos aprendidos e depois refina o vetor resultante com uma pequena rede neural aplicada a cada posicao.
+
+Essa frase tem quatro ideias importantes:
+
+- `pilha`: uma unica passada de atencao nao basta; o modelo refina representacoes em profundidade
+- `cada posicao`: o calculo acontece para todos os tokens, nao apenas para a palavra "principal"
+- `pesos aprendidos`: o comportamento vem do treinamento, nao de regras escritas manualmente
+- `representacao`: o Transformer nao cospe texto diretamente; ele atualiza vetores que depois viram logits
+
 ## Conceitos
+
+### Zenkai Level Zero: o que precisa estar claro antes de continuar
+
+Use este modulo com uma regra simples: nunca trate o Transformer como uma entidade que "le a frase". Ele manipula matrizes.
+
+Antes de entrar nos componentes, fixe quatro pressupostos:
+
+- texto ja virou uma sequencia de ids
+- ids ja viraram vetores de embeddings
+- ordem precisa ser adicionada ou codificada de alguma forma
+- cada camada transforma uma matriz `sequencia x dimensao`
+
+Se a frase tem 6 tokens e cada vetor tem 4 dimensoes, a entrada conceitual do bloco parece uma tabela:
+
+```text
+token          vetor simplificado
+"Maria"        [ 0.2, -0.7,  0.1,  0.9]
+"guardou"      [-0.1,  0.4,  0.8, -0.3]
+"o"            [ 0.6,  0.1, -0.2,  0.0]
+"casaco"       [ 0.3, -0.5,  0.7,  0.2]
+"porque"       [-0.4,  0.3,  0.1,  0.5]
+"chovia"       [ 0.8, -0.2,  0.6, -0.1]
+```
+
+O bloco Transformer nao troca esses vetores por palavras. Ele produz outra tabela do mesmo formato geral, mas com vetores mais contextualizados.
+
+Esse e o ponto de partida: uma camada entra com vetores, sai com vetores melhores.
 
 ### O problema que a arquitetura tenta resolver
 
@@ -42,6 +80,17 @@ Exemplo:
 ```
 
 Para interpretar `ele`, o modelo precisa relacionar a posicao atual com partes anteriores da sequencia.
+
+Agora observe um caso mais sutil:
+
+```text
+"O trofeu nao coube na mala porque era grande."
+"O trofeu nao coube na mala porque era pequena."
+```
+
+Na primeira frase, `grande` provavelmente descreve `trofeu`. Na segunda, `pequena` provavelmente descreve `mala`.
+
+O desafio nao e apenas "lembrar palavras anteriores". O desafio e reconstruir relacoes. O modelo precisa comparar pistas de concordancia, semantica, ordem e plausibilidade estatistica. O Transformer foi desenhado para tornar essas comparacoes diretas e repetidas ao longo das camadas.
 
 ### O limite das arquiteturas recorrentes
 
@@ -119,6 +168,17 @@ Uma intuicao simples:
 - o modelo mede quais posicoes parecem mais relevantes
 - a representacao final mistura mais fortemente o conteudo das posicoes relevantes
 
+Uma analogia util e uma mesa de reuniao.
+
+Cada token esta sentado com uma ficha incompleta sobre si. Em cada rodada, um token pode consultar os outros: "quem aqui tem informacao que melhora minha ficha?". Alguns respondem com conteudo muito relevante, outros quase nada. No fim da rodada, a ficha do token e reescrita com uma mistura ponderada das respostas.
+
+Onde a analogia falha:
+
+- tokens nao tem intencao
+- a pergunta nao e texto natural, e um vetor
+- a relevancia nao e uma decisao consciente, e um produto escalar seguido de normalizacao
+- uma cabeca de atencao nao precisa produzir uma explicacao humana limpa
+
 ### Conceito-chave 5: self-attention
 
 Self-attention significa que os tokens de uma mesma sequencia olham uns para os outros.
@@ -158,6 +218,41 @@ O ponto importante nao e decorar a sigla. E entender a sequencia logica:
 1. medir relevancia
 2. ponderar contribuicoes
 3. misturar informacao
+
+### O calculo minimo da atencao
+
+Sem entrar em algebra pesada, o nucleo do Transformer pode ser resumido assim:
+
+```text
+Attention(Q, K, V) = softmax((Q K^T) / sqrt(d_k)) V
+```
+
+Leia da esquerda para a direita:
+
+- `Q K^T`: compara cada pergunta com cada etiqueta
+- `/ sqrt(d_k)`: evita scores grandes demais quando a dimensao cresce
+- `softmax`: transforma scores em pesos que somam 1 em cada linha
+- `... V`: mistura os conteudos usando esses pesos
+
+Exemplo conceitual para uma posicao:
+
+```text
+token atual: "pequena"
+
+scores antes do softmax:
+"trofeu"  -> 1.1
+"mala"    -> 3.8
+"porque"  -> 0.4
+
+pesos depois do softmax, simplificados:
+"trofeu"  -> 0.06
+"mala"    -> 0.90
+"porque"  -> 0.04
+```
+
+A nova representacao de `pequena` receberia muito mais informacao associada a `mala` do que a `trofeu`. Em outra camada, outra cabeca ou outro contexto, esse padrao pode mudar.
+
+Importante: esses pesos nao sao uma garantia de explicabilidade perfeita. Eles mostram uma rota de mistura de informacao dentro daquele calculo, mas o comportamento final depende de muitas camadas, muitas cabecas, FFNs, normalizacao, treino e decoding.
 
 ### Conceito-chave 7: ordem e posicao
 
@@ -230,6 +325,26 @@ Cada `head` aprende um padrao proprio de comparacao e mistura. Isso permite obse
 
 Nao significa que cada head tenha uma funcao fixa e legivel por humanos. A ideia principal e: varias perspectivas tornam a representacao mais rica.
 
+Pense em multi-head attention como varios filtros trabalhando no mesmo paragrafo:
+
+- uma head pode favorecer relacoes de curto alcance
+- outra pode capturar dependencia entre sujeito e verbo
+- outra pode rastrear entidades mencionadas antes
+- outra pode carregar sinais de formato, delimitadores ou padroes de codigo
+
+Essa lista e apenas uma intuicao. Em modelos reais, heads podem ser redundantes, especializadas, difusas ou dificeis de interpretar. O ganho vem de permitir que o modelo projete a mesma sequencia em subespacos diferentes, calcule atencoes diferentes e depois combine tudo.
+
+Fluxo simplificado:
+
+```text
+entrada X
+  -> head 1: Attention(Q1, K1, V1)
+  -> head 2: Attention(Q2, K2, V2)
+  -> head 3: Attention(Q3, K3, V3)
+  -> concatenacao
+  -> projecao final
+```
+
 ### Conceito-chave 11: o bloco Transformer nao e so atencao
 
 Uma explicacao ruim reduz tudo a "o modelo presta atencao". Isso e incompleto.
@@ -250,6 +365,51 @@ O papel dessas partes:
 
 Ou seja: a atencao decide com quem falar; o restante do bloco ajuda a consolidar e refinar essa informacao.
 
+Uma forma mais precisa de ver o bloco:
+
+```text
+entrada X
+  -> normalizacao
+  -> self-attention
+  -> soma residual com X
+  -> normalizacao
+  -> feed-forward network
+  -> soma residual
+  -> saida contextualizada
+```
+
+Dependendo da arquitetura, a normalizacao pode aparecer antes ou depois das subcamadas (`pre-norm` ou `post-norm`). Para fundamentos, o essencial e entender os papeis:
+
+- a atencao mistura informacao entre tokens
+- a FFN transforma a informacao dentro de cada posicao
+- as conexoes residuais preservam caminhos de sinal
+- a normalizacao estabiliza a escala dos vetores
+
+### Conceito-chave 11.1: a FFN e a oficina interna do bloco
+
+Depois que a atencao trouxe informacao de outras posicoes, a `feed-forward network` trabalha posicao por posicao.
+
+Isso parece estranho no inicio: se ela nao mistura tokens, por que importa tanto?
+
+Porque depois da atencao, cada posicao ja contem uma mistura contextual. A FFN pega esse vetor enriquecido e aplica transformacoes nao lineares. E como se a atencao trouxesse materiais para a bancada, e a FFN fizesse a usinagem local.
+
+Em muitos Transformers, a FFN expande temporariamente a dimensao do vetor e depois comprime de volta:
+
+```text
+d_model -> d_ff -> d_model
+```
+
+Exemplo conceitual:
+
+```text
+vetor de 768 dimensoes
+  -> expansao para 3072 dimensoes
+  -> ativacao nao linear
+  -> retorno para 768 dimensoes
+```
+
+Esse componente carrega grande parte da capacidade parametrica do modelo. Por isso, reduzir Transformer a attention apaga uma parte central da arquitetura.
+
 ### Conceito-chave 12: repeticao em camadas
 
 Um Transformer nao tem apenas um bloco. Ele empilha varios blocos.
@@ -263,6 +423,25 @@ Uma intuicao util:
 
 Isso nao e uma lei fixa por camada, mas ajuda a formar o modelo mental correto.
 
+Uma intuicao criativa: cada camada reescreve o "prontuario" de cada token.
+
+No inicio, `banco` e apenas um token com um vetor aprendido. Depois de algumas camadas, o vetor pode carregar pistas de que estamos falando de assento, instituicao financeira, margem de rio ou estrutura de dados. Camadas posteriores podem compor essa pista com intencao da pergunta, formato esperado da resposta e padroes de linguagem aprendidos.
+
+O token nao vira uma definicao no dicionario. Ele vira um vetor cada vez mais condicionado pelo contexto.
+
+### Conceito-chave 12.1: representacao contextual nao e memoria perfeita
+
+Quando dizemos que o token "incorpora contexto", nao significa que ele copiou todo o prompt para dentro de si.
+
+Significa que seu vetor foi atualizado por operacoes que tiveram acesso ao contexto permitido. Isso tem limites:
+
+- informacao pode ser diluida ao longo de muitas camadas
+- tokens competem por relevancia dentro da atencao
+- contexto longo aumenta custo e pode piorar foco
+- treinamento e alinhamento influenciam o que o modelo tende a usar
+
+Essa distincao evita uma expectativa errada: "se esta na janela de contexto, o modelo deve usar perfeitamente".
+
 ### Conceito-chave 13: treino paralelo, geracao sequencial
 
 Aqui existe uma confusao comum.
@@ -275,6 +454,44 @@ Mas em modelos `decoder-only`, a geracao ainda e sequencial no tempo:
 - na inferencia, cada novo token depende do token anterior ja escolhido
 
 Entao a arquitetura melhora paralelismo de treino, mas nao elimina a natureza token por token da geracao autoregressiva.
+
+### Conceito-chave 14: custo da atencao
+
+Self-attention compara posicoes com posicoes. Se a sequencia cresce, o numero de pares cresce rapidamente.
+
+Intuicao:
+
+```text
+10 tokens   -> 100 pares possiveis
+100 tokens  -> 10.000 pares possiveis
+1.000 tokens -> 1.000.000 pares possiveis
+```
+
+Por isso janelas maiores de contexto sao poderosas, mas caras. Elas pressionam:
+
+- memoria de GPU
+- latencia
+- throughput
+- custo por chamada
+- qualidade de recuperacao dentro de prompts longos
+
+Modelos modernos usam varias otimizacoes, como kernels mais eficientes, cache de `Key` e `Value`, variantes de atencao e estrategias de serving. Ainda assim, a ideia fundamental permanece: contexto longo tem preco.
+
+### Conceito-chave 15: KV cache na inferencia
+
+Durante a geracao, o modelo nao precisa recalcular tudo do zero para todos os tokens anteriores a cada novo token.
+
+Ele pode guardar `Keys` e `Values` ja calculados para o prefixo. Isso e chamado de `KV cache`.
+
+Fluxo simplificado:
+
+```text
+prompt inicial -> calcula K/V para os tokens do prompt -> guarda no cache
+novo token 1   -> calcula Q do token novo e consulta K/V anteriores
+novo token 2   -> reutiliza cache anterior e adiciona K/V do token 1
+```
+
+Isso reduz trabalho repetido e melhora latencia, mas aumenta uso de memoria conforme a sequencia cresce. Em producao, esse detalhe explica por que conversas longas e muitos usuarios simultaneos pressionam infraestrutura.
 
 ### Do contexto aos logits
 
@@ -311,6 +528,8 @@ O Transformer existe porque era preciso uma arquitetura melhor para:
 - por que um modelo generativo nao deve ver o futuro
 - por que a arquitetura afeta latencia, throughput e uso de memoria
 - por que a resposta final depende tanto do modelo quanto da politica de decoding
+- por que prompts longos podem falhar mesmo quando "cabem" na janela
+- por que serving de LLM precisa gerenciar cache, batch e limite de tokens
 
 Tambem ajuda a entender por que "mais contexto" nao e gratis: mais tokens significam mais trabalho de `attention` e maior custo de inferencia.
 
@@ -337,9 +556,11 @@ Arquitetura Transformer nao resolve sozinha:
 - `attention` != bloco Transformer inteiro
 - `self-attention` != inteligencia humana
 - `acesso ao contexto` != uso perfeito do contexto
+- `attention weights` != explicacao causal completa
 - `logits` != resposta final
 - `decoder-only` != unico tipo de Transformer
 - `paralelismo de treino` != geracao instantanea de todos os tokens
+- `context window` != memoria confiavel
 
 ## Mapa mental do fluxo
 
@@ -358,6 +579,18 @@ Exemplos:
 - se o modelo erra mesmo com contexto curto e claro, pode haver limite de representacao, treino ou alinhamento
 - se ele piora muito em documentos longos, o problema pode envolver janela, custo e degradacao de contexto
 - se a saida parece instavel apesar de candidatos plausiveis, o problema pode estar no decoding
+
+### Sintomas e hipoteses
+
+| Sintoma observado | Hipotese ligada ao Transformer | O que verificar |
+|---|---|---|
+| Modelo ignora uma instrucao no inicio de um prompt longo | degradacao de foco em contexto longo | reduzir prompt, reposicionar instrucao, estruturar secoes |
+| Resposta muda muito com pequenas alteracoes de ordem | representacoes dependem da posicao e do entorno | testar prompts equivalentes com ordem controlada |
+| Latencia cresce muito com conversas longas | custo de atencao e KV cache maior | medir tokens de entrada, saida e memoria |
+| Modelo parece "saber" a resposta mas escolhe mal | logits plausiveis + decoding inadequado | testar temperatura, top-p, formato e restricoes |
+| Modelo usa trecho errado do contexto | acesso nao garante selecao perfeita | melhorar recuperacao, ranking e delimitacao do contexto |
+
+Esse diagnostico e mais util do que dizer "o modelo alucinou". Ele separa arquitetura, contexto, inferencia e produto.
 
 ## Pratica
 
@@ -408,6 +641,66 @@ Sua resposta deve usar:
 - limites de contexto
 - diferenca entre poder acessar e usar bem a informacao
 
+### The Lab: microscopia de self-attention sem codigo
+
+Escolha uma das frases:
+
+```text
+"A chave nao abriu a porta porque estava enferrujada."
+"A chave nao abriu a porta porque estava trancada."
+```
+
+Entregaveis:
+
+1. liste os tokens principais
+2. escolha o token `estava`
+3. indique tres tokens que podem influenciar sua interpretacao
+4. desenhe uma tabela de pesos ficticios de atencao para cada frase
+5. explique por que os pesos deveriam mudar entre as duas frases
+6. diga onde a analogia dos pesos falha como explicacao completa
+
+Exemplo de tabela esperada:
+
+```text
+frase 1, token "enferrujada":
+"chave" -> peso alto
+"porta" -> peso baixo ou medio
+"abriu" -> peso medio
+
+frase 2, token "trancada":
+"porta" -> peso alto
+"chave" -> peso baixo ou medio
+"abriu" -> peso medio
+```
+
+Metricas de sucesso:
+
+- voce explica relacao, nao apenas proximidade textual
+- voce menciona posicao e contexto
+- voce nao trata attention weight como prova definitiva
+- voce conecta o exercicio a logits e decoding no final
+
+### Zenkai Boost: simulador mental de um bloco
+
+Sem usar biblioteca de ML, descreva em pseudocodigo o fluxo de uma camada:
+
+```text
+entrada: matriz X com um vetor por token
+
+1. criar Q, K e V a partir de X
+2. calcular scores QK^T
+3. aplicar mascara causal se for decoder-only
+4. aplicar softmax para obter pesos
+5. misturar V com os pesos
+6. somar residual
+7. normalizar
+8. aplicar FFN por posicao
+9. somar residual
+10. devolver nova matriz X
+```
+
+O objetivo nao e implementar algebra real. O objetivo e conseguir narrar o ciclo sem cair em "magica".
+
 ## Falhas comuns
 
 - apresentar `Q`, `K` e `V` como jargao sem explicar funcao
@@ -423,10 +716,13 @@ Sua resposta deve usar:
 - consigo explicar por que sequencia e ordem importam
 - consigo explicar como self-attention atualiza a representacao de um token
 - consigo descrever `Query`, `Key` e `Value` de forma funcional
+- consigo ler a formula `softmax((Q K^T) / sqrt(d_k)) V` como uma sequencia de operacoes
 - consigo explicar por que o modelo precisa de `positional information`
 - consigo explicar por que LLMs gerativos usam `causal mask`
+- consigo explicar o papel da FFN, residual connection e layer normalization
 - consigo distinguir Transformer, logits e decoding
 - consigo explicar a diferenca entre paralelismo de treino e geracao autoregressiva
+- consigo explicar por que contexto longo custa caro e por que KV cache ajuda na inferencia
 
 ## Referencia do acervo
 

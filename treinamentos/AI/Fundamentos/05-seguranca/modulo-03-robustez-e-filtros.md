@@ -53,6 +53,43 @@ entrada
   -> resposta ou escalonamento
 ```
 
+## Explicacao expandida
+
+### Zenkai Level Zero
+
+Robustez e a capacidade do sistema manter comportamento aceitavel sob entradas ruins, ambiguas, maliciosas ou fora da distribuicao esperada. Filtro e apenas uma tecnica dentro disso.
+
+Um sistema robusto combina:
+
+- validacao de entrada
+- classificacao de risco
+- politica de resposta
+- limites de ferramenta
+- fallback
+- monitoramento
+- testes adversariais
+
+### Modelo operacional
+
+```text
+entrada -> normalizacao -> deteccao de risco -> decisao -> execucao limitada -> validacao de saida
+```
+
+Filtrar apenas a entrada nao basta. A saida tambem pode conter dado sensivel, instrucao perigosa, conteudo proibido ou formato invalido.
+
+### Diagnostico aplicado
+
+| Falha | Controle |
+|---|---|
+| entrada gigante derruba custo | limite de tokens |
+| conteudo malicioso passa | classificador + policy |
+| resposta viola formato | schema validator |
+| ferramenta recebe parametro perigoso | allowlist e validacao |
+
+### The Lab
+
+Crie uma matriz de 12 testes adversariais para um assistente. Inclua entradas longas, ambiguas, ofensivas, instrucoes conflitantes, dados sensiveis e tentativas de tool abuse.
+
 ## Pratica
 
 ### Pratica principal

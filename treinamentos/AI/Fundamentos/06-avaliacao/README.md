@@ -9,6 +9,15 @@
 - Pre-requisito: Fases 1 a 5 concluidas
 - Saida esperada: o aluno consegue provar se um sistema de AI funciona bem, onde falha e como acompanhar regressao de qualidade
 
+## Matriz Zenkai da fase
+
+- ETH: definicao de metricas, rubricas, amostragem, comparabilidade e validade de julgamento
+- CMU: regressao, pipelines de avaliacao, CI de qualidade e manutencao de golden sets
+- MIT: custo de avaliacao, latencia de experimentos e trade-off entre avaliacao automatica e humana
+- NUS: avaliacao como mecanismo de decisao de produto, rollout e melhoria continua
+
+O eixo da fase e transformar opiniao em evidencia: toda melhoria precisa de baseline, criterio e comparacao.
+
 ## Ordem dos modulos
 
 1. [modulo-01-fundamentos-da-avaliacao.md](./modulo-01-fundamentos-da-avaliacao.md)
@@ -38,6 +47,10 @@ Ao final desta fase, o aluno deve entregar:
 - uma rubrica de avaliacao humana
 - um relatorio de groundedness, task success e retrieval quality
 - uma analise de limites de judge models
+
+## Criterio de conclusao da fase
+
+O aluno conclui esta fase quando consegue montar um plano de avaliacao que decide go/no-go para uma mudanca real, separando retrieval, geracao, groundedness, seguranca e sucesso da tarefa.
 
 ## Referencias-base do acervo
 
