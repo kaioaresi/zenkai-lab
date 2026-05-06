@@ -46,6 +46,7 @@ Ao final desta fase, o aluno deve entregar:
 
 - uma explicacao escrita do pipeline `texto -> tokens -> embeddings -> informacao posicional -> transformer -> logits -> token`
 - uma explicacao escrita de como a geracao muda entre `greedy`, `sampling`, `temperature` e `top-p`
+- uma explicacao curta de como `Mixture of Experts` separa parametros totais de parametros ativados por token
 - uma comparacao entre modelo base, modelo instruido e modelo alinhado
 - um mapa dos limites de contexto de um LLM
 - uma explicacao da diferenca entre contexto, historico, memoria persistente e conhecimento parametrico
@@ -101,7 +102,7 @@ O aluno conclui esta fase quando consegue receber uma resposta ruim de um LLM e 
 - `ai-engineering.pdf`: panorama de arquitetura, model size e implicacoes de design
 - `modelos-praticos-de-linguas-grandes.pdf`: transicao de RNNs para attention e motivacao da arquitetura Transformer
 - `foundation-of-large-language-models.pdf`: self-attention, masking, variantes de pretraining e comportamento autoregressivo
-- `llm-engineers-handbook.pdf`: leitura aplicada do impacto arquitetural em inferencia e custo
+- `llm-engineers-handbook.pdf`: leitura aplicada do impacto arquitetural em inferencia, custo, KV cache e MoE
 
 ### Modulo 05 - Janela de Contexto
 
@@ -160,7 +161,7 @@ Os modulos 02 a 09 passam a seguir este padrao minimo:
 
 - Modulo 02 prepara a leitura de custo, contexto e entrada real do modelo
 - Modulo 03 mostra como tokens viram representacoes numericas uteis
-- Modulo 04 explica como essas representacoes interagem dentro do Transformer
+- Modulo 04 explica como essas representacoes interagem dentro do Transformer, incluindo atencao, FFN, KV cache e MoE
 - Modulo 05 mostra por que contexto e um recurso limitado, mesmo com boa arquitetura
 - Modulo 09 separa contexto, historico, memoria persistente e conhecimento parametrico
 - Modulo 06 mostra como a saida final depende da politica de geracao

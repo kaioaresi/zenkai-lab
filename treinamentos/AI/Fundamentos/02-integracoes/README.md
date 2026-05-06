@@ -50,6 +50,7 @@ Cada modulo deve ser estudado nesta sequencia:
 Ao final desta fase, o aluno deve entregar:
 
 - uma aplicacao pequena com consumo direto de API de LLM
+- um contrato de saida estruturada com schema, validacao e fallback para resposta invalida
 - um pipeline de RAG com ingestao, chunking, retrieval, reranking opcional, citacoes e avaliacao
 - uma integracao por webhook ou evento que dispare um fluxo com AI
 - um retriever customizado com criterio de dominio

@@ -76,6 +76,13 @@
         "difficulty": "diagnostico",
         "prompt": "O que muda quando um token e interpretado de forma contextual e nao isolada?",
         "expected": "O significado daquele token passa a depender das relacoes com os outros tokens da sequencia, e nao apenas de um valor fixo ou local."
+      },
+      {
+        "id": "q4",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "O que uma arquitetura Mixture of Experts tenta otimizar em um LLM?",
+        "expected": "Ela permite aumentar parametros totais e capacidade do modelo ativando apenas alguns especialistas por token, reduzindo o custo computacional relativo, mas adicionando complexidade de roteamento e serving."
       }
     ],
     "01-fundamentos/modulo-05-janela-de-contexto.md": [
@@ -99,6 +106,13 @@
         "difficulty": "diagnostico",
         "prompt": "Por que contexto nao deve ser tratado como memoria permanente?",
         "expected": "Porque ele so vale dentro da execucao atual e pode perder efeito, ser resumido ou ser truncado; nao representa aprendizado persistente do modelo."
+      },
+      {
+        "id": "q4",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "O que context engineering decide em uma aplicacao com LLM?",
+        "expected": "Decide o que entra na janela de contexto, em que ordem, com que formato, por quanto tempo e com qual custo, separando instrucoes, memoria, evidencias, entrada do usuario e contrato de saida."
       }
     ],
     "01-fundamentos/modulo-09-memoria-em-llms.md": [
@@ -145,6 +159,13 @@
         "difficulty": "diagnostico",
         "prompt": "Quando uma resposta ruim pode ser problema de decoding e nao do conhecimento do modelo?",
         "expected": "Quando o modelo parece saber o assunto, mas a politica de geracao favorece variacao excessiva, escolhas instaveis ou formato inadequado na resposta final."
+      },
+      {
+        "id": "q4",
+        "type": "open",
+        "difficulty": "aplicada",
+        "prompt": "Quando faz sentido usar um modelo de reasoning em vez de um modelo rapido?",
+        "expected": "Quando a tarefa tem risco ou complexidade suficientes para justificar mais test-time compute, custo e latencia, e quando a avaliacao mostra ganho real de qualidade sobre uma rota mais barata."
       }
     ],
     "01-fundamentos/modulo-07-pos-treinamento-e-alignment.md": [

@@ -48,6 +48,34 @@ Uma mudanca pode:
 - melhorar cache e esconder um problema de contexto
 - aumentar throughput e piorar groundedness
 
+### Model routing, fallback e cascades
+
+Em producao, raramente existe apenas uma escolha: "usar ou nao usar LLM". Uma plataforma madura escolhe entre modelos, politicas e caminhos de execucao.
+
+`Model routing` e a decisao de enviar cada tarefa para o modelo ou fluxo mais adequado. `Fallback` e a rota segura quando algo falha. `Cascade` e uma sequencia controlada: tenta uma opcao barata primeiro e escala apenas quando necessario.
+
+Exemplos:
+
+- classificar ticket simples com modelo barato
+- escalar para modelo mais forte quando a confianca e baixa
+- usar modelo de reasoning apenas para incidente complexo
+- cair para resposta deterministica quando a API externa falha
+- enviar para revisao humana quando o risco e alto
+
+Para DevOps/Platform, isso e estrategico porque liga custo, SLO, confiabilidade e seguranca. A pergunta deixa de ser "qual modelo e melhor?" e vira "qual rota atende qualidade minima com menor risco e custo aceitavel?".
+
+Metricas que sustentam routing:
+
+- custo por tarefa concluida
+- taxa de escalonamento para modelo mais caro
+- taxa de fallback
+- taxa de erro por modelo
+- latencia p95 por rota
+- qualidade por classe de tarefa
+- taxa de decisao rejeitada por validador
+
+Um roteador sem metricas vira chute operacional.
+
 ## Mapa mental do fluxo
 
 ```text
@@ -57,6 +85,25 @@ request
   -> resposta
   -> agregacao de custo e tempo
   -> comparacao entre versoes
+```
+
+## Fluxo de routing operacional
+
+```mermaid
+flowchart TD
+    A["Request"] --> B["Classificar tarefa e risco"]
+    B --> C{"Baixo risco e simples?"}
+    C -- "sim" --> D["Modelo barato/rapido"]
+    C -- "nao" --> E{"Exige raciocinio ou alta precisao?"}
+    E -- "sim" --> F["Modelo forte ou reasoning"]
+    E -- "nao" --> G["Modelo padrao"]
+    D --> H["Validacao"]
+    F --> H
+    G --> H
+    H --> I{"Passou criterios?"}
+    I -- "sim" --> J["Entrega"]
+    I -- "nao" --> K["Retry, fallback ou humano"]
+    K --> L["Registrar causa e custo"]
 ```
 
 ## Explicacao expandida
@@ -75,6 +122,14 @@ custo total = entrada + saida + retrieval + ferramentas + retries + observabilid
 
 Em muitas aplicacoes, tokens de saida dominam latencia percebida. Em outras, contexto longo e retrieval dominam custo. Meca por tipo de tarefa, nao apenas media global.
 
+Para routing, registre tambem a rota escolhida:
+
+```text
+request -> classificador -> modelo escolhido -> validacao -> fallback? -> resultado -> custo final
+```
+
+Sem esse trace, nao da para saber se a economia veio de melhor engenharia ou de degradacao silenciosa da qualidade.
+
 ### Metricas essenciais
 
 - input tokens e output tokens
@@ -85,10 +140,15 @@ Em muitas aplicacoes, tokens de saida dominam latencia percebida. Em outras, con
 - cache hit rate
 - retry rate
 - taxa de respostas invalidadas
+- distribuicao de rotas por modelo
+- taxa de escalonamento para modelo mais caro
+- taxa de fallback por causa
 
 ### The Lab
 
 Pegue tres fluxos: chat curto, RAG longo e extracao estruturada. Estime custo e latencia de cada um. Depois proponha uma otimizacao e diga que metrica provaria melhoria.
+
+Zenkai Boost: desenhe uma politica de cascade para esses tres fluxos. Defina quando usar modelo barato, modelo forte, retry, fallback deterministico ou revisao humana.
 
 ## Pratica
 
@@ -109,6 +169,7 @@ Use a AI para:
 - interpretar um conjunto pequeno de metricas
 - sugerir quais metricas faltam
 - explicar trade-offs entre custo, latencia e qualidade
+- propor uma matriz de roteamento por risco, custo e complexidade da tarefa
 
 ### Entrega do modulo
 
@@ -121,6 +182,8 @@ Monte uma tabela simples de metricas operacionais e de qualidade com definicao, 
 - comparar sistemas sem mesma carga de entrada
 - assumir que resultado melhor em um caso significa melhor em producao
 - validar sistema so por latencia e custo
+- trocar modelo sem medir qualidade por rota
+- usar fallback que esconde erro sem registrar causa
 
 ## Checklist de dominio
 
@@ -128,6 +191,7 @@ Monte uma tabela simples de metricas operacionais e de qualidade com definicao, 
 - consigo comparar custo e latencia entre abordagens
 - consigo explicar trade-offs de performance
 - consigo evitar conclusoes sem base de medicao
+- consigo desenhar uma politica simples de routing, fallback e cascade com metricas associadas
 
 ## Referencia do acervo
 

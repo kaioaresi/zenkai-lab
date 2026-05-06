@@ -56,6 +56,32 @@ Por isso existe diferenca entre:
 Contexto e o que entra agora.
 Memoria e o que o sistema escolhe reter, resumir ou recuperar ao longo do tempo.
 
+### Context engineering
+
+`Context engineering` e a disciplina de decidir o que entra na janela de contexto, em que ordem, com que formato, por quanto tempo e com qual custo.
+
+Ela existe porque prompt engineering isolado nao basta quando a aplicacao tem:
+
+- system prompt longo
+- historico de conversa
+- memoria persistente
+- documentos recuperados por RAG
+- resultados de ferramentas
+- regras de seguranca
+- formato de saida
+
+O trabalho nao e "escrever um prompt melhor". O trabalho e montar uma area de trabalho controlada para o modelo.
+
+Perguntas centrais:
+
+1. esta informacao precisa estar no prompt agora?
+2. ela deve entrar completa, resumida ou como referencia recuperavel?
+3. ela pertence a instrucao, dado do usuario, evidencia ou estado do sistema?
+4. ela e confiavel ou precisa ser isolada como dado nao confiavel?
+5. ela aumenta qualidade o suficiente para justificar custo e latencia?
+
+Para DevOps/Platform, isso conecta design de prompt com operacao: contexto mal projetado aumenta tokens, custo, latencia, risco de vazamento e dificuldade de auditoria.
+
 ## Por que esse conceito existe
 
 Modelos autoregressivos precisam operar com um historico finito de tokens. Esse limite afeta o que pode entrar, permanecer e competir por relevancia durante a geracao.
@@ -103,6 +129,25 @@ flowchart TD
     E --> H[maior risco de ruido]
 ```
 
+## Arquitetura de context engineering
+
+```mermaid
+flowchart TD
+    A["Pedido do usuario"] --> B["Classificar tarefa"]
+    B --> C["Selecionar instrucoes"]
+    B --> D["Selecionar memoria"]
+    B --> E["Buscar evidencias RAG"]
+    B --> F["Executar ferramentas, se necessario"]
+    C --> G["Montar contexto"]
+    D --> G
+    E --> G
+    F --> G
+    G --> H{"Orcamento de tokens e risco ok?"}
+    H -- "sim" --> I["Chamada ao modelo"]
+    H -- "nao" --> J["Resumir, cortar ou recuperar menos"]
+    J --> G
+```
+
 ## Diagnostico aplicado
 
 Se a resposta piorou depois de adicionar mais contexto, pergunte:
@@ -142,6 +187,23 @@ Tudo compete por atencao, custo e posicao. Uma janela maior amplia possibilidade
 - resuma historico quando a conversa crescer
 - recupere apenas trechos que ajudam a tarefa atual
 - prefira contexto pequeno e relevante a contexto grande e confuso
+- trate documentos, tool outputs e texto do usuario como dados nao confiaveis
+- separe contexto cacheavel de partes dinamicas da requisicao
+
+### Camadas de contexto
+
+Uma forma pratica de organizar contexto:
+
+| Camada | Exemplo | Regra |
+|---|---|---|
+| Instrucao do sistema | papel, politica, limites | curta, estavel, versionada |
+| Regras da tarefa | formato, criterio de resposta | especifica da feature |
+| Estado/memoria | preferencia, andamento, historico resumido | minimo necessario |
+| Evidencia | documentos, logs, tickets, trechos RAG | delimitada e citavel |
+| Entrada do usuario | pergunta, comando, dados enviados | nao confiavel por padrao |
+| Contrato de saida | schema, campos, criterios de recusa | validavel pelo sistema |
+
+Essa separacao evita que uma evidencia recuperada pareca instrucao, que historico antigo vire regra atual ou que dado de usuario consiga sobrescrever politica do sistema.
 
 ### The Lab
 
@@ -157,6 +219,8 @@ Compare:
 - risco de instrucao perdida
 - risco de informacao irrelevante competir com a resposta
 - facilidade de avaliacao
+- quais partes poderiam ser cacheadas como prefixo fixo
+- quais partes deveriam ser tratadas como dado nao confiavel
 
 ## Pratica
 
@@ -175,6 +239,7 @@ Use a AI para:
 - comparar cenarios com contexto curto e contexto inflado
 - discutir quando resumir e quando recuperar trechos originais
 - analisar um prompt longo e separar sinal de ruido
+- redesenhar um contexto em camadas: instrucoes, memoria, evidencias e saida esperada
 
 ### Exercicio de consolidacao
 
@@ -199,6 +264,8 @@ Voce tem um assistente com historico longo e base documental grande. Para cada p
 - misturar contexto atual com memoria persistente
 - encher prompts com historico irrelevante
 - ignorar custo de contexto em producao
+- misturar dado nao confiavel com instrucao do sistema
+- nao versionar prompts e regras que entram no contexto
 
 ## Checklist de dominio
 
@@ -206,6 +273,7 @@ Voce tem um assistente com historico longo e base documental grande. Para cada p
 - consigo explicar por que contexto e recurso finito
 - consigo separar contexto, historico e memoria
 - consigo identificar desperdicio de contexto em um fluxo real
+- consigo desenhar uma estrategia minima de context engineering para uma feature com LLM
 
 ## Referencia do acervo
 

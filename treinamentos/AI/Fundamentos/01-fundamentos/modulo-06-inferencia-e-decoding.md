@@ -109,6 +109,34 @@ Quando o sistema suporta seed, fica mais facil reproduzir respostas em testes e 
 
 Isso nao significa que o modelo e "fixo". Significa apenas que o processo de amostragem fica mais controlado.
 
+### Reasoning models e test-time compute
+
+Alguns modelos modernos sao otimizados para gastar mais computacao durante a propria inferencia antes de produzir a resposta final.
+
+Esse padrao costuma ser chamado de `test-time compute`: em vez de melhorar apenas por ter mais parametros ou mais dados de treino, o sistema permite mais trabalho no momento de responder.
+
+Para o aluno de DevOps/Platform, o ponto principal nao e saber detalhes internos do raciocinio. O ponto e entender o trade-off operacional:
+
+- tarefas simples nao justificam custo extra de reasoning
+- tarefas complexas podem melhorar com mais computacao por resposta
+- latencia e custo sobem
+- avaliacao precisa provar que a melhoria compensa
+- routing deve decidir quando usar esse caminho
+
+Exemplos de uso adequado:
+
+- analise de incidente com multiplas evidencias
+- planejamento de migracao com restricoes conflitantes
+- diagnostico em que uma decisao errada custa caro
+
+Exemplos de uso fraco:
+
+- classificacao simples
+- resposta padronizada de FAQ
+- extracao estruturada direta
+
+Nao confunda modelo de reasoning com garantia de verdade. Ele pode raciocinar mais tempo e ainda errar se contexto, ferramenta, criterio ou evidencia estiverem ruins.
+
 ## Por que esse conceito existe
 
 O modelo nao entrega texto pronto. Ele entrega logits, e o sistema precisa decidir como converter essas pontuacoes em uma sequencia observavel.
@@ -118,6 +146,7 @@ O modelo nao entrega texto pronto. Ele entrega logits, e o sistema precisa decid
 - por que o mesmo prompt pode gerar respostas diferentes
 - por que tarefas estruturadas pedem mais controle de geracao
 - por que custo final tambem depende do tamanho e da parada da saida
+- por que alguns modelos trocam mais latencia e custo por melhor desempenho em tarefas complexas
 
 Tambem explica por que um benchmark mal controlado pode enganar: se voce nao fixa estrategia de geracao, fica dificil saber se a diferenca veio do modelo ou da politica de decoding.
 
@@ -135,6 +164,7 @@ Decoding nao resolve sozinho:
 - mais controle melhora consistencia, mas pode reduzir variedade
 - mais variabilidade pode ampliar cobertura, mas aumentar risco de deriva
 - saida longa pode ser util, mas aumenta custo e tempo de resposta
+- mais test-time compute pode melhorar tarefas dificeis, mas aumenta custo e latencia
 
 ## Nao confundir com
 
@@ -142,6 +172,7 @@ Decoding nao resolve sozinho:
 - sampling != criatividade garantida
 - temperatura alta != resposta melhor
 - reproducibilidade != verdade
+- reasoning model != resposta automaticamente correta
 
 ## Mapa mental do fluxo
 
@@ -152,6 +183,21 @@ Use o diagrama inicial como mapa operacional:
 3. a politica de decoding transforma logits em escolha
 4. o token escolhido volta ao contexto
 5. o ciclo repete ate uma condicao de parada
+
+## Decisao de uso de reasoning
+
+```mermaid
+flowchart TD
+    A["Tarefa recebida"] --> B{"Baixo risco e simples?"}
+    B -- "sim" --> C["Modelo rapido/barato"]
+    B -- "nao" --> D{"Exige analise multi-etapa?"}
+    D -- "nao" --> E["Modelo padrao com validacao"]
+    D -- "sim" --> F["Modelo de reasoning"]
+    F --> G["Validar resposta com evidencias"]
+    C --> H["Entregar ou fallback"]
+    E --> H
+    G --> H
+```
 
 ## Diagnostico aplicado
 
@@ -201,6 +247,7 @@ hidden state final -> logits -> normalizacao -> distribuicao -> estrategia de es
 | resposta criativa demais | temperatura/top-p altos | reduzir variabilidade |
 | formato quebra | falta de restricao ou stop mal definido | usar schema, exemplos e validacao |
 | resposta termina cedo | stop sequence agressiva | revisar delimitadores |
+| resposta boa mas lenta/cara demais | reasoning usado sem necessidade | aplicar routing por risco e complexidade |
 
 ### The Lab
 
@@ -212,6 +259,8 @@ Defina uma mesma tarefa em tres modos:
 
 Para cada modo, escolha uma politica de decoding e justifique os parametros. Depois escreva que teste mostraria se a politica esta errada.
 
+Zenkai Boost: adicione uma quarta versao usando modelo de reasoning. Defina que evidencia provaria que o custo extra valeu a pena.
+
 ## Pratica
 
 ### Pratica principal
@@ -222,6 +271,7 @@ Responda sem consultar:
 2. Por que greedy pode ser insuficiente?
 3. Como temperature, top-k e top-p mudam a geracao?
 4. Por que saida estruturada importa em sistemas reais?
+5. Quando um modelo de reasoning faz sentido e quando e desperdicio?
 
 ### Pratica com AI
 
@@ -231,6 +281,7 @@ Use a AI para:
 - debater quando previsibilidade e melhor que criatividade
 - analisar um prompt e decidir qual estrategia de decoding faz mais sentido
 - discutir por que reproducibilidade e critica em avaliacao
+- comparar modelo rapido, modelo forte e modelo de reasoning para a mesma tarefa
 
 ### Exercicio de consolidacao
 
@@ -257,6 +308,7 @@ Um sistema de extracao JSON esta falhando de forma intermitente. Liste tres caus
 - usar alta aleatoriedade em tarefas de extracao
 - ignorar stop sequences e formatos de saida
 - testar um sistema sem controlar o decoding
+- usar reasoning model para toda tarefa sem medir custo, latencia e ganho de qualidade
 
 ## Checklist de dominio
 
@@ -265,6 +317,7 @@ Um sistema de extracao JSON esta falhando de forma intermitente. Liste tres caus
 - consigo comparar greedy, sampling, top-k e top-p
 - consigo justificar quando controlar variabilidade e importante
 - consigo explicar por que reproducibilidade importa em testes
+- consigo explicar reasoning models como trade-off de test-time compute, nao como garantia de correcao
 
 ## Referencia do acervo
 

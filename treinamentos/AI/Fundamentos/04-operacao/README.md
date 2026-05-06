@@ -46,12 +46,13 @@ Ao final desta fase, o aluno deve entregar:
 - um conjunto minimo de metricas de latencia, custo, erro e qualidade
 - uma estrategia de telemetria segura com retencao limitada por classe de dado
 - uma comparacao entre deploy via API e self-hosted para um caso de uso definido
-- uma estrategia de rate limit e cache para proteger custo e estabilidade
+- uma estrategia de rate limit, cache de resposta e prompt caching para proteger custo e estabilidade
+- uma politica simples de model routing, fallback e cascade com metricas de custo, latencia e qualidade
 - uma analise de quando fine-tuning vale mais do que RAG, prompt design ou ajuste de contexto
 
 ## Criterio de conclusao da fase
 
-O aluno conclui esta fase quando consegue olhar um sistema com LLM em producao e propor SLOs, traces, limites de custo, rollback e criterio de deploy para uma mudanca de modelo, prompt ou retrieval.
+O aluno conclui esta fase quando consegue olhar um sistema com LLM em producao e propor SLOs, traces, limites de custo, routing, fallback, rollback e criterio de deploy para uma mudanca de modelo, prompt ou retrieval.
 
 ## Referencias-base do acervo
 

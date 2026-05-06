@@ -57,6 +57,7 @@ Ao final desta fase, o aluno deve entregar:
 - uma politica simples de filtro de entrada e saida
 - um esquema de auditoria com logs, tool calls, trilha de decisao e redaction de conteudo bruto
 - uma proposta de controle de acesso e fallback para operacao segura
+- um mapa de riscos modernos envolvendo prompt injection indireta, RAG, tool misuse, output handling e consumo abusivo
 
 ## Criterio de conclusao da fase
 

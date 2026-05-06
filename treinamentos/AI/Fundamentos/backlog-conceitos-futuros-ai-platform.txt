@@ -1,0 +1,154 @@
+# Backlog futuro - conceitos de AI para DevOps/Platform
+
+Este arquivo guarda conceitos atuais que fazem sentido acompanhar, mas que nao devem entrar como nucleo do treinamento de fundamentos neste momento.
+
+O criterio usado foi pragmatico: para a trilha de fundamentos de AI voltada a DevOps/Platform Engineering, entram agora os conceitos que afetam contrato, custo, latencia, confiabilidade, seguranca, observabilidade e diagnostico. Conceitos que exigem maturidade previa em agentes, serving especializado, governanca de dados ou produto ficam para aprofundamento futuro.
+
+## 1. Computer use / UI agents
+
+Status: futuro.
+
+Por que nao entra agora:
+
+- depende de automacao de interface, sandbox, permissao e supervisao fortes
+- e fragil em ambientes reais com UI dinamica
+- aumenta muito a superficie de risco operacional
+- exige observabilidade de acao, replay, auditoria e rollback
+
+Quando reconsiderar:
+
+- depois que a trilha tiver maturidade em tool use, agentes, seguranca, avaliacao e operacao
+- quando houver laboratorio isolado com navegador/sandbox controlado
+- quando o objetivo for automacao de workflows legados sem API confiavel
+
+Modulo futuro sugerido:
+
+- especializacao em agentes operacionais ou automacao UI com AI
+
+## 2. GraphRAG, knowledge graphs e agentic RAG profundo
+
+Status: futuro, exceto uma mencao leve em Advanced RAG.
+
+Por que nao entra agora:
+
+- RAG basico, reranking, groundedness e avaliacao ja sao carga suficiente para fundamentos
+- knowledge graph exige modelagem de dominio, schema, entidades, relacoes e curadoria
+- agentic RAG adiciona planejamento e multiplas chamadas antes de o aluno dominar retrieval simples
+
+Quando reconsiderar:
+
+- depois que o aluno souber diagnosticar chunking, retrieval, reranking e resposta sem evidencia
+- quando houver caso de uso com relacoes estruturadas fortes, como compliance, arquitetura corporativa ou dependencia entre sistemas
+
+Modulo futuro sugerido:
+
+- RAG avancado e recuperacao estruturada
+
+## 3. Otimizacao de inferencia em nivel de kernel e serving especializado
+
+Status: futuro.
+
+Exemplos:
+
+- vLLM em profundidade
+- PagedAttention em detalhe interno
+- TensorRT-LLM
+- kernels customizados
+- quantizacao profunda
+- paralelismo tensor/pipeline
+- alocacao fina de GPU
+
+Por que nao entra agora:
+
+- fundamentos de DevOps/Platform precisam primeiro dominar tokens, latencia, TTFT, throughput, cache, batching e custo por tarefa
+- otimizacao de kernel exige contexto de GPU, serving self-hosted e perfil de carga real
+- pode deslocar a trilha para infra de ML especializada cedo demais
+
+Quando reconsiderar:
+
+- quando a organizacao for hospedar modelos proprios
+- quando custo/latencia de API externa deixar de atender
+- quando houver necessidade real de benchmark de serving
+
+Modulo futuro sugerido:
+
+- LLM serving avancado para Platform Engineering
+
+## 4. Data flywheel completo
+
+Status: futuro.
+
+Por que nao entra agora:
+
+- exige produto em uso, telemetria, dados de feedback, governanca, privacidade e pipeline de avaliacao maduro
+- pode confundir alunos se aparecer antes de golden sets, evals e criterios de qualidade
+- o risco e virar narrativa de produto sem evidencia operacional
+
+Quando reconsiderar:
+
+- depois de a trilha consolidar avaliacao offline, online eval, judge models e feedback humano
+- quando houver projeto integrador com usuarios, logs e ciclo de melhoria real
+
+Modulo futuro sugerido:
+
+- melhoria continua de sistemas LLM com dados, feedback e avaliacao
+
+## 5. Distillation como estrategia central
+
+Status: futuro, com mencao leve em fine-tuning/operacao.
+
+Por que nao entra agora:
+
+- distillation exige criterio forte de avaliacao e dataset de professor/aluno
+- para fundamentos, e mais importante saber escolher modelo, medir qualidade e controlar custo
+- pode ser confundido com fine-tuning comum
+
+Quando reconsiderar:
+
+- quando o aluno ja souber medir degradacao de qualidade
+- quando houver necessidade de reduzir custo/latencia de um modelo grande para um menor
+
+Modulo futuro sugerido:
+
+- adaptacao e compressao de modelos para producao
+
+## 6. Synthetic data como estrategia ampla
+
+Status: futuro, com uso pontual permitido em avaliacao e fine-tuning.
+
+Por que nao entra agora:
+
+- dados sinteticos sem validacao podem amplificar vieses, erros e casos artificiais
+- exige rubrica, revisao humana e controle de distribuicao
+- e mais util depois que o aluno entende evals, golden sets e criterios de aceitacao
+
+Quando reconsiderar:
+
+- quando houver necessidade de expandir casos raros
+- quando o aluno ja tiver criterios claros de qualidade e cobertura
+
+Modulo futuro sugerido:
+
+- engenharia de dados para AI aplicada
+
+## Resumo do corte
+
+Entram agora na trilha principal:
+
+- structured outputs e constrained decoding
+- context engineering
+- model routing, fallback e cascades
+- seguranca moderna de LLMs
+- MCP/tool interoperability com escopo pratico
+- RAG avancado seletivo: hybrid search, reranking, query rewriting, groundedness
+- otimizacao de inferencia em nivel operacional: tokens, TTFT, throughput, cache, batching, escolha de modelo
+- reasoning models/test-time compute como trade-off operacional
+
+Ficam neste backlog:
+
+- computer use / UI agents
+- GraphRAG e agentic RAG profundo
+- serving especializado em nivel de kernel/GPU
+- data flywheel completo
+- distillation como estrategia central
+- synthetic data como estrategia ampla

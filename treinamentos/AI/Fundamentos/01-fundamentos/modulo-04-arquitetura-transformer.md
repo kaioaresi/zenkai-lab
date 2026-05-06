@@ -410,6 +410,38 @@ vetor de 768 dimensoes
 
 Esse componente carrega grande parte da capacidade parametrica do modelo. Por isso, reduzir Transformer a attention apaga uma parte central da arquitetura.
 
+### Conceito-chave 11.2: Mixture of Experts (MoE)
+
+Nem todo Transformer moderno usa a mesma FFN densa em todos os tokens.
+
+Em uma arquitetura `Mixture of Experts`, ou `MoE`, o modelo possui varios blocos especialistas, normalmente parecidos com FFNs, e um roteador escolhe quais especialistas processam cada token.
+
+Intuicao:
+
+```text
+token contextualizado
+  -> roteador calcula afinidade com especialistas
+  -> seleciona top-k especialistas
+  -> especialistas escolhidos processam o token
+  -> saidas sao combinadas
+```
+
+A ideia central e separar:
+
+- parametros totais do modelo
+- parametros ativados por token
+
+Um modelo MoE pode ter muitos parametros totais, mas ativar apenas uma parte deles para cada token. Isso permite aumentar capacidade sem aumentar proporcionalmente o custo de inferencia por token.
+
+O trade-off e que MoE troca simplicidade por complexidade operacional:
+
+- o roteamento precisa ser treinado e balanceado
+- alguns especialistas podem ficar sobrecarregados
+- serving precisa lidar com comunicacao, distribuicao de carga e memoria
+- latencia pode variar conforme roteamento e infraestrutura
+
+MoE nao torna o modelo magicamente mais inteligente. Ele e uma estrategia de escala: mais capacidade parametrica com computacao esparsa.
+
 ### Conceito-chave 12: repeticao em camadas
 
 Um Transformer nao tem apenas um bloco. Ele empilha varios blocos.
@@ -530,6 +562,7 @@ O Transformer existe porque era preciso uma arquitetura melhor para:
 - por que a resposta final depende tanto do modelo quanto da politica de decoding
 - por que prompts longos podem falhar mesmo quando "cabem" na janela
 - por que serving de LLM precisa gerenciar cache, batch e limite de tokens
+- por que arquiteturas MoE podem ter muitos parametros totais sem ativar todos por token
 
 Tambem ajuda a entender por que "mais contexto" nao e gratis: mais tokens significam mais trabalho de `attention` e maior custo de inferencia.
 
@@ -550,6 +583,7 @@ Arquitetura Transformer nao resolve sozinha:
 - janelas maiores ajudam cobertura, mas pressionam memoria e latencia
 - `attention` da acesso relacional, mas nao garante uso perfeito da informacao
 - decoder-only simplifica a familia de modelos generativos, mas mantem geracao sequencial
+- MoE aumenta capacidade com computacao esparsa, mas adiciona complexidade de roteamento e serving
 
 ## Nao confundir com
 
@@ -561,6 +595,8 @@ Arquitetura Transformer nao resolve sozinha:
 - `decoder-only` != unico tipo de Transformer
 - `paralelismo de treino` != geracao instantanea de todos os tokens
 - `context window` != memoria confiavel
+- `MoE` != varios modelos independentes conversando
+- `parametros totais` != parametros ativados em cada token
 
 ## Mapa mental do fluxo
 
@@ -604,6 +640,7 @@ Responda sem consultar:
 4. Por que um LLM gerador precisa de `positional information`?
 5. Por que `decoder-only` precisa de `causal mask`?
 6. Por que o treino pode ser mais paralelo, mas a geracao continua sequencial?
+7. O que MoE tenta otimizar ao separar parametros totais de parametros ativados por token?
 
 ### Pratica com AI
 
@@ -613,6 +650,7 @@ Use a AI para:
 - comparar `encoder-only`, `encoder-decoder` e `decoder-only`
 - mostrar como o mesmo token muda de representacao quando o contexto muda
 - simular o fluxo `texto -> tokens -> embeddings -> positional information -> Transformer -> logits`
+- comparar Transformer denso e Transformer com MoE em termos de capacidade, custo e complexidade operacional
 
 ### Exercicio de consolidacao
 
@@ -624,6 +662,7 @@ Desenhe, no papel ou em texto, este fluxo:
 - self-attention
 - causal mask
 - feed-forward network
+- roteamento MoE, quando a arquitetura usar especialistas
 - logits
 - decoding
 
@@ -710,6 +749,7 @@ O objetivo nao e implementar algebra real. O objetivo e conseguir narrar o ciclo
 - confundir logits com texto final
 - tratar o bloco Transformer como se fosse uma unica operacao
 - dizer que o modelo processa tudo em paralelo e concluir errado que a geracao tambem e paralela
+- achar que MoE significa que todos os especialistas rodam para todos os tokens
 
 ## Checklist de dominio
 
@@ -720,6 +760,7 @@ O objetivo nao e implementar algebra real. O objetivo e conseguir narrar o ciclo
 - consigo explicar por que o modelo precisa de `positional information`
 - consigo explicar por que LLMs gerativos usam `causal mask`
 - consigo explicar o papel da FFN, residual connection e layer normalization
+- consigo explicar o que MoE otimiza e quais custos operacionais ele adiciona
 - consigo distinguir Transformer, logits e decoding
 - consigo explicar a diferenca entre paralelismo de treino e geracao autoregressiva
 - consigo explicar por que contexto longo custa caro e por que KV cache ajuda na inferencia
