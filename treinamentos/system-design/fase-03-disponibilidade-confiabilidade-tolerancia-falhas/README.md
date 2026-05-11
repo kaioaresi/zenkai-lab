@@ -5,6 +5,25 @@
 
 ---
 
+## Menu da fase
+
+Use este menu como mapa de navegacao. A ordem segue a progressao do treinamento: primeiro capacidade de sobreviver a falhas, depois deteccao, contencao e resiliencia entre datacenters.
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Como ler esta fase](#como-ler-esta-fase) · [Como esta fase se organiza](#como-esta-fase-se-organiza) · [Zenkai Level Zero](#zenkai-level-zero-o-vocabulario-minimo) |
+| **Parte 1 - Mantendo o Sistema de Pe** | [Redundancia](#redundancia) · [O que redundancia resolve](#o-que-redundancia-resolve-e-o-que-nao-resolve) · [Tipos de redundancia](#tipos-de-redundancia) · [Redundancia em camadas](#redundancia-em-camadas) · [Disponibilidade em serie vs paralelo](#disponibilidade-em-serie-vs-paralelo) · [Case AWS EBS](#case-real-aws-ebs-e-redundancia-entre-azs-2011) |
+| **Failover** | [Failover](#failover) · [Metricas de failover](#metricas-de-failover) · [Modos de failover](#modos-de-failover) · [Como escolher o modo](#como-escolher-o-modo) · [A decisao correta antes do mecanismo](#a-decisao-correta-antes-do-mecanismo) · [Failover automatico vs manual](#failover-automatico-vs-manual) · [STONITH](#stonith-shoot-the-other-node-in-the-head) · [Case real GitLab.com](#case-real-gitlabcom-database-outage-2017) |
+| **Autoridade e consenso** | [Leader Election](#leader-election) · [Onde leader election aparece](#onde-leader-election-aparece-no-dia-a-dia) · [Como funciona](#como-funciona) · [Raft, Paxos e ZooKeeper](#protocolos-de-consenso-raft-paxos-e-zookeeper) · [Exemplos reais](#exemplos-reais) · [Kafka Controller](#kafka-controller-caso-pratico) · [Case Kubernetes](#case-real-kubernetes-controllers-e-leader-election) |
+| **Parte 2 - Detectando e Contendo a Falha** | [Health Checks](#health-checks) · [Tipos](#tipos) · [Armadilhas comuns](#armadilhas-comuns) · [Modelo mental correto](#modelo-mental-correto) · [Progressao correta de health check](#progressao-correta-de-health-check) · [Case Google SRE](#case-real-google-sre-e-health-checks-em-cascata) |
+| **Contencao local** | [Circuit Breaker](#circuit-breaker) · [Os tres estados](#os-tres-estados) · [Configuracao tipica](#configuracao-tipica) · [Fallback](#fallback) · [Circuit breaker nao substitui timeout](#circuit-breaker-nao-substitui-timeout) · [Quando nao usar fallback](#quando-nao-usar-fallback) · [Case Netflix Hystrix](#case-real-netflix-hystrix-e-circuit-breaker) · [Bulkhead](#bulkhead) · [Tipos de isolamento](#tipos-de-isolamento) · [Circuit breaker vs bulkhead](#circuit-breaker-vs-bulkhead) · [Case Hystrix bulkhead](#case-real-hystrix-thread-pool-isolation) |
+| **Blast radius** | [Blast Radius](#blast-radius) · [Estrategias de contencao](#estrategias-de-contencao) · [Cell-based architecture](#cell-based-architecture) · [Escada de maturidade](#escada-de-maturidade-de-blast-radius) · [Case AWS Route 53](#case-real-aws-route-53-e-shuffle-sharding) |
+| **Parte 3 - Multiplos Datacenters** | [Cross-Datacenter Replication](#cross-datacenter-replication) · [Modelos de replicacao](#modelos-de-replicacao) · [Kafka Cross-Cluster Mirroring](#kafka-cross-cluster-mirroring) · [ISR e min.insync.replicas](#isr-e-mininsyncreplicas) · [Case GitHub multi-DC](#case-real-github-e-particionamento-entre-datacenters-2018) |
+| **Sintese e pratica** | [Tabela de Trade-offs](#tabela-de-trade-offs) · [Anti-patterns](#anti-patterns) · [Labs](#labs) · [Como rodar](#como-rodar) · [O que observar](#o-que-observar) · [Modelo de Diagnostico](#modelo-de-diagnostico-falha-parcial-e-health-check-enganoso) · [Desafio da fase](#desafio-da-fase) |
+| **Aprofundamento** | [Aprofundamento nos Livros](#aprofundamento-nos-livros) · [Leituras para esta fase](#leituras-para-esta-fase) · [Livros usados neste modulo](#livros-usados-neste-modulo) · [Cases reais de uso](#cases-reais-de-uso) · [Case Netflix Hystrix](#case-1-netflix-hystrix-e-isolamento-de-dependencias) · [Case AWS Route 53](#case-2-aws-route-53-e-shuffle-sharding-para-reduzir-blast-radius) · [Checklist de Competencia](#checklist-de-competencia) |
+
+---
+
 ## O que voce vai aprender
 
 Nesta fase, voce vai construir um modelo incremental de resiliencia. A ordem importa:
@@ -175,6 +194,26 @@ A_total = 1 - (1 - A1) x (1 - A2)
 
 Isso explica por que redundancia funciona: dois componentes de 99.9% em paralelo dao 99.9999%. Mas lembre: redundancia em paralelo numa camada nao ajuda se outra camada esta em serie sem redundancia.
 
+### Case real: AWS EBS e redundancia entre AZs (2011)
+
+Em abril de 2011, uma falha no Amazon EBS na regiao US-East afetou volumes e instancias que dependiam daquela infraestrutura. Muitos sistemas descobriram, durante o incidente, que "rodar na nuvem" nao era o mesmo que ter redundancia efetiva entre zonas, dependencias e modos de recuperacao.
+
+Referencia: [AWS - Summary of the Amazon EC2 and Amazon RDS Service Disruption in the US East Region](https://aws.amazon.com/message/65648/)
+
+| Conceito aprendido | Como aparece no incidente |
+|---|---|
+| **Redundancia em camadas** | Ter multiplas instancias nao bastava se storage, banco ou plano de recuperacao continuavam acoplados ao mesmo ponto de falha |
+| **Independencia real** | Replicas precisam estar distribuidas em dominios de falha diferentes, nao apenas duplicadas logicamente |
+| **Disponibilidade em serie** | Um componente compartilhado com baixa disponibilidade limita o sistema inteiro |
+| **Teste de recuperacao** | Arquiteturas que nunca tinham exercitado perda de zona ou restore sofreram mais para voltar |
+
+Licoes praticas:
+
+- desenhe redundancia por dominio de falha: processo, maquina, rack, AZ, regiao e provider quando fizer sentido;
+- valide se cada camada critica tem alternativa real: app, load balancer, banco, storage, fila, DNS e segredos;
+- nao assuma que replica e independente sem provar onde ela roda e de quais dependencias compartilha;
+- teste perda de AZ e indisponibilidade de storage como cenario operacional, nao como teoria.
+
 ---
 
 ## Failover
@@ -192,21 +231,81 @@ O ponto central: failover e um processo operacional, nao apenas uma configuracao
 
 ### Metricas de failover
 
-| Metrica | Significado | O que impacta |
-|---|---|---|
-| **RTO (Recovery Time Objective)** | Tempo maximo aceitavel de indisponibilidade | Quanto tempo o usuario fica sem servico |
-| **RPO (Recovery Point Objective)** | Quantidade maxima de dados que pode ser perdida | Quanto de dados voce aceita perder (em tempo) |
-| **MTTR (Mean Time To Recovery)** | Tempo medio real de recuperacao | Eficiencia do failover na pratica |
-| **MTTD (Mean Time To Detect)** | Tempo medio para detectar a falha | Quanto tempo ate o health check pegar |
+Metricas de failover existem para transformar "o sistema precisa ser resiliente" em contrato operacional. Sem numero, a discussao vira opiniao: um time acha que 30 minutos fora e aceitavel, outro assume que sao 30 segundos. Durante incidente, essa ambiguidade custa caro.
+
+O problema que elas resolvem e separar quatro perguntas diferentes:
+
+1. **quanto tempo posso ficar fora?**
+2. **quanto dado posso perder?**
+3. **quanto tempo levo para perceber a falha?**
+4. **quanto tempo levo para voltar a operar depois de perceber?**
+
+| Metrica | Problema que resolve | Como usar | Ponto de atencao |
+|---|---|---|---|
+| **RTO (Recovery Time Objective)** | Define o tempo maximo aceitavel de indisponibilidade | Use para decidir se precisa de failover automatico, standby quente ou restauracao manual | RTO nao e promessa se nunca foi testado em game day |
+| **RPO (Recovery Point Objective)** | Define a perda maxima aceitavel de dados | Use para escolher replicacao sincrona, assincrona, quorum ou backup/restore | RPO baixo aumenta custo, latencia e complexidade de escrita |
+| **MTTD (Mean Time To Detect)** | Mede quanto tempo o sistema demora para detectar a falha | Use para calibrar health checks, thresholds e alertas | MTTD baixo demais pode gerar falso positivo e failover desnecessario |
+| **MTTR (Mean Time To Recovery)** | Mede o tempo real ate o servico recuperar | Use para validar runbook, automacao, rollback e capacidade de operacao | MTTR inclui deteccao, decisao, execucao e verificacao; nao conte so o tempo de promocao |
+
+Exemplo: se o negocio exige **RTO de 2 minutos** e o health check demora 90 segundos para detectar a falha, sobram apenas 30 segundos para promover replica, redirecionar trafego e validar recuperacao. Esse desenho provavelmente esta apertado demais. A metrica revela o problema antes do incidente.
+
+Use metricas de failover quando:
+
+- o sistema tem SLO/SLA explicito;
+- ha dados persistentes, fila, cache critico ou estado de sessao;
+- a falha de um componente pode afetar receita, seguranca ou operacao;
+- existe dependencia entre times, por exemplo aplicacao, banco, DNS e plataforma.
+
+Nao complique com metricas sofisticadas quando:
+
+- o servico e experimental e pode ficar fora sem impacto real;
+- o estado e descartavel e a recuperacao e simplesmente recriar a instancia;
+- o custo de instrumentar e ensaiar failover e maior que o dano de uma queda curta.
+
+**Dica pratica**: sempre decomponha o RTO em etapas observaveis:
+
+```text
+RTO real = tempo de deteccao + tempo de decisao + tempo de promocao + tempo de roteamento + tempo de validacao
+```
+
+Se voce nao mede cada etapa, nao sabe onde o failover realmente esta lento.
 
 ### Modos de failover
 
-| Modo | RTO tipico | RPO | Quando usar |
-|---|---|---|---|
-| **Hot standby** | Segundos | Zero (sync replication) | Banco de producao, sistemas financeiros |
-| **Warm standby** | Minutos | Segundos a minutos (async replication) | Servicos criticos com tolerancia a minutos de gap |
-| **Cold standby** | Horas | Variavel (backup restore) | DR, ambientes nao-criticos |
-| **Pilot light** | Minutos a horas | Depende da replicacao | DR cross-region com custo otimizado |
+Modos de failover respondem a uma pergunta economica e tecnica: **quanto recurso deixo pronto antes da falha acontecer?** Quanto mais pronto, menor o RTO. Quanto menos pronto, menor o custo normal e maior o trabalho durante o incidente.
+
+| Modo | O que fica pronto | Problema que resolve | RTO tipico | RPO tipico | Quando usar | Quando evitar |
+|---|---|---|---|---|---|---|
+| **Hot standby** | Replica pronta, atualizada e capaz de assumir quase imediatamente | Minimiza indisponibilidade em workloads criticos | Segundos | Zero ou quase zero | Banco primario, checkout, pagamentos, controle operacional critico | Quando o custo de capacidade duplicada e replicacao forte nao se justifica |
+| **Warm standby** | Ambiente parcialmente ativo, com dados replicados e capacidade menor | Equilibra custo e recuperacao razoavelmente rapida | Minutos | Segundos a minutos | Sistemas importantes que toleram degradacao curta | Quando qualquer perda de dado ou demora de promocao e inaceitavel |
+| **Cold standby** | Infra, backup ou imagem existem, mas nada esta pronto para assumir imediatamente | Reduz custo para sistemas com baixa criticidade | Horas | Variavel | Ambientes internos, relatorios, sistemas secundarios, DR basico | Em path de usuario, receita, seguranca ou operacao 24x7 |
+| **Pilot light** | O minimo vital fica ligado: rede, banco replicado, configs, segredos e automacao | Permite DR cross-region sem manter tudo duplicado | Minutos a horas | Depende da replicacao | Recuperacao regional com custo controlado | Quando a automacao de scale-up, DNS e validacao nao foi ensaiada |
+
+Uma forma simples de visualizar:
+
+```text
+Hot standby   = tudo pronto, caro, recupera rapido
+Warm standby  = quase pronto, custo medio, recupera em minutos
+Cold standby  = quase nada pronto, barato, recupera devagar
+Pilot light   = nucleo pronto, escala sob demanda, bom para DR regional
+```
+
+#### Dicas de escolha
+
+- Comece pelo **dano de negocio**, nao pela tecnologia. Se 5 minutos fora custam pouco, hot standby pode ser exagero.
+- Trate **RPO zero** como decisao cara. Replicacao sincrona pode aumentar latencia, reduzir throughput e travar escrita quando uma replica fica indisponivel.
+- Diferencie failover de **roteamento stateless** e failover de **autoridade stateful**. Mover trafego HTTP entre replicas e mais simples que promover um banco primario.
+- Para workloads stateful, defina antes quem pode aceitar escrita, como a promocao acontece e como o primario antigo sera isolado.
+- Ensaiar failover em pre-producao nao basta. Tambem faca game days controlados em producao ou em ambiente que represente limites reais de rede, DNS, credenciais e volume.
+
+#### Pontos de atencao por modo
+
+| Modo | Armadilha comum | Como mitigar |
+|---|---|---|
+| **Hot standby** | Achar que replica pronta significa failover seguro | Testar promocao, fencing, quorum, rollback e consistencia apos failover |
+| **Warm standby** | Subdimensionar a capacidade do standby e descobrir durante incidente | Definir capacidade minima, tempo de scale-up e teste de carga pos-promocao |
+| **Cold standby** | Backup existe, mas restore nunca foi validado | Medir tempo real de restore e testar credenciais, dependencias e ordem de subida |
+| **Pilot light** | Componentes minimos sobem, mas integracoes, DNS ou segredos quebram | Automatizar o runbook inteiro e validar a aplicacao de ponta a ponta |
 
 ### Como escolher o modo
 
@@ -270,6 +369,34 @@ Apenas APOS confirmacao de que A foi isolado:
 **Onde usar**: Redis Sentinel, Patroni (PostgreSQL), Pacemaker/Corosync (Linux HA). Em Kubernetes, o controller manager usa lease locks como forma de fencing logico.
 
 **Para SRE**: sistemas sem fencing nao devem ter failover automatico -- so manual. Se voce opera um banco com failover automatico sem fencing configurado, voce tem split brain latente esperando acontecer. Teste o STONITH periodicamente -- um fence que nao funciona quando precisa e tao ruim quanto nao ter.
+
+### Case real: GitLab.com database outage (2017)
+
+Em 31 de janeiro de 2017, o GitLab.com sofreu um incidente grave no banco de dados. Durante uma tentativa de lidar com replicacao atrasada e recuperar um secundario, dados do banco primario foram removidos acidentalmente. A recuperacao foi dificultada porque os mecanismos de backup e replicacao existentes nao estavam funcionando de forma confiavel. O resultado foi muitas horas de indisponibilidade e perda de dados de producao.
+
+Referencia: [Postmortem oficial do GitLab - Database outage of January 31](https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/)
+
+O caso e valioso porque mostra que failover nao falha apenas por ausencia de replicas. Ele tambem falha quando deteccao, replicacao, runbook, backup, restore e autoridade operacional nao foram validados juntos.
+
+| Conceito aprendido | Como aparece no incidente |
+|---|---|
+| **RPO** | A perda de dados revelou que o sistema nao estava protegido contra um intervalo real de perda aceitavel |
+| **RTO / MTTR** | A recuperacao levou muitas horas porque restaurar servico dependia de backup, diagnostico, copia de dados e validacao manual |
+| **Replicacao** | Replicacao atrasada e fragil aumentou a pressao operacional durante o incidente |
+| **Backup testado** | Backup que existe mas nao restaura dentro do tempo necessario nao atende ao objetivo de recuperacao |
+| **Runbook** | Procedimentos manuais perigosos em crise aumentam risco de erro humano |
+| **Failover stateful** | Banco de dados nao e apenas "trocar trafego"; envolve autoridade de escrita, consistencia e recuperacao de estado |
+
+Licoes praticas:
+
+- nao conte backup como protecao enquanto restore nao for testado;
+- nao conte replica como failover enquanto promocao e retorno nao forem ensaiados;
+- monitore replication lag como sinal de risco para RPO;
+- mantenha comandos destrutivos longe de runbooks de emergencia sem guardrails;
+- defina claramente quem pode promover, quem pode restaurar e quem valida consistencia;
+- depois do failover, valide dados, filas, caches, jobs e integracoes, nao apenas HTTP 200.
+
+**Pergunta de entrevista staff**: se voce estivesse revisando essa arquitetura antes do incidente, que evidencia pediria para acreditar no RTO e no RPO declarados?
 
 ---
 
@@ -400,6 +527,26 @@ No Kafka, o controller e o broker responsavel por operacoes administrativas crit
 
 **Para SRE**: monitore a estabilidade do controller. Trocas frequentes de controller indicam instabilidade no cluster -- pode ser GC pause, network partition, ou ZooKeeper sob pressao.
 
+### Case real: Kubernetes controllers e leader election
+
+No Kubernetes, componentes como `kube-controller-manager` e `kube-scheduler` podem rodar com multiplas replicas, mas apenas uma replica deve atuar como lider por vez. A coordenacao e feita usando objetos `Lease`, que funcionam como um lock renovavel dentro do cluster.
+
+Referencia: [Kubernetes Docs - Leases](https://kubernetes.io/docs/concepts/architecture/leases/)
+
+| Conceito aprendido | Como aparece no Kubernetes |
+|---|---|
+| **Autoridade unica** | Apenas um controller ativo deve reconciliar objetos para evitar acoes duplicadas |
+| **Heartbeat / lease** | O lider renova periodicamente sua permissao de atuar |
+| **Falha parcial** | Se o lider para de renovar o lease, outro participante pode assumir |
+| **Quorum indireto** | A decisao depende da disponibilidade do control plane e do armazenamento consistente do estado |
+
+Licoes praticas:
+
+- leader election nao e otimizacao; e protecao contra dois processos fazendo a mesma acao critica;
+- monitore troca frequente de lider, porque ela indica instabilidade de rede, GC, API server ou etcd;
+- ajuste timeouts com cuidado: timeout curto demais causa troca falsa, timeout longo demais aumenta tempo de recuperacao;
+- sempre pergunte qual componente guarda a verdade sobre o lider atual.
+
 ---
 
 Se ate aqui o foco foi manter redundancia e autoridade corretas durante a falha, a proxima parte entra nos mecanismos que detectam degradacao cedo e impedem que ela se espalhe pelo caminho critico.
@@ -453,6 +600,26 @@ Comece simples e adicione profundidade apenas onde ela muda uma decisao operacio
 4. **Deep health limitado**: "uma dependencia direta essencial impede atendimento agora?"
 
 Se o check nao muda uma acao concreta, ele provavelmente pertence a observabilidade, nao ao health check.
+
+### Case real: Google SRE e health checks em cascata
+
+O livro Site Reliability Engineering do Google descreve health checks como parte critica de sistemas distribuidos, mas tambem alerta que checks profundos e mal desenhados podem amplificar falhas. Se um servico marca a si mesmo como indisponivel porque uma dependencia transitiva esta ruim, o sistema pode remover capacidade saudavel do pool e transformar degradacao parcial em indisponibilidade maior.
+
+Referencia: [Google SRE Book - Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/)
+
+| Conceito aprendido | Como aparece no caso |
+|---|---|
+| **Readiness vs observabilidade** | Nem todo sinal ruim deve remover a instancia do trafego |
+| **Deep health perigoso** | Checks que atravessam muitas dependencias podem propagar uma falha pequena |
+| **Thresholds** | Uma falha transiente nao deve causar retirada imediata de capacidade |
+| **Capacidade efetiva** | Health check ruim pode reduzir capacidade justamente durante degradacao |
+
+Licoes praticas:
+
+- liveness deve responder se o processo precisa reiniciar, nao se o mundo inteiro esta saudavel;
+- readiness deve testar apenas o que impede aquela instancia de atender agora;
+- dependencia lenta deve gerar metrica e alerta antes de virar remocao automatica em massa;
+- health check e parte do sistema de controle, entao precisa de teste, threshold e revisao como qualquer logica critica.
 
 ---
 
@@ -540,6 +707,26 @@ Fallback ruim e pior que erro claro. Nao retorne valor padrao quando o dominio e
 
 **Regra pratica**: fallback e bom para experiencia opcional. Para dinheiro, permissao, estoque e identidade, prefira erro claro ou fail closed.
 
+### Case real: Netflix Hystrix e circuit breaker
+
+A Netflix criou o Hystrix para lidar com falhas em um ambiente de microservicos com muitas dependencias remotas. O objetivo era impedir que uma dependencia lenta ou indisponivel consumisse recursos do chamador e causasse falhas em cascata.
+
+Referencia: [Netflix Hystrix Wiki - How it Works](https://github.com/Netflix/Hystrix/wiki/How-it-Works)
+
+| Conceito aprendido | Como aparece no Hystrix |
+|---|---|
+| **Circuit breaker** | Chamadas para dependencias ruins passam a falhar rapido quando o limite de erro e atingido |
+| **Timeout** | Cada dependencia tem limite explicito de espera |
+| **Fallback** | Algumas funcionalidades retornam cache, valor padrao ou resposta degradada |
+| **Metricas** | Estado do circuit, latencia e falhas ficam visiveis para operacao |
+
+Licoes praticas:
+
+- configure circuit breaker por dependencia, nao como regra global unica;
+- defina fallback apenas onde resposta degradada e semanticamente segura;
+- monitore circuit aberto como sintoma de problema real, nao como sucesso da resiliencia;
+- combine timeout, retry com backoff, circuit breaker e limite de concorrencia.
+
 ---
 
 ## Bulkhead
@@ -597,6 +784,26 @@ Se /relatorio consume todos os 30 threads:
 
 Em sistemas maduros, os dois aparecem juntos: circuit breaker reduz chamadas ruins; bulkhead garante que uma area degradada nao consuma recursos de outra area.
 
+### Case real: Hystrix thread pool isolation
+
+O Hystrix tambem popularizou isolamento por thread pool: cada dependencia podia ter seu proprio limite de execucao. Assim, uma dependencia lenta nao consumia todas as threads disponiveis da aplicacao.
+
+Referencia: [Netflix Hystrix Wiki - How it Works](https://github.com/Netflix/Hystrix/wiki/How-it-Works)
+
+| Conceito aprendido | Como aparece no Hystrix |
+|---|---|
+| **Bulkhead** | Dependencias diferentes podem ter pools separados |
+| **Limite de dano** | Uma dependencia lenta esgota seu proprio pool, nao o servico inteiro |
+| **Degradacao controlada** | Funcionalidades menos criticas podem falhar sem afetar paths criticos |
+| **Capacidade reservada** | Recursos sao protegidos antes do incidente, nao improvisados durante ele |
+
+Licoes praticas:
+
+- isole caminhos criticos de caminhos caros ou secundarios;
+- limite concorrencia por dependencia externa, tenant ou endpoint;
+- trate pool saturado como sinal operacional, nao apenas erro de aplicacao;
+- revise se um pool compartilhado ainda faz sentido quando o sistema cresce.
+
 ---
 
 ## Blast Radius
@@ -647,6 +854,26 @@ Celulas 1, 3, 4 continuam operando normalmente.
 | 2 | Dependencia lenta nao derruba o chamador | Timeouts e circuit breakers |
 | 3 | Workload secundario nao consome recurso critico | Bulkheads e limites por path |
 | 4 | Tenant, celula ou regiao falha sem afetar todos | Cell-based, shuffle sharding, multi-region |
+
+### Case real: AWS Route 53 e shuffle sharding
+
+A AWS usa shuffle sharding em servicos como Route 53 para reduzir o blast radius. Em vez de todos os clientes dependerem do mesmo conjunto amplo de recursos, cada cliente recebe uma combinacao menor de recursos. Se uma parte falha, apenas os clientes associados aquela combinacao sao afetados.
+
+Referencia: [AWS Builders Library - Workload isolation using shuffle-sharding](https://aws.amazon.com/builders-library/workload-isolation-using-shuffle-sharding/)
+
+| Conceito aprendido | Como aparece no Route 53 |
+|---|---|
+| **Blast radius** | Falha de um subconjunto de recursos afeta uma fracao menor de clientes |
+| **Isolamento por cliente** | Clientes diferentes nao compartilham exatamente o mesmo conjunto de recursos |
+| **Cell-based thinking** | O sistema e dividido para que falhas sejam locais |
+| **Escala operacional** | O modelo reduz impacto sem exigir um cluster separado por cliente |
+
+Licoes praticas:
+
+- isole por tenant, celula, shard ou regiao quando o impacto global for inaceitavel;
+- evite que todos os clientes dependam do mesmo pool compartilhado;
+- combine isolamento com roteamento explicito e observabilidade por celula;
+- avalie blast radius antes de deploy, migracao, mudanca de config e alteracao de dependencia comum.
 
 ---
 
@@ -711,6 +938,26 @@ Significado:
 ```
 
 **Para SRE**: monitore o tamanho do ISR. Se ISR < replication.factor, voce esta operando com menos redundancia do que planejou. ISR encolhendo e sinal de broker lento, disco cheio, ou network issues.
+
+### Case real: GitHub e particionamento entre datacenters (2018)
+
+Em 21 de outubro de 2018, o GitHub sofreu um incidente causado por perda de conectividade entre datacenters. A falha afetou a camada de dados, gerou divergencia operacional e exigiu recuperacao cuidadosa para restaurar consistencia e disponibilidade.
+
+Referencia: [GitHub Engineering - October 21 post-incident analysis](https://github.blog/2018-10-30-oct21-post-incident-analysis/)
+
+| Conceito aprendido | Como aparece no incidente |
+|---|---|
+| **Cross-datacenter replication** | Replicacao entre locais diferentes precisa lidar com particionamento real de rede |
+| **Autoridade de escrita** | Em multi-DC, e critico saber qual lado pode aceitar escrita durante falha parcial |
+| **RPO / RTO** | Recuperacao envolve decidir quanto dado pode ser perdido e quanto tempo leva para voltar com seguranca |
+| **Consistencia antes de pressa** | Restaurar servico sem validar estado pode piorar a divergencia |
+
+Licoes praticas:
+
+- multi-DC exige plano explicito de escrita, leitura, promocao e retorno;
+- particionamento de rede e diferente de queda total: os dois lados podem parecer vivos;
+- automatize observabilidade de replication lag, fila de eventos e divergencia de estado;
+- pratique failover e failback, porque voltar para a topologia normal tambem e parte do incidente.
 
 ---
 
