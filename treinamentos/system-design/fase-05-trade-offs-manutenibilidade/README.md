@@ -36,7 +36,20 @@ Para SRE/Platform, saber articular trade-offs e o que te permite:
 
 Antes de discutir os casos reais, vale explicitar uma decisao que aparece por baixo de quase todos eles: **como dividir o sistema?**
 
-![Camadas tipicas de arquitetura](../assets/diagrams/architecture-layers.svg)
+```mermaid
+flowchart TD
+    Client[Clientes] --> Edge[Edge / API Gateway]
+    Edge --> BFF[BFF por canal]
+    BFF --> Domain[Camada de dominio]
+    Domain --> Services[Servicos / modulos]
+    Services --> Data[Dados]
+    Services --> Events[Eventos]
+
+    Edge --> Cross[Auth\nRate limit\nObservabilidade]
+    Domain --> Policies[Regras de negocio]
+    Data --> Storage[(Storage)]
+    Events --> Broker[Broker / stream]
+```
 
 | Opcao | Quando ajuda | Quando atrapalha |
 |---|---|---|

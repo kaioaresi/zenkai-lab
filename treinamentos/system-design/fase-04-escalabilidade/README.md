@@ -31,7 +31,18 @@ Escalabilidade e a diferenca entre um sistema que cresce com o negocio e um que 
 
 Escalabilidade nao e apenas colocar mais CPU ou mais replicas. Em producao, crescer com seguranca tambem exige mudar o sistema sem derrubar sua capacidade.
 
-![Pipeline de entrega segura](../assets/diagrams/delivery-pipeline.svg)
+```mermaid
+flowchart LR
+    Commit[Commit] --> Build[Build]
+    Build --> Tests[Testes]
+    Tests --> Deploy[Deploy]
+    Deploy --> Canary[Canary]
+    Canary --> Observe[Metricas e logs]
+    Observe --> Decision{Saudavel?}
+    Decision -->|sim| Rollout[Rollout gradual]
+    Decision -->|nao| Rollback[Rollback]
+    Rollout --> Flags[Feature flags]
+```
 
 Por isso esta fase inclui deployment strategies:
 

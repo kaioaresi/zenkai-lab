@@ -4,7 +4,24 @@
 
 Esta versao reorganiza o treinamento em uma trilha pedagogica mais explicita: primeiro o modelo mental, depois comunicacao e dados, depois arquitetura, resiliencia, consenso, escala, performance, edge, seguranca, operacao e entrega.
 
-![Mapa visual da trilha reorganizada](assets/diagrams/reorganized-course-map.svg)
+```mermaid
+flowchart TD
+    F0[Fase 0\nFundamentos] --> F1[Fase 1\nComunicacao]
+    F1 --> F1B[Fase 1B\nFronteiras de API]
+    F1B --> F2[Fase 2\nDados e Consistencia]
+    F2 --> F3[Fase 3\nArquitetura de Sistemas]
+    F3 --> F4[Fase 4\nResiliencia]
+    F4 --> F5[Fase 5\nConsenso Distribuido]
+    F5 --> F6[Fase 6\nEscalabilidade]
+    F6 --> F7[Fase 7\nPerformance e Cache]
+    F7 --> F8[Fase 8\nGlobal e Edge]
+    F8 --> F9[Fase 9\nSeguranca]
+    F9 --> F10[Fase 10\nObservabilidade]
+    F10 --> F11[Fase 11\nDeployment]
+    F11 --> F12[Fase 12\nCasos Reais]
+    F12 --> Final[Desafio Final]
+    Final --> Staff[Guia de Entrevista Staff]
+```
 
 ## Como este material passa a funcionar
 

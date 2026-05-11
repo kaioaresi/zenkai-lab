@@ -44,7 +44,23 @@ Se alguma fase posterior parecer abstrata demais, volte para esta. Ela nao exist
 
 System Design e o processo de definir a **arquitetura, componentes, fluxos de dados e mecanismos de resiliencia** de um sistema para satisfazer requisitos funcionais e nao-funcionais.
 
-![Modelo mental central do curso](../assets/diagrams/core-mental-model.svg)
+```mermaid
+flowchart TD
+    Requirements[Requisitos\nfuncionais e nao-funcionais] --> Architecture[Arquitetura]
+    Architecture --> Communication[Comunicacao]
+    Architecture --> Data[Dados]
+    Architecture --> Resilience[Resiliencia]
+    Architecture --> Scale[Escala]
+    Architecture --> Operations[Operacao]
+
+    Communication --> Tradeoffs[Trade-offs]
+    Data --> Tradeoffs
+    Resilience --> Tradeoffs
+    Scale --> Tradeoffs
+    Operations --> Tradeoffs
+
+    Tradeoffs --> Decision[Decisao explicita\ncom custo conhecido]
+```
 
 Nao e sobre codigo. E sobre **decisoes**:
 
@@ -82,7 +98,24 @@ Exemplo: "mostrar saldo" e funcional. "saldo nao pode ficar stale apos transfere
 
 Qualquer sistema distribuido em producao precisa resolver estes 7 problemas. A arte esta em saber **onde colocar o peso** -- nenhum sistema resolve todos perfeitamente.
 
-![Diagrama dos 7 pilares fundamentais de system design](../assets/diagrams/system-design-pillars.svg)
+```mermaid
+flowchart TD
+    System[System Design] --> C[1 Comunicacao]
+    System --> D[2 Dados e Consistencia]
+    System --> A[3 Disponibilidade]
+    System --> S[4 Escalabilidade]
+    System --> P[5 Performance]
+    System --> O[6 Observabilidade]
+    System --> Sec[7 Seguranca]
+
+    C --> Trade[Trade-offs de arquitetura]
+    D --> Trade
+    A --> Trade
+    S --> Trade
+    P --> Trade
+    O --> Trade
+    Sec --> Trade
+```
 
 ### 1. Comunicacao
 
@@ -336,7 +369,24 @@ Esses numeros te dizem: um unico servidor com SSD e Redis provavelmente aguenta.
 
 ## Mapa Mental: Componentes de um Sistema em Producao
 
-![Mapa de request flow e camadas de decisao](../assets/diagrams/core-mental-model.svg)
+```mermaid
+flowchart LR
+    User[Usuario] --> DNS[DNS]
+    DNS --> CDN[CDN]
+    CDN --> LB[Load Balancer]
+    LB --> Gateway[API Gateway]
+    Gateway --> Backend[Backend]
+    Backend --> DB[(Database)]
+
+    Gateway --> EdgeControls[Rate limit\nAuth/AuthZ\nTLS]
+    Backend --> Cache[(Cache)]
+    Backend --> Queue[Queue / Stream]
+    DB --> Replicas[(Replicas)]
+    DB --> Shards[(Shards)]
+    DB --> Backups[(Backups)]
+
+    Backend --> Observability[Metrics\nLogs\nTraces\nAlerts]
+```
 
 ```
 Request -> DNS -> CDN -> Load Balancer -> API Gateway -> Backend -> Database

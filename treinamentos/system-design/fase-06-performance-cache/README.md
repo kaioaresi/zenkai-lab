@@ -40,7 +40,14 @@ Leia esta fase de baixo para cima na pilha: primeiro `hierarquia de memoria`, de
 
 Antes de pensar em Redis ou Memcached, entenda que cache e um conceito que existe em todas as camadas -- do transistor ao CDN. A hierarquia de memoria e a base fisica de toda decisao de caching.
 
-![Piramide visual da hierarquia de cache](../assets/diagrams/cache-layers.svg)
+```mermaid
+flowchart TD
+    L1[L1 Cache\n~1 ns\nmenor e mais caro] --> L2[L2 Cache\n~4 ns]
+    L2 --> L3[L3 Cache\n~10-40 ns]
+    L3 --> RAM[DRAM\n~100 ns]
+    RAM --> SSD[SSD NVMe\n~16 us]
+    SSD --> HDD[HDD\n~10 ms\nmaior e mais barato]
+```
 
 ### A Piramide de Latencia
 

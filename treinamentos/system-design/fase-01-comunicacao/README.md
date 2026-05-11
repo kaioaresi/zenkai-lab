@@ -48,7 +48,24 @@ Se for sua primeira leitura, concentre-se primeiro em `sincrono vs assincrono`, 
 
 O emissor envia uma requisicao e **bloqueia ate receber resposta**. Se o receptor demorar, o emissor fica travado. Se o receptor cair, o emissor recebe erro.
 
-![Comparacao visual entre comunicacao sincrona, fila/pub-sub e stream](../assets/diagrams/communication-models.svg)
+```mermaid
+flowchart TD
+    subgraph Sync[Sincrona]
+        Client1[Cliente] -->|request| Service1[Servico]
+        Service1 -->|response| Client1
+    end
+
+    subgraph Queue[Fila / Pub-Sub]
+        Producer[Produtor] --> Broker[Fila ou broker]
+        Broker --> Consumer[Consumidor]
+    end
+
+    subgraph Stream[Stream]
+        Producer2[Produtor] --> Topic[Topic append-only]
+        Topic --> ConsumerA[Consumer group A]
+        Topic --> ConsumerB[Consumer group B]
+    end
+```
 
 ### Protocolos
 
@@ -64,7 +81,25 @@ HTTP/1.1 abre uma conexao TCP por requisicao (ou reutiliza com keep-alive, mas p
 
 HTTP/2 resolve com **multiplexing**: multiplas requisicoes e respostas em paralelo na mesma conexao TCP, usando streams identificados por IDs. Cada stream e independente -- uma requisicao lenta nao bloqueia as outras.
 
-![Comparacao visual entre fila implicita no HTTP/1.1 e multiplexing no HTTP/2](../assets/diagrams/http-multiplexing.svg)
+```mermaid
+flowchart TD
+    subgraph H1[HTTP/1.1]
+        C1[Cliente] --> Conn1[Conexao TCP]
+        Conn1 --> Req1[Req 1 lenta]
+        Req1 --> Req2[Req 2 esperando]
+        Req2 --> Req3[Req 3 esperando]
+    end
+
+    subgraph H2[HTTP/2]
+        C2[Cliente] --> Conn2[Uma conexao TCP]
+        Conn2 --> S1[Stream 1]
+        Conn2 --> S2[Stream 2]
+        Conn2 --> S3[Stream 3]
+        S1 --> Server[Servidor]
+        S2 --> Server
+        S3 --> Server
+    end
+```
 
 O gRPC usa HTTP/2 obrigatoriamente e se beneficia disso. Alem de requisicao-resposta, suporta quatro modos:
 - **Unary**: uma requisicao, uma resposta (equivalente ao REST classico)
@@ -104,7 +139,15 @@ Estados:
        +---- SUCCESS na chamada de teste  <--  HALF-OPEN  <--+
 ```
 
-![Ciclo visual do circuit breaker com estados CLOSED, OPEN e HALF-OPEN](../assets/diagrams/circuit-breaker-lifecycle.svg)
+```mermaid
+stateDiagram-v2
+    [*] --> CLOSED
+    CLOSED --> OPEN: falhas > threshold
+    OPEN --> HALF_OPEN: timeout de reset
+    HALF_OPEN --> CLOSED: chamada de teste ok
+    HALF_OPEN --> OPEN: chamada de teste falha
+    CLOSED --> CLOSED: chamadas ok
+```
 
 - **CLOSED**: chamadas passam normalmente. Falhas sao contadas.
 - **OPEN**: chamadas sao rejeitadas imediatamente (fail fast), sem esperar timeout. O servico degradado tem chance de se recuperar.
@@ -518,7 +561,25 @@ Em sistema distribuido, a rede falha. Mensagens duplicam, atrasam, reordenam. Vo
 - Perda inaceitavel, duplicacao toleravel -> at-least-once (default seguro)
 - Duplicacao inaceitavel -> effectively-once via aplicacao (idempotency key + dedup)
 
-![Comparacao visual entre at-most-once, at-least-once e effectively-once](../assets/diagrams/delivery-semantics.svg)
+```mermaid
+flowchart TD
+    subgraph AtMost[At-most-once]
+        P1[Producer] -->|envia uma vez| C1[Consumer]
+        P1 -. falha antes de confirmar .-> Lost[Mensagem perdida]
+    end
+
+    subgraph AtLeast[At-least-once]
+        P2[Producer] -->|envia| C2[Consumer]
+        P2 -->|retry| C2
+        C2 --> Dup[Possivel duplicacao]
+    end
+
+    subgraph Effective[Effectively-once]
+        P3[Producer] -->|idempotency key| C3[Consumer]
+        C3 --> Dedup[Dedup / transacao]
+        Dedup --> Effect[Efeito unico visivel]
+    end
+```
 
 ### Como Kafka implementa delivery semantics
 
@@ -789,7 +850,31 @@ Se voce chegou ate aqui, a progressao ideal e: primeiro garantir que a mensagem 
 
 Este e o modelo central do Kafka e de qualquer sistema de streaming.
 
-![Diagrama de topic, partitions e atribuicao de consumer groups](../assets/diagrams/kafka-partitions-consumer-groups.svg)
+```mermaid
+flowchart TD
+    Producer[Producer] --> Topic[Topic pedidos]
+    Topic --> P0[Partition 0]
+    Topic --> P1[Partition 1]
+    Topic --> P2[Partition 2]
+
+    subgraph GroupA[Consumer Group A]
+        A1[Consumer A1]
+        A2[Consumer A2]
+        A3[Consumer A3]
+    end
+
+    P0 --> A1
+    P1 --> A2
+    P2 --> A3
+
+    subgraph GroupB[Consumer Group B]
+        B1[Consumer B1]
+    end
+
+    P0 --> B1
+    P1 --> B1
+    P2 --> B1
+```
 
 ### Topic
 
@@ -1060,7 +1145,22 @@ Muitas poison messages surgem de **incompatibilidade de schema**: o producer mud
 
 Se o produtor gera mensagens mais rapido do que o consumidor processa, o sistema precisa de um mecanismo para desacelerar.
 
-![Comparacao visual entre backlog sem controle e flow control com backpressure](../assets/diagrams/backpressure-flow-control.svg)
+```mermaid
+flowchart TD
+    subgraph Sem[Sem backpressure]
+        P1[Produtor\n1000 msg/s] --> Q1[Fila cresce]
+        Q1 --> C1[Consumidor\n100 msg/s]
+        Q1 --> Risk[Latencia e storage explodem]
+    end
+
+    subgraph Com[Com backpressure]
+        P2[Produtor] --> Q2[Fila monitorada]
+        Q2 --> C2[Consumidor]
+        Q2 --> Signal[Sinal de pressao]
+        Signal --> Slow[Produtor desacelera\nou rejeita carga]
+        Slow --> P2
+    end
+```
 
 ### Sem backpressure
 

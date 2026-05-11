@@ -178,6 +178,13 @@ textarea {
   justify-content: center;
 }
 
+.recovery-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 input[type="file"] {
   display: none;
 }
@@ -393,14 +400,6 @@ input[type="file"] {
   padding: 10px;
   text-align: left;
   vertical-align: top;
-}
-
-.markdown-body img {
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: white;
 }
 
 .student-summary {
