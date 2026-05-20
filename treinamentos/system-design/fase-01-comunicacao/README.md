@@ -5,6 +5,30 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Modelos de comunicacao** | [Comunicacao Sincrona](#comunicacao-sincrona) · [Protocolos](#protocolos) · [Circuit Breaker](#circuit-breaker-a-protecao-contra-cascading-failure) · [Bulkhead](#bulkhead-isolamento-de-falhas-por-pool) · [Comunicacao Assincrona](#comunicacao-assincrona) |
+| **Entrega correta** | [Limites e Quotas](#limites-e-quotas-operacionais) · [ACK](#mecanismo-de-acknowledge-ack) · [Delivery Semantics](#delivery-semantics) · [Idempotencia](#idempotencia) · [Deduplicacao](#deduplicacao) · [Ordering](#ordering-ordenacao) |
+| **Filas em producao** | [Topics, Partitions e Consumer Groups](#topics-partitions-e-consumer-groups) · [Retries, Backoff e Jitter](#retries-backoff-e-jitter) · [DLQ](#dead-letter-queue-dlq) · [Poison Messages](#poison-messages) · [Backpressure](#backpressure) |
+| **Pratica e dominio** | [Labs](#labs) · [Desafio da fase](#desafio-da-fase) · [Aprofundamento](#aprofundamento-nos-livros) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| Comunicacao sincrona | [AWS Builders Library - Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) | Chamada remota sem timeout e retry controlado vira amplificador de falha |
+| Circuit breaker e bulkhead | [Netflix Hystrix - How it Works](https://github.com/Netflix/Hystrix/wiki/How-it-Works) | Dependencias lentas precisam falhar rapido e consumir recursos isolados |
+| Comunicacao assincrona | [Amazon SQS - Dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) | Fila exige ACK, retry, DLQ e tratamento de poison messages |
+| Delivery semantics e ordering | [Kafka Docs - Message delivery semantics](https://kafka.apache.org/documentation/#semantics) | Exactly-once depende de idempotencia, transacao e configuracao correta |
+| Backpressure | [Reactive Streams specification](https://www.reactive-streams.org/) | Produtor precisa respeitar capacidade real do consumidor |
+
+---
+
 ## O que voce vai aprender
 
 - comunicacao sincrona vs assincrona

@@ -6,6 +6,30 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Escala e Entrega Caminham Juntas](#escala-e-entrega-caminham-juntas) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Escala de servico** | [Vertical vs Horizontal](#escalabilidade-vertical-vs-horizontal) · [Scale Cube](#scale-cube) · [Auto-Scaling](#auto-scaling) |
+| **Escala de dados** | [Sharding](#sharding-particionamento-de-dados) · [Consistent Hashing](#consistent-hashing) · [Replication e Read Replicas](#replication-e-read-replicas) |
+| **Operacao** | [Capacity Planning](#capacity-planning) · [Deployment Strategies](#deployment-strategies) · [Trade-offs](#tabela-de-trade-offs) · [Anti-patterns](#anti-patterns) |
+| **Pratica e dominio** | [Labs](#labs) · [Desafio da fase](#desafio-da-fase) · [Aprofundamento](#aprofundamento-nos-livros) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| Escala horizontal | [Kubernetes HPA](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/) | Escalar replicas exige metrica de trigger, janela e limite de capacidade |
+| Auto-scaling | [AWS Auto Scaling - Target tracking](https://docs.aws.amazon.com/autoscaling/ec2/userguide/as-scaling-target-tracking.html) | Media ruim ou metrica atrasada gera oscilacao e scale-out tarde |
+| Sharding | [MongoDB - Sharding](https://www.mongodb.com/docs/manual/sharding/) | Chave de shard define distribuicao, queries e custo de resharding |
+| Read replicas | [Amazon RDS read replicas](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_ReadRepl.html) | Replica de leitura melhora throughput, mas introduz stale reads |
+| Deployment strategies | [Kubernetes - Rolling updates](https://kubernetes.io/docs/tutorials/kubernetes-basics/update/update-intro/) | Deploy seguro precisa limitar blast radius da versao nova |
+
+---
+
 ## O que voce vai aprender
 
 - vertical vs horizontal

@@ -5,6 +5,30 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [O que nao vamos aprofundar agora](#o-que-nao-vamos-aprofundar-agora) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Consistencia** | [Modelo mental minimo](#modelo-mental-minimo) · [Consistencia forte](#consistencia-forte) · [Consistencia eventual](#consistencia-eventual) · [CAP aplicado](#cap-aplicado-sem-exagero) |
+| **Corretude operacional** | [Replicas e stale reads](#replicas-e-stale-reads) · [Idempotencia](#idempotencia-defesa-contra-retry-perigoso) · [Transacao, saga e compensacao](#transacao-saga-e-compensacao) |
+| **Modelagem** | [Access patterns first](#modelagem-macro-access-patterns-first) · [SQL vs NoSQL](#sql-vs-nosql-em-alto-nivel) · [Partition key e hot partition](#partition-key-e-hot-partition) · [Indices](#indices-sem-mergulhar-no-detalhe) |
+| **Pratica e dominio** | [Tabela de decisao](#tabela-de-decisao-rapida) · [Anti-patterns](#anti-patterns-e-armadilhas) · [Labs](#labs) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| Consistencia forte | [Google Spanner paper](https://research.google/pubs/spanner-googles-globally-distributed-database/) | Consistencia global exige custo de coordenacao, tempo e quorum |
+| Consistencia eventual | [Amazon Dynamo paper](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf) | Disponibilidade alta pode aceitar reconciliacao posterior |
+| Idempotencia | [Stripe - Idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Retry seguro depende de chave idempotente e semantica de escrita clara |
+| Saga e compensacao | [Microsoft Azure - Saga distributed transactions](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga) | Transacao distribuida longa vira orquestracao com compensacao |
+| Hot partition | [AWS DynamoDB - Partition key design](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html) | Chave mal escolhida concentra carga e limita escala |
+
+---
+
 ## O que voce vai aprender
 
 Nesta fase, o objetivo e visao macro. Voce deve sair sabendo decidir:

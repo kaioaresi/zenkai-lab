@@ -5,6 +5,31 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Observabilidade e Operacao](#observabilidade-e-operacao-por-que-estao-na-mesma-fase) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Sinais e armazenamento** | [Logs, Metrics, Traces](#os-tres-pilares-logs-metrics-traces) · [Coleta e Armazenamento de Metricas](#coleta-e-armazenamento-de-metricas) · [Prometheus](#prometheus) · [Grafana](#grafana) |
+| **Confiabilidade operacional** | [Alerting](#alerting) · [SLI, SLO e SLA](#sli-slo-e-sla) · [Percentis](#percentis-p50-p95-p99) · [Kafka Monitoring](#kafka-monitoring) |
+| **Diagnostico** | [CPU, I/O, Memoria](#diagnosticando-gargalos-cpu-io-memoria) · [Sidecar Pattern](#sidecar-pattern-para-observabilidade) · [Trade-offs](#tabela-de-trade-offs) · [Testes de Carga](#testes-de-carga-estresse-spike-e-soak) |
+| **Pratica e dominio** | [Labs](#labs) · [Desafio da fase](#desafio-da-fase) · [Aprofundamento](#aprofundamento-nos-livros) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| Logs, metrics e traces | [OpenTelemetry Docs](https://opentelemetry.io/docs/) | Telemetria precisa de contexto comum para correlacionar sinais |
+| Prometheus | [Prometheus - Overview](https://prometheus.io/docs/introduction/overview/) | Modelo pull, labels e PromQL moldam como voce diagnostica sistemas |
+| Alerting | [Google SRE Workbook - Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) | Alerta bom mira impacto ao usuario, nao ruido operacional |
+| SLI/SLO/SLA | [Google SRE Book - Service Level Objectives](https://sre.google/sre-book/service-level-objectives/) | SLO conecta confiabilidade, produto e ritmo de mudanca |
+| Tracing | [Uber Engineering - Jaeger](https://www.uber.com/blog/jaeger/) | Trace distribuido mostra onde a latencia se espalha entre servicos |
+| Testes de carga | [Grafana k6 Docs](https://grafana.com/docs/k6/latest/) | Carga, spike e soak testam limites diferentes do sistema |
+
+---
+
 ## O que voce vai aprender
 
 - logs, metrics e traces

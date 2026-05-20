@@ -5,6 +5,29 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Modelo mental** | [O que e System Design](#o-que-e-system-design) · [Requisitos Funcionais vs Nao-Funcionais](#requisitos-funcionais-vs-nao-funcionais) · [Os 7 Pilares Fundamentais](#os-7-pilares-fundamentais) · [CAP na Pratica](#o-teorema-cap-na-pratica) |
+| **Medicao e estimativa** | [PACELC](#pacelc-o-que-acontece-quando-nao-ha-partition) · [Numeros que Todo SRE Deve Saber](#numeros-que-todo-sre-deve-saber) · [Back-of-Envelope Estimation](#back-of-envelope-estimation) |
+| **Fluxo de sistema** | [Mapa Mental](#mapa-mental-componentes-de-um-sistema-em-producao) · [Fundamentos de Rede](#fundamentos-de-rede-que-voce-precisa-dominar) · [Load Balancers e Proxies Reversos](#load-balancers-e-proxies-reversos) |
+| **Pratica e dominio** | [Labs](#labs) · [Desafio da fase](#desafio-da-fase) · [Aprofundamento](#aprofundamento-nos-livros) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| System design e requisitos nao-funcionais | [Google SRE - Service Level Objectives](https://sre.google/sre-book/service-level-objectives/) | SLO transforma requisito abstrato em contrato operacional mensuravel |
+| CAP/PACELC | [Amazon Dynamo paper](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf) | Alta disponibilidade exige escolhas explicitas de consistencia |
+| Latencia e numeros de referencia | [AWS Builders Library - Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) | Percentis, timeouts e retries viram decisoes de arquitetura |
+| Load balancers e proxies | [NGINX - Reverse Proxy](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/) | Proxy e load balancer sao parte do caminho critico, nao detalhe de infraestrutura |
+
+---
+
 ## O que voce vai aprender
 
 - o que e system design

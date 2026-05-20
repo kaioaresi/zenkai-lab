@@ -5,6 +5,30 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Edge e Request Routing](#edge-e-request-routing-o-verdadeiro-tema-da-fase) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Protocolos globais** | [DNS](#dns-resolucao-completa) · [HTTP 1.0 a 3.0](#http-evolucao-de-protocolos-10---30) · [QUIC 0-RTT](#quic-0-rtt-em-detalhe) · [HPACK](#hpack-header-compression-em-http2) |
+| **Edge e cache** | [CDN Push vs Pull](#cdn-push-vs-pull) · [Request Coalescing](#request-coalescing-em-detalhe) · [Cache Invalidation at Edge](#cache-invalidation-at-edge) · [Erasure Coding](#erasure-coding) |
+| **Design global** | [Fluxo completo](#o-fluxo-completo-url-ate-rendering) · [Tile-based Map Rendering](#case-study-tile-based-map-rendering) · [Trade-offs](#tabela-de-trade-offs) · [Anti-patterns](#anti-patterns) |
+| **Pratica e dominio** | [Labs](#labs) · [Desafio da fase](#desafio-da-fase) · [Aprofundamento](#aprofundamento-nos-livros) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| DNS e roteamento | [AWS Route 53 - DNS failover](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover.html) | TTL, health check e resolver cache definem velocidade real de failover |
+| HTTP/3 e QUIC | [Cloudflare - HTTP/3: from root to tip](https://blog.cloudflare.com/http-3-from-root-to-tip/) | Reduzir handshake melhora latencia, mas muda operacao de transporte |
+| CDN | [Netflix Open Connect](https://openconnect.netflix.com/) | Conteudo perto do usuario muda custo, latencia e controle operacional |
+| Cache invalidation at edge | [Cloudflare - Instant Purge](https://blog.cloudflare.com/instant-purge/) | Purge global exige fanout rapido e controle de consistencia no edge |
+| Multi-region consistency | [Google Spanner paper](https://research.google/pubs/spanner-googles-globally-distributed-database/) | Escrita global consistente tem custo de quorum e tempo |
+
+---
+
 ## O que voce vai aprender
 
 - DNS avancado

@@ -5,6 +5,30 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Performance fisica** | [Hierarquia de Memoria](#hierarquia-de-memoria-do-hardware-ao-software) · [SSD vs HDD](#ssd-vs-hdd-decisao-de-storage) · [Por que Redis e Rapido](#por-que-redis-e-rapido) |
+| **Cache em producao** | [Estrategias de Cache](#estrategias-de-cache) · [Invalidacao de Cache](#invalidacao-de-cache) · [Ataques ao Cache](#ataques-ao-cache-cache-attacks) · [Politicas de Evicao](#politicas-de-evicao) |
+| **Operacao** | [Redis vs Memcached](#redis-vs-memcached) · [Metricas de Cache](#metricas-de-cache-para-monitoramento) · [Anti-patterns](#anti-patterns-e-armadilhas) · [Trade-offs](#tabela-de-trade-offs-em-producao) |
+| **Pratica e dominio** | [Labs](#labs) · [Desafio da fase](#desafio-da-fase) · [Aprofundamento](#aprofundamento-nos-livros) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| Hierarquia de memoria | [AOSA - The Architecture of Redis](https://aosabook.org/en/redis.html) | Performance vem de estrutura de dados, memoria e caminho critico curto |
+| Estrategias de cache | [AWS Caching Overview](https://aws.amazon.com/caching/) | Cache reduz latencia e carga, mas muda semantica de frescor |
+| Invalidacao de cache | [Cloudflare - Instant Purge](https://blog.cloudflare.com/instant-purge/) | Invalidar globalmente e problema de distribuicao, indice e propagacao |
+| Cache attacks | [Redis - Cache stampede](https://redis.io/glossary/cache-stampede/) | Avalanche e breakdown aparecem quando muitos clientes recalculam ao mesmo tempo |
+| Redis vs Memcached | [Memcached docs](https://docs.memcached.org/) | Escolha depende de estrutura de dados, persistencia, operacao e semantica |
+
+---
+
 ## O que voce vai aprender
 
 - latencia vs throughput

@@ -5,6 +5,30 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Zero Trust](#zero-trust-a-ideia-que-amarra-a-fase) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Identidade e transporte** | [Autenticacao vs Autorizacao](#autenticacao-vs-autorizacao) · [SSO](#sso-single-sign-on) · [OAuth 2.0 e OIDC](#oauth-20-e-oidc) · [HTTPS e TLS](#https-e-tls-handshake) · [JWT](#jwt-json-web-token) |
+| **Protecao de APIs** | [Design de APIs Seguras](#design-de-apis-seguras) · [Rate Limiting](#rate-limiting) · [Multi-Tenancy](#multi-tenancy-e-isolamento) · [Secrets Management](#secrets-management) |
+| **Arquitetura segura** | [Microservices Security Patterns](#microservices-security-patterns) · [Service Mesh](#service-mesh) · [Seguranca em Pagamentos](#seguranca-em-pagamentos) · [Trade-offs](#tabela-de-trade-offs) |
+| **Pratica e dominio** | [Anti-patterns](#anti-patterns) · [Labs](#labs) · [Desafio da fase](#desafio-da-fase) · [Aprofundamento](#aprofundamento-nos-livros) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| Zero Trust | [Google BeyondCorp](https://research.google/pubs/beyondcorp-a-new-approach-to-enterprise-security/) | Identidade, contexto e dispositivo substituem confianca implicita na rede |
+| OAuth/OIDC | [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html) | Autenticacao federada exige issuer, audience, scopes e validacao de token |
+| TLS/mTLS | [Cloudflare - Keyless SSL](https://blog.cloudflare.com/keyless-ssl-the-nitty-gritty-technical-details/) | Terminar TLS muda fronteira de confianca e exposicao de chaves |
+| Rate limiting | [Envoy rate limit service](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/global_rate_limiting) | Limite precisa escolher chave correta: usuario, tenant, IP, token ou rota |
+| Secrets management | [AWS IAM roles for EC2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/iam-roles-for-amazon-ec2.html) | Credencial temporaria reduz risco de segredo estatico vazado |
+
+---
+
 ## O que voce vai aprender
 
 - autenticacao vs autorizacao

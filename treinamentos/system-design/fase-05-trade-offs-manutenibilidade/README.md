@@ -5,6 +5,29 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Arquitetura de Sistemas](#arquitetura-de-sistemas-escolhendo-fronteiras) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Fundamentos de decisao** | [8 Falacias](#as-8-falacias-da-computacao-distribuida) · [Back-of-Envelope](#back-of-envelope-estimation) · [Como Apresentar Trade-offs](#como-apresentar-trade-offs) · [Pull vs Push](#pull-vs-push) |
+| **Cases de design** | [Sistemas Financeiros](#design-de-sistemas-financeiros) · [Core Banking](#case-core-banking) · [Flash Sales](#design-de-flash-sales) · [Votacao em Massa](#case-sistema-de-votacao-em-massa) · [Notificacoes Omnichannel](#case-notificacoes-omnichannel) · [E-commerce com Saga](#case-e-commerce-com-saga) |
+| **Pratica e dominio** | [Tabela de Trade-offs](#tabela-de-trade-offs) · [Anti-patterns](#anti-patterns) · [Labs](#labs) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| Falacias distribuidas | [AWS Builders Library - Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) | Rede falha, latencia varia e retry sem limite piora incidentes |
+| Trade-offs de arquitetura | [InfoQ - Prime Video switched from serverless to EC2 and ECS](https://www.infoq.com/news/2023/05/prime-ec2-ecs-saves-costs/) | Microservico nao e virtude; fronteira errada aumenta custo e operacao |
+| Sistemas financeiros | [Stripe - Idempotent requests](https://docs.stripe.com/api/idempotent_requests) | Dinheiro exige idempotencia, auditoria e reconciliacao |
+| Flash sales | [AWS Builders Library - Avoiding insurmountable queue backlogs](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/) | Pico de demanda exige fila, admissao, backpressure e degradacao |
+| Saga | [Microsoft Azure - Saga distributed transactions](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga) | Consistencia de processo longo precisa compensacao, nao lock global |
+
+---
+
 ## O que voce vai aprender
 
 - falacias da computacao distribuida

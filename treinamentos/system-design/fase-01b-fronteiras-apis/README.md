@@ -5,6 +5,28 @@
 
 ---
 
+## Menu da fase
+
+| Bloco | Topicos |
+|---|---|
+| **Contexto** | [O que voce vai aprender](#o-que-voce-vai-aprender) · [Por que isso importa para SRE/Platform](#por-que-isso-importa-para-sreplatform) · [Como ler esta fase](#como-ler-esta-fase) |
+| **Fronteiras de API** | [API Gateway](#api-gateway) · [BFF](#bff-backend-for-frontend) · [GraphQL](#graphql-em-uma-fronteira-de-api) · [BFF vs GraphQL](#bff-vs-graphql) |
+| **Decisao arquitetural** | [Gateway vs BFF](#gateway-vs-bff) · [Proxy fino, agregador e excesso de camadas](#proxy-fino-agregador-e-excesso-de-camadas) · [Observabilidade de borda](#observabilidade-de-borda) |
+| **Pratica e dominio** | [Anti-patterns](#anti-patterns-comuns) · [Checklist de decisao](#checklist-de-decisao) · [Leituras](#leituras-para-esta-fase) · [Cases reais](#cases-reais-de-uso) · [Checklist](#checklist-de-competencia) |
+
+## Cases reais por topico importante
+
+Use estes cases como fechamento de cada bloco conceitual.
+
+| Topico | Case real | O que observar |
+|---|---|---|
+| API Gateway | [Netflix Zuul](https://github.com/Netflix/zuul) | Gateway concentra borda, roteamento, filtros e politicas transversais |
+| BFF | [SoundCloud - Backends for Frontends](https://developers.soundcloud.com/blog/backends-for-frontends/) | BFF reduz acoplamento entre experiencia de cliente e servicos internos |
+| GraphQL | [GitHub GraphQL API](https://docs.github.com/en/graphql) | GraphQL melhora composicao, mas exige limite de custo e governanca de schema |
+| Observabilidade de borda | [Envoy access logging](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage) | A borda precisa revelar latencia, status, rota, identidade e upstream |
+
+---
+
 ## O que voce vai aprender
 
 - o papel de `API Gateway` na borda
