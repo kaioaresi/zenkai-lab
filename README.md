@@ -79,3 +79,15 @@ Only real technical depth.
 ## Target
 
 Continuous evolution as a Senior/Staff-level Cloud & Platform Engineer.
+
+## AI Navigation
+
+This repository includes AI-oriented documentation under `.ai/`, `.specs/`, `.rules/`, and `.agents/`.
+
+Before making changes, AI agents should start with:
+
+1. `.ai/README.md`
+2. `.ai/project-map.md`
+3. `.ai/navigation.md`
+4. `.ai/rules.md`
+5. `.specs/index.md`
