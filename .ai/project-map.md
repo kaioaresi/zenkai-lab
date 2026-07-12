@@ -24,11 +24,6 @@
 | Go Mastery | `treinamentos/golang/go-mastery/` | Main Go course for DevOps, SRE, and platform engineers. | When editing Go modules, labs, exercises, or challenges. |
 | Linux diagnostics | `treinamentos/linux/diagnostico-recursos/` | Linux resource diagnostics guide. | When editing operational Linux diagnostics. |
 | SRE Mastery | `treinamentos/sre/sre-mastery/` | SRE training on SLOs, monitoring, incidents, toil, and chaos. | When editing SRE or reliability material. |
-| System Design | `treinamentos/system-design/` | System Design on AWS course, labs, diagrams, site, and PDF generation. | When editing distributed systems content or runnable labs. |
-| System Design labs | `treinamentos/system-design/labs/` | Python/FastAPI labs, Docker Compose files, Nginx config, and simulations. | When changing Python-based system design labs. |
-| System Design Go labs | `treinamentos/system-design/labs-golang/` | Go alternatives for system design labs, each with its own `go.mod`. | When changing Go implementations of system design labs. |
-| System Design static site | `treinamentos/system-design/site/` | HTML/CSS/JS course navigation app with localStorage progress. | When editing the training web UI or module list. |
-| System Design diagrams | `treinamentos/system-design/assets/diagrams/` | SVG diagrams used by the system design course. | When adding or changing visual explanations. |
-| System Design build tooling | `treinamentos/system-design/Makefile` | Commands for setup, labs, Redis, Docker examples, and static site. | When running or updating system design lab workflows. |
-| Python lab dependencies | `treinamentos/system-design/requirements.txt` | Python dependencies for system design labs. | Before running Python labs or changing dependencies. |
+| System Design | `treinamentos/system-design/` | Alexandria Academy curriculum skeleton with four progressive levels, capstones, certifications, Aramenteio validation, and review-board records. | When creating or revising the System Design learning journey. |
+| Legacy System Design | `treinamentos/system-design-old/` | Previous System Design course, labs, diagrams, site, and supporting artifacts retained as historical material. | When consulting or selectively migrating legacy content into Alexandria Academy. |
 | Draft notes | `rascunho.md` | Draft material. | Only when explicitly relevant; avoid treating as source of truth. |

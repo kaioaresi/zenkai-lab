@@ -1,141 +1,81 @@
-# System Design on AWS: Trilha Reorganizada Sobre os Modulos Atuais
+# Alexandria Academy — System Design
 
-> *"O que eu nao consigo criar, eu nao entendo."* - Richard Feynman
+Trilha progressiva para formar engenheiros capazes de compreender, desenhar, implementar, explicar, criticar e defender sistemas distribuídos em larga escala.
 
-Esta versao reorganiza o treinamento em uma trilha pedagogica mais explicita: primeiro o modelo mental, depois comunicacao e dados, depois arquitetura, resiliencia, consenso, escala, performance, edge, seguranca, operacao e entrega.
+> Estado atual: Fundação executável e Module 1 tecnicamente verificáveis; nenhum piloto foi executado e a aprovação pedagógica depende de evidência externa. Modules 2–8 permanecem apenas especificados. Levels II–IV continuam como roadmaps.
 
-```mermaid
-flowchart TD
-    F0[Fase 0\nFundamentos] --> F1[Fase 1\nComunicacao]
-    F1 --> F1B[Fase 1B\nFronteiras de API]
-    F1B --> F2[Fase 2\nDados e Consistencia]
-    F2 --> F3[Fase 3\nArquitetura de Sistemas]
-    F3 --> F4[Fase 4\nResiliencia]
-    F4 --> F5[Fase 5\nConsenso Distribuido]
-    F5 --> F6[Fase 6\nEscalabilidade]
-    F6 --> F7[Fase 7\nPerformance e Cache]
-    F7 --> F8[Fase 8\nGlobal e Edge]
-    F8 --> F9[Fase 9\nSeguranca]
-    F9 --> F10[Fase 10\nObservabilidade]
-    F10 --> F11[Fase 11\nDeployment]
-    F11 --> F12[Fase 12\nCasos Reais]
-    F12 --> Final[Desafio Final]
-    Final --> Staff[Guia de Entrevista Staff]
+## Princípios
+
+- Entendimento antes de memorização.
+- Raciocínio e trade-offs antes de receitas.
+- Prática e validação em todas as etapas.
+- Nenhum conceito avançado antes dos seus pré-requisitos.
+- Cada nível reutiliza e aprofunda o conhecimento dos níveis anteriores.
+
+## Jornada
+
+```text
+Level I                  Level II                 Level III                 Level IV
+Foundations ──────────▶ Practitioner ──────────▶ Professional ──────────▶ Expert
+entender sistemas       construir distribuídos  projetar para produção    decidir como Staff+
 ```
 
-## Como este material passa a funcionar
+| Nível | Objetivo | Capstone | Certificação |
+|---|---|---|---|
+| [Level I](./01-level-i-foundations/) | Entender e projetar sistemas web pequenos e médios | Alexandria Appointments | Certified System Design Foundations |
+| [Level II](./02-level-ii-practitioner/) | Construir sistemas distribuídos | Pequena arquitetura distribuída | Distributed Systems Practitioner |
+| [Level III](./03-level-iii-professional/) | Projetar arquiteturas de produção | Plataforma escalável production-grade | Professional System Architect |
+| [Level IV](./04-level-iv-expert/) | Decidir e liderar como Staff Engineer | Arquitetura em escala empresarial | Expert Systems Architect |
 
-Cada modulo agora segue o mesmo contrato editorial:
+Ao concluir os quatro níveis, o estudante poderá obter a certificação **Golden System Design Master Architect**.
 
-- abre com `o que voce vai aprender`
-- explica `por que isso importa`
-- organiza os topicos em ordem de raciocinio
-- descreve como os livros entram na fase, em vez de apenas citar siglas
-- termina com `livros usados neste modulo`
-- usa diagramas para reduzir a abstracao dos conceitos mais dificeis
+## Estrutura obrigatória de uma aula executável
 
-O conteudo profundo e os labs existentes continuam nos modulos atuais. A reorganizacao abaixo nao cria uma segunda trilha paralela: ela reinterpreta os arquivos que ja existiam na ordem pedagogica nova.
+Toda aula implementada seguirá a sequência autônoma:
 
-## Como estudar a trilha
+1. Contexto do problema
+2. Objetivos observáveis
+3. Pré-requisitos
+4. Vocabulário essencial
+5. Explicação progressiva
+6. Modelo mental
+7. Exemplo resolvido
+8. Diagrama explicado
+9. Alternativas
+10. Trade-offs
+11. Erros comuns
+12. Prática guiada
+13. Exercício independente
+14. Comandos necessários
+15. Resultado esperado
+16. Critérios de sucesso
+17. Autoavaliação
+18. Solução comentada
+19. Próxima etapa
+20. Referências complementares
 
-Use esta ordem de leitura:
+## Validação Aramenteio
 
-1. leia cada fase principal do inicio ao fim, sem tentar dominar todos os detalhes operacionais na primeira passada
-2. use as secoes `como ler esta fase` para distinguir o caminho essencial do material de referencia
-3. volte aos blocos de quotas, protocolos e casos reais na segunda passada, quando o modelo mental ja estiver firme
-4. faca os labs depois da leitura base, nao antes
+Cada aula avalia somente duas ou três dimensões entre **Explain, Draw, Defend, Implement, Critique e Write**. A revisão do módulo reúne as seis dimensões. Isso preserva rigor sem exigir seis entregas completas a cada aula.
 
-O objetivo da reorganizacao e trocar uma leitura enciclopedica por uma leitura progressiva: vocabulario primeiro, mecanismo depois, decisao por ultimo.
+## Architecture Review Board
 
-## Como evitar redundancia na leitura
+Ao final de cada módulo, uma banca simulada formada por Google, Amazon, Netflix, Uber, Stripe e Cloudflare revisará correção técnica, lacunas, excessos, sequência, trade-offs e preparo para entrevistas e produção. A consolidação do moderador da Alexandria Academy será registrada em [Dialogo entre agents.md](./Dialogo%20entre%20agents.md).
 
-Alguns conceitos aparecem mais de uma vez porque sistemas reais misturam esses temas. A regra da trilha passa a ser:
+## Convenção para expansão futura
 
-- a **primeira aparicao** apresenta o vocabulario e o problema
-- a **fase dedicada** aprofunda mecanismos, failure modes e trade-offs
-- as **reaparicoes seguintes** mudam a lente, em vez de repetir a definicao
+Quando um módulo for criado, sua pasta deverá conter apenas os artefatos necessários:
 
-Exemplos importantes:
+```text
+module-NN/
+├── README.md              # índice e objetivos do módulo
+├── lesson-NN.md           # aulas no template autônomo
+├── labs/                  # implementações práticas
+├── assessments/           # avaliações e module review
+├── solutions/             # soluções comentadas
+└── templates/             # starters dos artefatos
+```
 
-- `PACELC` nasce em Fundamentos e aprofunda em Trade-offs
-- `Event Sourcing` aparece em Comunicacao pela lente de eventos e em Consistencia pela lente de persistencia
-- `API Gateway e BFF` aparecem em uma fase propria de fronteiras e reaparecem em Trade-offs como decisao de fronteira
-- `SLI/SLO/SLA` aparecem em Fundamentos como vocabulario e em Observabilidade como pratica operacional
+## Regra de progressão
 
-## Mapa da Nova Trilha
-
-1. [Fase 0 - Fundamentos](./fase-00-fundamentos-7-pilares/README.md)
-o que e system design, requisitos, 7 pilares, CAP, numeros de latencia, estimation e rede.
-
-2. [Fase 1 - Comunicacao e Integracao](./fase-01-comunicacao/README.md)
-sync vs async, protocolos, filas, streaming, ordering, delivery semantics, retries, backpressure e RPC.
-
-3. [Fase 1B - Fronteiras de API e Composicao](./fase-01b-fronteiras-apis/README.md)
-API Gateway, BFF, composicao por cliente, politica de borda, routing, auth e observabilidade na entrada do sistema.
-
-4. [Fase 2 - Modelagem de Dados e Consistencia](./fase-02-consistencia/README.md)
-isolation levels, MVCC, replicacao, transacoes, CQRS, event sourcing, SQL/NoSQL e partition key.
-
-5. `Fase 3 - Arquitetura de Sistemas`
-principalmente em [fase-01b-fronteiras-apis](./fase-01b-fronteiras-apis/README.md), com apoio de [fase-05-trade-offs-manutenibilidade](./fase-05-trade-offs-manutenibilidade/README.md) e [fase-08-seguranca-fronteiras-confianca](./fase-08-seguranca-fronteiras-confianca/README.md).
-
-6. [Fase 4 - Resiliencia e Tolerancia a Falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md)
-failure modes, circuit breaker, bulkhead, health checks, failover, redundancia, blast radius e cell-based architecture.
-
-7. `Fase 5 - Consenso e Sistemas Distribuidos`
-principalmente em [fase-03-disponibilidade-confiabilidade-tolerancia-falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md), com base adicional em [fase-02-consistencia](./fase-02-consistencia/README.md) e [fase-01-comunicacao](./fase-01-comunicacao/README.md).
-
-8. [Fase 6 - Escalabilidade e Capacidade](./fase-04-escalabilidade/README.md)
-vertical vs horizontal, scale cube, sharding, hashing, read replicas, lag, capacity planning e teoria das filas.
-
-9. [Fase 7 - Performance e Cache](./fase-06-performance-cache/README.md)
-latencia vs throughput, cache strategies, invalidacao, eviccao, Redis, Memcached e falhas de cache.
-
-10. [Fase 8 - Distribuicao Global e Edge](./fase-07-distribuicao-global/README.md)
-DNS avancado, CDN, edge caching, request routing, multi-region e erasure coding.
-
-11. [Fase 9 - Seguranca](./fase-08-seguranca-fronteiras-confianca/README.md)
-auth, OAuth/OIDC, TLS, JWT, rate limiting, secrets, isolamento e pagamentos.
-
-12. [Fase 10 - Observabilidade e Operacao](./fase-09-observabilidade-operacao/README.md)
-logs, metrics, traces, pipeline, alerting, SLI/SLO/SLA e error budget.
-
-13. `Fase 11 - Deployment e Delivery`
-coberta hoje principalmente em [fase-04-escalabilidade](./fase-04-escalabilidade/README.md) e reforcada por [fase-09-observabilidade-operacao](./fase-09-observabilidade-operacao/README.md).
-
-14. `Fase 12 - Casos Reais`
-coberta principalmente em [fase-05-trade-offs-manutenibilidade](./fase-05-trade-offs-manutenibilidade/README.md) e consolidada no [desafio-final](./desafio-final/README.md).
-
-15. [Desafio Final - O Arquiteto](./desafio-final/README.md)
-arquitetura, MVP, validacao, defesa e deploy real.
-
-16. [Guia de Entrevista Staff](./guia-entrevista-staff/README.md)
-roteiros, estimativas, data model, bottlenecks, ambiguity handling e trade-off defense.
-
-## Ordem Sugerida de Progresso
-
-- `primeira passada`: Fases 0, 1, 1B e 2
-- `segunda passada`: Fases 3, 4, 5, 6 e 7
-- `terceira passada`: Fases 8, 9, desafio final e guia de entrevista
-
-Essa ordem funciona porque a trilha acumula camadas: primeiro entender como o sistema pensa, depois como ele troca dados e falha, e so entao como ele cresce, se distribui globalmente, se protege e e operado em producao.
-
-## Modulos Atuais
-
-Os modulos atuais do repositorio continuam sendo a fonte principal de conteudo:
-
-- [fase-00-fundamentos-7-pilares](./fase-00-fundamentos-7-pilares/README.md)
-- [fase-01-comunicacao](./fase-01-comunicacao/README.md)
-- [fase-01b-fronteiras-apis](./fase-01b-fronteiras-apis/README.md)
-- [fase-02-consistencia](./fase-02-consistencia/README.md)
-- [fase-03-disponibilidade-confiabilidade-tolerancia-falhas](./fase-03-disponibilidade-confiabilidade-tolerancia-falhas/README.md)
-- [fase-04-escalabilidade](./fase-04-escalabilidade/README.md)
-- [fase-05-trade-offs-manutenibilidade](./fase-05-trade-offs-manutenibilidade/README.md)
-- [fase-06-performance-cache](./fase-06-performance-cache/README.md)
-- [fase-07-distribuicao-global](./fase-07-distribuicao-global/README.md)
-- [fase-08-seguranca-fronteiras-confianca](./fase-08-seguranca-fronteiras-confianca/README.md)
-- [fase-09-observabilidade-operacao](./fase-09-observabilidade-operacao/README.md)
-
-## Referencias do Curso
-
-As referencias consolidadas continuam em [REFERENCIAS.md](./REFERENCIAS.md). O ajuste desta iteracao passa a explicitar, dentro dos modulos atuais, por que cada livro aparece em cada fase.
+O estudante avança somente após concluir o capstone do nível e demonstrar domínio nos Aramenteios anteriores. A estrutura ainda não representa conteúdo concluído nem certificações concedidas.

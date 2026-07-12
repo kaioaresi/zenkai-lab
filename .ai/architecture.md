@@ -27,9 +27,8 @@ flowchart TD
 
 - Training catalog: `README.md` links to each training track.
 - Training content: Markdown modules, labs, exercises, rubrics, and plans under `treinamentos/`.
-- System Design runnable labs: Python/FastAPI examples in `treinamentos/system-design/labs/` and Go examples in `treinamentos/system-design/labs-golang/`.
-- Static training site: `treinamentos/system-design/site/` loads Markdown modules with `fetch`, stores progress in `localStorage`, stores a lightweight cookie snapshot, and supports JSON import/export.
-- Build and lab commands: `treinamentos/system-design/Makefile`.
+- Alexandria Academy System Design skeleton: four progressive level READMEs under `treinamentos/system-design/`, plus a root roadmap and review-board log.
+- Legacy System Design implementation: previous Python/Go labs, static site, diagrams, and tooling under `treinamentos/system-design-old/`.
 - Documentation plans: `docs/plans/`.
 - Generated artifacts: `pdfs/`.
 - Pedagogical framework: `skills/zenkai-lab.md`.
@@ -44,26 +43,18 @@ flowchart TD
 4. Update track index and root `README.md` when catalog entries change.
 5. Update `.ai/project-map.md` if structure changes.
 
-### System Design Lab Flow
+### Alexandria Academy Authoring Flow
 
 1. Work in `treinamentos/system-design/`.
-2. Install Python dependencies from `requirements.txt` or Go dependencies per lab.
-3. Use `Makefile` targets for Python labs, Go labs, Redis, Docker Compose, and static site.
-4. Validate the specific lab rather than the whole repository.
-
-### Static Site Flow
-
-1. Run `make site` from `treinamentos/system-design`.
-2. Open `http://localhost:8765/site/`.
-3. `site/app.js` loads `site/data/modules.json` and Markdown content.
-4. Progress is persisted in browser storage and can be exported/imported as JSON.
+2. Place content only in the level whose prerequisites have already been covered.
+3. Follow the 13-part lesson template and end every lesson with the six-dimensional Aramenteio.
+4. Record each module review board in `Dialogo entre agents.md`.
 
 ## Internal Dependencies
 
 - `README.md` depends on track roots under `treinamentos/`.
-- `treinamentos/system-design/site/data/modules.json` depends on real Markdown paths in the system design course.
-- `treinamentos/system-design/Makefile` depends on `labs/`, `labs-golang/`, Docker, Redis, Python, and Go tooling.
-- Course modules depend on diagrams in `treinamentos/system-design/assets/diagrams/` where referenced.
+- Alexandria Academy level content depends on the prerequisite order defined by the root and level READMEs.
+- Legacy modules, labs, and diagrams remain isolated under `treinamentos/system-design-old/` until selectively migrated.
 - Plans in `docs/plans/` may describe intended changes not yet fully implemented.
 
 ## External Dependencies

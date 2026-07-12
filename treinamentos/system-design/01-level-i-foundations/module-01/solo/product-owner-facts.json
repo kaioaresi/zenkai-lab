@@ -1,0 +1,32 @@
+{
+  "categories": {
+    "pain": [
+      {"id":"P-01","kind":"FACT","keywords":["hoje","atual","dor","problema","conflito","planilha"],"answer":"Três clínicas usam telefone, mensagens e planilhas separadas; conflitos e confirmação lenta geram retrabalho."}
+    ],
+    "outcome": [
+      {"id":"O-01","kind":"FACT","keywords":["sucesso","resultado","melhorar","meta","objetivo","tempo"],"answer":"A direção quer reduzir o tempo de confirmação e os agendamentos confirmados conflitantes; os números ainda precisam ser validados."}
+    ],
+    "actors": [
+      {"id":"A-01","kind":"FACT","keywords":["usuário","ator","quem","paciente","recepcionista","profissional"],"answer":"Pacientes solicitam horários, recepcionistas administram exceções e profissionais consultam a agenda."}
+    ],
+    "rules": [
+      {"id":"R-01","kind":"FACT","keywords":["regra","nunca","sobrepor","conflito","invariante"],"answer":"Um profissional não pode ter agendamentos confirmados sobrepostos."}
+    ],
+    "volume": [
+      {"id":"V-01","kind":"FACT","keywords":["volume","quantos","pacientes","profissionais","usuários"],"answer":"O lançamento considera 3.000 pacientes ativos e 30 profissionais."},
+      {"id":"V-02","kind":"ASSUMPTION","keywords":["requisições","buscas","reservas","uso","pico"],"answer":"Planejamento inicial: 600 buscas de disponibilidade/dia, 120 tentativas de reserva/dia e pico 5×; isso é hipótese a validar."}
+    ],
+    "dependencies": [
+      {"id":"D-01","kind":"FACT","keywords":["sistema","dependência","identidade","login","notificação","owner"],"answer":"Identidade pertence ao time de Platform; entrega de mensagens pertence a um fornecedor externo."}
+    ],
+    "constraints": [
+      {"id":"C-01","kind":"CONSTRAINT","keywords":["prazo","equipe","restrição","budget","orçamento"],"answer":"Uma equipe pequena deve entregar um primeiro release útil em oito semanas."}
+    ],
+    "exclusions": [
+      {"id":"E-01","kind":"FACT","keywords":["fora","excluir","pagamento","seguro","telemedicina","mobile"],"answer":"Pagamento, telemedicina, integração com seguro e aplicativo nativo não fazem parte do primeiro release."}
+    ],
+    "retention": [
+      {"id":"Q-01","kind":"UNKNOWN","keywords":["retenção","guardar","histórico","anos","compliance"],"answer":"DESCONHECIDO: retenção e requisitos legais precisam de decisão com responsáveis de negócio/compliance."}
+    ]
+  }
+}

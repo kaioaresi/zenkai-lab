@@ -25,7 +25,7 @@ Zenkai Lab is a personal technical mastery environment focused on training mater
 
 ## Fast Project Understanding
 
-Start from `README.md` to identify the training area. Then use `.ai/project-map.md` to jump to the specific track, lab, static site, plan, or generated artifact. Most source of truth lives in Markdown files under `treinamentos/`; executable examples are mostly in `treinamentos/system-design/labs`, `treinamentos/system-design/labs-golang`, and Go exercises under `treinamentos/golang/go-mastery`.
+Start from `README.md` to identify the training area. Then use `.ai/project-map.md` to jump to the specific track, lab, plan, or generated artifact. Most source of truth lives in Markdown files under `treinamentos/`; active executable examples are concentrated in the individual training tracks, while the previous System Design labs remain under `treinamentos/system-design-old/` as legacy material.
 
 ## Proposing Changes
 
@@ -53,8 +53,7 @@ Update documentation with the change:
 - `skills/zenkai-lab.md`
 - `treinamentos/**/README.md`
 - `treinamentos/**/PLANO-TREINAMENTO.md`
-- `treinamentos/system-design/Makefile`
-- `treinamentos/system-design/requirements.txt`
-- `treinamentos/system-design/site/data/modules.json`
+- `treinamentos/system-design/README.md`
+- `treinamentos/system-design/Dialogo entre agents.md`
 - `docs/plans/*.md`
 - `.ai/`, `.specs/`, `.rules/`, `.agents/`

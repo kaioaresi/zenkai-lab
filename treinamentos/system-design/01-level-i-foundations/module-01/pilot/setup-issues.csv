@@ -1,0 +1,2 @@
+participant_id,os,node_version,npm_version,docker_version,compose_version,command,exit_code,error_category,recovery,minutes_lost,resolved,evidence
+NO_DATA,,,,,,,,,,,,

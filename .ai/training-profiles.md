@@ -33,7 +33,7 @@ Use this structure when creating or revising a training profile:
 | TRN-GO-MASTERY | Go Mastery | `treinamentos/golang/go-mastery/` | DevOps, SRE, or platform engineer learning Go | Progress from basics to production-grade cloud-native tooling | Go Labs Agent + SRE/Platform Agent |
 | TRN-LINUX-DIAGNOSTICO | Diagnostico de Recursos Linux | `treinamentos/linux/diagnostico-recursos/` | SRE or DevOps engineer handling Linux resource incidents | Diagnose CPU, memory, I/O, process, and OOM issues with operational commands | SRE/Platform Agent |
 | TRN-SRE-MASTERY | SRE Mastery | `treinamentos/sre/sre-mastery/` | Engineer learning production reliability | Operate reliable systems using SLOs, monitoring, incidents, toil reduction, and chaos | SRE/Platform Agent |
-| TRN-SYSTEM-DESIGN-AWS | System Design on AWS | `treinamentos/system-design/` | Senior/staff-track engineer designing distributed systems | Build defensible architecture reasoning from fundamentals to operations and final design | System Design Architect Agent |
+| TRN-ALEXANDRIA-SYSTEM-DESIGN | Alexandria Academy — System Design | `treinamentos/system-design/` | Engineer progressing from foundations to Staff-level architecture decisions | Learn to understand, build, explain, criticize, document, and defend large-scale distributed systems | System Design Architect Agent |
 | TRN-SYSTEM-DESIGN-ESSENTIALS | System Design Essentials | `treinamentos/cloud/system-design-essentials/` | Engineer needing the essential system design mental model fast | Learn the minimum useful design model for load, bottlenecks, trade-offs, and diagrams in 2 hours | System Design Architect Agent |
 
 ## Catalog Notes

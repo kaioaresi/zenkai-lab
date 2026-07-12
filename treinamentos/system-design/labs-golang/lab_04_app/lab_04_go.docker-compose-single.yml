@@ -1,9 +1,0 @@
-services:
-  app:
-    build:
-      context: .
-      dockerfile: lab_04_go.Dockerfile
-    environment:
-      - INSTANCE_ID=go-single
-    ports:
-      - "8080:8080"

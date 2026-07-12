@@ -15,10 +15,11 @@
 | SLO | Service Level Objective. |
 | Error Budget | Allowed unreliability budget for a service target. |
 | Four Golden Signals | Latency, traffic, errors, and saturation in SRE monitoring. |
-| System Design on AWS | System design training track under `treinamentos/system-design/`. |
+| Alexandria Academy | Four-level System Design training track under `treinamentos/system-design/`. |
+| Aramenteio | Six-dimensional validation challenge covering Explain, Draw, Defend, Implement, Critique, and Write. |
 | Go Mastery | Go training track focused on DevOps, SRE, and platform engineers. |
 | AI Fundamentos | AI, LLM, and agent engineering fundamentals track. |
-| Static site | The system design web UI under `treinamentos/system-design/site/`. |
+| Legacy System Design | Previous course and web UI retained under `treinamentos/system-design-old/`. |
 | Spec | A structured change proposal under `.specs/`. |
 | ADR | Architecture decision record. |
 | Agent | Role-specific AI persona with responsibilities and boundaries. |

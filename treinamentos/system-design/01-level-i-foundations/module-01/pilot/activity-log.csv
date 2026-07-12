@@ -1,0 +1,2 @@
+participant_id,lesson,stage,started_at,ended_at,minutes,attempt_number,help_type,question_or_failure,initial_result,remediation,final_result,artifact_commit,notes
+NO_DATA,,,,,,,,,,,,,

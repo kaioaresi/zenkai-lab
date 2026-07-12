@@ -54,8 +54,8 @@
 There is no single repository-wide validation command. Use targeted checks:
 
 - Markdown-only changes: inspect links and tables.
-- System design site: run `make site` from `treinamentos/system-design`.
-- System design Go labs: run `make test-labs-go` when feasible.
+- Alexandria Academy Markdown: inspect roadmap order, relative links, lesson-template compliance, and Aramenteio coverage.
+- Legacy system design labs: validate from `treinamentos/system-design-old/` only when explicitly modifying legacy material.
 - Specific Go lab: run `go test` or `go run` in the target lab directory.
 - Python labs: run the matching Makefile target or direct Python command.
 

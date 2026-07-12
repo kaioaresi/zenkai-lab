@@ -73,7 +73,7 @@ Only real technical depth.
 
 | Treinamento | Descrição | Níveis | Base |
 |---|---|---|---|
-| [System Design on AWS](./treinamentos/system-design/) | Design de sistemas distribuídos na AWS (Ato 1 ao 5) | 10 fases + Desafio Final | System Design on AWS (O'Reilly, 2025) |
+| [Alexandria Academy — System Design](./treinamentos/system-design/) | Formação progressiva para compreender, construir, projetar e defender sistemas distribuídos | 4 níveis + capstone por nível | Alexandria Academy |
 | [System Design Essentials](./treinamentos/cloud/system-design-essentials/) | Fundamentos essenciais de system design para pensar carga, gargalos, trade-offs e arquitetura em 2 horas | 1 módulo prático (2 horas) | Curadoria de livros de system design e arquitetura |
 
 ## Target

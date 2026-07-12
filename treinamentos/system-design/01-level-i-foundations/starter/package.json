@@ -1,0 +1,40 @@
+{
+  "name": "alexandria-appointments-starter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Official executable starter for Alexandria Academy Level I",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25 || >=26 <27"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "check:env": "node scripts/check-env.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run test:starter",
+    "test:starter": "vitest run",
+    "lint:module-01": "cd .. && starter/node_modules/.bin/eslint --config starter/eslint.config.js \"module-01/**/*.mjs\"",
+    "test:module-01": "node --test ../module-01/labs/validator.test.mjs ../module-01/solo/product-owner-simulator.test.mjs ../module-01/quality-review/course-structure.test.mjs",
+    "validate:module-01": "node scripts/validate-module-01.mjs",
+    "check:links": "node scripts/check-links.mjs",
+    "verify:starter": "npm run check:env && npm run lint && npm run typecheck && npm run test:starter && npm run build",
+    "verify:module-01": "npm run lint:module-01 && npm run test:module-01 && npm run validate:module-01",
+    "verify:course": "npm run verify:starter && npm run verify:module-01 && npm run check:links",
+    "verify": "npm run verify:course"
+  },
+  "dependencies": {
+    "fastify": "5.10.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.2",
+    "@types/node": "24.10.0",
+    "eslint": "9.39.2",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.1",
+    "vitest": "4.1.10"
+  }
+}

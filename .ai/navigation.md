@@ -25,16 +25,16 @@ If the training is not listed in the root `README.md`, mark it as `Detected` unt
 
 ## I want to change labs or executable examples. Where do I look?
 
-- Python/FastAPI system design labs: `treinamentos/system-design/labs/`
-- Go system design labs: `treinamentos/system-design/labs-golang/`
+- Legacy Python/FastAPI system design labs: `treinamentos/system-design-old/labs/`
+- Legacy Go system design labs: `treinamentos/system-design-old/labs-golang/`
 - Go Mastery exercises and labs: `treinamentos/golang/go-mastery/**/labs/` and `treinamentos/golang/go-mastery/**/exercicios/`
-- Docker examples: `treinamentos/system-design/labs/*docker-compose*.yml`, `treinamentos/system-design/labs/*Dockerfile`, and `treinamentos/system-design/Makefile`
+- Legacy Docker examples: `treinamentos/system-design-old/labs/*docker-compose*.yml` and `treinamentos/system-design-old/labs/*Dockerfile`
 
 Validate with the smallest applicable command from the local README or Makefile.
 
 ## I want to change the static training site. Where do I look?
 
-Use `treinamentos/system-design/site/`.
+The new Alexandria Academy track does not have a static site yet. The previous implementation is retained at `treinamentos/system-design-old/site/` for consultation.
 
 - `index.html`: structure.
 - `styles.css`: visual layout.
@@ -42,7 +42,7 @@ Use `treinamentos/system-design/site/`.
 - `data/modules.json`: module metadata and content paths.
 - `README.md`: usage and storage behavior.
 
-Run from `treinamentos/system-design` with `make site`, then access `/site/`.
+Do not treat the legacy site as the active Alexandria Academy interface.
 
 ## I want to change templates or generated artifacts. Where do I look?
 
@@ -68,8 +68,8 @@ If adding real CI, create a spec first and update `.ai/project-map.md`.
 Read `.rules/security.md`, then inspect:
 
 - AI security content: `treinamentos/AI/Fundamentos/05-seguranca/`
-- System design security phase: `treinamentos/system-design/fase-08-seguranca-fronteiras-confianca/`
-- Auth/rate-limit/tenant labs: `treinamentos/system-design/labs-golang/lab_08_*`
+- Alexandria Academy security roadmap: `treinamentos/system-design/03-level-iii-professional/README.md`
+- Legacy auth/rate-limit/tenant labs: `treinamentos/system-design-old/labs-golang/lab_08_*`
 - SRE incident and chaos material: `treinamentos/sre/sre-mastery/`
 
 For executable labs, do not introduce real secrets or external credentials.
@@ -83,6 +83,6 @@ Use `.rules/documentation.md`, then update the closest README or plan. For repos
 Read `.ai/architecture.md`, then:
 
 - `README.md` for repository intent.
-- `treinamentos/system-design/README.md` for the most complete course structure.
-- `treinamentos/system-design/site/README.md` and `app.js` for the static app.
-- `treinamentos/system-design/Makefile` for runnable lab workflows.
+- `treinamentos/system-design/README.md` for the Alexandria Academy course structure.
+- The four level READMEs for the progressive curriculum roadmap.
+- `treinamentos/system-design-old/` only when consulting legacy modules, labs, diagrams, or the old static site.

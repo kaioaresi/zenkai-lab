@@ -1,0 +1,4 @@
+scenario,requests_per_day,peak_factor,average_qps,peak_qps,concurrency_requests,planned_mib_per_year,peak_kib_per_second,notes
+baseline,1920,5,,,,,,PREENCHER
+adoption-10x,19200,5,,,,,,PREENCHER
+campaign-100x,192000,20,,,,,,PREENCHER
