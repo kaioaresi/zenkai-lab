@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" role="img" aria-labelledby="title desc">
+  <title id="title">Hierarquia de cache</title>
+  <desc id="desc">Piramide de cache do CPU ao banco de dados mostrando latencia relativa e impacto operacional.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .title { font: 700 28px Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 15px Arial, sans-serif; fill: #475569; }
+      .label { font: 700 18px Arial, sans-serif; fill: #0f172a; text-anchor: middle; }
+      .text { font: 400 14px Arial, sans-serif; fill: #334155; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="1200" height="760" class="bg"/>
+  <text x="70" y="70" class="title">Piramide de Cache</text>
+  <text x="70" y="100" class="sub">Quanto mais perto do processador, menor e mais rapido; quanto mais longe, maior e mais lento</text>
+
+  <polygon points="600,150 760,250 440,250" fill="#10b981"/>
+  <polygon points="440,260 760,260 860,360 340,360" fill="#34d399"/>
+  <polygon points="340,370 860,370 940,470 260,470" fill="#86efac"/>
+  <polygon points="260,480 940,480 1010,580 190,580" fill="#d9f99d"/>
+  <polygon points="190,590 1010,590 1080,690 120,690" fill="#fde68a"/>
+
+  <text x="600" y="215" class="label">CPU Cache</text>
+  <text x="600" y="237" class="text">L1/L2/L3 - nanossegundos</text>
+
+  <text x="600" y="320" class="label">Memoria de Aplicacao</text>
+  <text x="600" y="342" class="text">objetos in-process e cache local</text>
+
+  <text x="600" y="430" class="label">Redis / Memcached</text>
+  <text x="600" y="452" class="text">cache compartilhado na rede</text>
+
+  <text x="600" y="540" class="label">SSD / Storage Rapido</text>
+  <text x="600" y="562" class="text">fallback ainda rapido, mas ja muito mais caro</text>
+
+  <text x="600" y="650" class="label">Banco / Disco / Origem</text>
+  <text x="600" y="672" class="text">fonte da verdade e caminho mais lento</text>
+</svg>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>System Design Training</title>
+  <link rel="stylesheet" href="./styles.css?v=20260511-mermaid">
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <p class="eyebrow">Treinamento</p>
+        <h1>System Design</h1>
+        <p class="sidebar-copy">Trilha teórica com progresso, notas e questionamentos salvos em JSON.</p>
+      </div>
+
+      <section class="panel profile-panel">
+        <h2>Aluno</h2>
+        <form id="profile-form" class="stack">
+          <label for="student-name">Nome</label>
+          <input id="student-name" name="studentName" type="text" placeholder="Digite seu nome" required>
+          <button type="submit" class="button button-primary">Entrar</button>
+        </form>
+        <div id="student-summary" class="student-summary hidden"></div>
+      </section>
+
+      <section class="panel progress-panel">
+        <div class="panel-header">
+          <h2>Progresso</h2>
+          <span id="progress-label">0%</span>
+        </div>
+        <div class="progress-bar" aria-hidden="true">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <p id="progress-meta" class="muted">Nenhum módulo concluído ainda.</p>
+      </section>
+
+      <section class="panel actions-panel">
+        <h2>Dados</h2>
+        <div class="button-group">
+          <button id="save-json" type="button" class="button">Exportar JSON</button>
+          <label class="button file-button" for="import-json">Importar JSON</label>
+          <input id="import-json" type="file" accept="application/json">
+        </div>
+        <p id="progress-recovery" class="recovery-note hidden"></p>
+      </section>
+
+      <nav class="panel module-panel">
+        <div class="panel-header">
+          <h2>Módulos</h2>
+          <span id="module-counter" class="muted"></span>
+        </div>
+        <ul id="module-list" class="module-list"></ul>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="content-header panel">
+        <div>
+          <p class="eyebrow">Módulo atual</p>
+          <h2 id="current-module-title">Selecione um módulo</h2>
+          <p id="current-module-summary" class="muted">O conteúdo do módulo aparecerá aqui.</p>
+        </div>
+        <div class="content-actions">
+          <button id="prev-module" type="button" class="button">Anterior</button>
+          <button id="next-module" type="button" class="button">Próximo</button>
+        </div>
+      </header>
+
+      <section class="panel status-panel">
+        <div class="status-row">
+          <label for="module-status">Status</label>
+          <select id="module-status">
+            <option value="nao_iniciado">Não iniciado</option>
+            <option value="em_andamento">Em andamento</option>
+            <option value="concluido">Concluído</option>
+          </select>
+        </div>
+        <button id="mark-complete" type="button" class="button button-primary">Marcar como concluído</button>
+      </section>
+
+      <section class="panel notes-panel">
+        <div class="panel-header">
+          <h2>Minhas notas</h2>
+          <span class="muted">Anotações livres do módulo</span>
+        </div>
+        <textarea id="module-notes" rows="8" placeholder="Registre conceitos importantes, dúvidas, exemplos e pontos para revisar."></textarea>
+      </section>
+
+      <section class="panel content-panel">
+        <div class="panel-header">
+          <h2>Conteúdo</h2>
+          <span class="muted">Renderizado a partir dos arquivos Markdown do treinamento</span>
+        </div>
+        <article id="module-content" class="markdown-body">
+          <p>Escolha um módulo na lateral para começar.</p>
+        </article>
+      </section>
+
+      <details class="panel questions-panel" id="questions-panel">
+        <summary class="questions-summary">
+          <span>
+            <strong>Questionamentos do módulo</strong>
+            <small class="muted">Bloco secundário para reflexão e registro</small>
+          </span>
+        </summary>
+        <div id="question-list" class="question-list"></div>
+      </details>
+    </main>
+  </div>
+
+  <script src="./app.js?v=20260511-mermaid" defer></script>
+</body>
+</html>
