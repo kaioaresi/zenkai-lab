@@ -68,6 +68,7 @@ Only real technical depth.
 | Treinamento | Descrição | Fases | Base |
 |---|---|---|---|
 | [SRE Mastery](./treinamentos/sre/sre-mastery/) | Engenharia de Confiabilidade em Produção (SLIs, SLOs, Incidentes, Caos) | 4 fases | Google SRE Book & Workbook |
+| [Observabilidade Open Source](./treinamentos/sre/observability-foundations/) | Lab de métricas, logs, traces, OpenTelemetry e Grafana OSS, com extensões zero-code para Istio/Envoy e Beyla/eBPF | 7 módulos (2h10) + 2 labs opcionais | Prometheus, Grafana, Loki, Tempo, Alloy, Istio e Beyla |
 
 ### System Design
 

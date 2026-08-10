@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  labels:
+    app.kubernetes.io/name: checkout-api
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: {{ .Values.checkoutApi.replicas }}
+  selector:
+    matchLabels: {app.kubernetes.io/name: checkout-api}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: checkout-api}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+        - name: api
+          image: {{ .Values.checkoutApi.image | quote }}
+          imagePullPolicy: {{ .Values.checkoutApi.imagePullPolicy }}
+          env:
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: alloy-gateway.observability.svc.cluster.local:4317
+          ports: [{name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /readyz, port: http}}
+          livenessProbe: {httpGet: {path: /healthz, port: http}}
+          resources: {{- toYaml .Values.checkoutApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout-api
+  labels: {app.kubernetes.io/name: checkout-api}
+spec:
+  selector: {app.kubernetes.io/name: checkout-api}
+  ports: [{name: http, port: 8080, targetPort: http}]

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: observability-lab
+description: Lab local de observabilidade para kind, instalado como uma release Helm.
+type: application
+version: 0.1.0
+appVersion: "1.0"

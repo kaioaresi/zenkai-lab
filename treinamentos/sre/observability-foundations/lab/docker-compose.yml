@@ -1,0 +1,56 @@
+services:
+  app:
+    build: ./app
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: alloy:4317
+      LOG_FILE: /var/log/checkout/app.log
+    ports: ["8080:8080"]
+    volumes: ["app-logs:/var/log/checkout"]
+    depends_on: [alloy]
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+  loki:
+    image: grafana/loki:3.1.1
+    command: -config.file=/etc/loki/config.yml
+    ports: ["3100:3100"]
+    volumes:
+      - ./loki/loki.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+  tempo:
+    image: grafana/tempo:2.6.1
+    command: -config.file=/etc/tempo.yml
+    ports: ["3200:3200"]
+    volumes:
+      - ./tempo/tempo.yml:/etc/tempo.yml:ro
+      - tempo-data:/tmp/tempo
+  alloy:
+    image: grafana/alloy:v1.4.2
+    command: run /etc/alloy/config.alloy --storage.path=/var/lib/alloy/data
+    ports: ["12345:12345"]
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - app-logs:/var/log/checkout:ro
+    depends_on: [loki, tempo]
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports: ["3000:3000"]
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on: [prometheus, loki, tempo]
+
+volumes:
+  app-logs: {}
+  prometheus-data: {}
+  loki-data: {}
+  tempo-data: {}
+  grafana-data: {}

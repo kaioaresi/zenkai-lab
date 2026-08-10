@@ -24,6 +24,7 @@
 | Go Mastery | `treinamentos/golang/go-mastery/` | Main Go course for DevOps, SRE, and platform engineers. | When editing Go modules, labs, exercises, or challenges. |
 | Linux diagnostics | `treinamentos/linux/diagnostico-recursos/` | Linux resource diagnostics guide. | When editing operational Linux diagnostics. |
 | SRE Mastery | `treinamentos/sre/sre-mastery/` | SRE training on SLOs, monitoring, incidents, toil, and chaos. | When editing SRE or reliability material. |
+| Observability Foundations | `treinamentos/sre/observability-foundations/` | Open-source observability training with Kubernetes/Compose labs and optional zero-code tracing labs for Istio/Envoy and Beyla/eBPF. | When learning or editing metrics, logs, traces, OTel, Grafana OSS, service-mesh tracing, or eBPF instrumentation. |
 | System Design | `treinamentos/system-design/` | Alexandria Academy curriculum skeleton with four progressive levels, capstones, certifications, Aramenteio validation, and review-board records. | When creating or revising the System Design learning journey. |
 | Legacy System Design | `treinamentos/system-design-old/` | Previous System Design course, labs, diagrams, site, and supporting artifacts retained as historical material. | When consulting or selectively migrating legacy content into Alexandria Academy. |
 | Draft notes | `rascunho.md` | Draft material. | Only when explicitly relevant; avoid treating as source of truth. |
