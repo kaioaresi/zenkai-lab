@@ -259,3 +259,35 @@ Then provide a final report containing:
 Do not begin implementation of the project itself.
 
 This task is exclusively about creating the persistent, AI-navigable project knowledge layer.
+
+
+=====
+Analise a demanda abaixo considerando que o objetivo do projeto é reduzir o volume de atendimentos humanos no suporte por meio de um bot.
+
+O bot pode responder via documentação, orientar procedimentos, fazer triagem e encaminhar/escalar casos. Não queremos automatizar atividades que dependam fortemente de julgamento humano.
+
+Demanda:
+[INSERIR DADOS DA CATEGORIA]
+
+Avalie de 1 a 5:
+- Volume
+- Padronização
+- Potencial de automação
+- Necessidade de intervenção humana
+- Potencial de redução de toil
+- Risco da automação
+
+Com base nisso, classifique:
+- Alta prioridade para MVP
+- Média prioridade
+- Baixa prioridade
+- Fora do escopo do MVP
+
+Retorne:
+| Categoria | Volume | Padronização | Automação | Intervenção Humana | Redução de Toil | Risco | Prioridade MVP |
+
+Depois, justifique a decisão em no máximo 3 frases.
+
+Importante: diferencie fatos dos dados de hipóteses que ainda precisam ser validadas durante o atendimento real.
+
+
