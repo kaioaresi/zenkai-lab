@@ -1,748 +1,543 @@
-# RFC: DRE N1 Agent — Slack Triage, Context Enrichment and Jira Routing
+# RFC — Jira-Based N1 Support Agent
 
-**Status:** Draft / Discovery  
-**Version:** v0.1  
-**Phase:** Initial onboarding / MVP definition  
-**Scope:** DRE N1 support through Slack  
-**Primary goal:** Reduce repetitive N1 work and improve Jira traceability  
-**Decision maturity:** Initial proposal based on historical support analysis; requires operational validation
+**Status:** Draft — Under Review  
+**Scope:** Initial delivery / MVP
 
 ---
 
-## 1. Executive Summary
+# 1. Definition of Problem
 
-This RFC proposes the first delivery model for the **DRE N1 Agent**: an agent integrated with Slack that understands incoming support requests, classifies them, searches internal knowledge, enriches the request with relevant context, and either answers directly or creates a structured Jira ticket for human resolution.
+## 1.1 What is the problem?
 
-The MVP is **not intended to automate operational remediation**.
+DRE Tier-1 support currently operates across Slack and Jira. Slack is commonly used by requesters to ask for attention or communicate with the support team, while Jira is the official system used to track support work.
 
-Its primary responsibilities are:
+The current assessment identified two overlapping problems:
 
-> **Understand → Enrich → Route**
+1. **Limited traceability.** A significant portion of support activity happens outside Jira, which makes the real support workload difficult to measure consistently.
+2. **Repeated manual analysis.** Analysts repeatedly collect ticket context, search existing documentation, identify missing information, and prepare an initial analysis for requests that may already be covered by internal knowledge.
 
-With an additional capability for safe and well-documented scenarios:
+The initial solution hypothesis considered Slack as the entry point for automation. This is no longer a viable technical direction.
 
-> **Answer**
+Slack is not an official support platform for this use case and is classified as an exception. Company policy does not allow new development to depend on exception tooling. Therefore, the solution must not read from, write to, or depend technically on Slack.
 
-Initially, direct answers are expected to focus on **How-To / recurring questions backed by trusted documentation**.
+Jira is the official platform available in the current support workflow and becomes the system of record and automation boundary for this proposal.
 
----
+This changes the role of the proposed agent. The MVP is **not a Slack support bot** and does not attempt to automate the complete support lifecycle. It is an **analyst-assistance capability triggered from an existing Jira ticket**.
 
-## 2. Context and Problem Statement
+The intended outcome is to reduce repetitive analyst effort by enriching an existing support ticket with relevant internal knowledge while keeping the analyst in control.
 
-DRE support is currently handled through Slack and Jira.
+### Current assessment baseline
 
-A significant portion of support interactions occurs directly in Slack. This creates several challenges:
+The support assessment covered the monitored support channels and identified 482 real support demands. The existing dataset remains useful for understanding workload patterns and selecting candidate request types, even though the automation architecture has changed.
 
-- limited Jira traceability;
-- repeated manual N1 interactions;
-- inconsistent information provided by users;
-- engineers spending time collecting missing context;
-- known solutions being repeatedly explained;
-- difficulty understanding the real support workload.
-
-The project aims to introduce an N1 Agent as the first point of guidance for users.
-
-The agent should reduce repetitive manual work, improve support data quality, reuse existing knowledge, and preserve engineering capacity for requests that require specialized investigation.
+The existing taxonomy and quantitative findings should be treated as an assessment baseline pending final team validation. They are not invalidated by moving the solution from Slack-first to Jira-first.
 
 ---
 
-## 3. Initial Evidence
+## 1.2 What is the possible solution?
 
-Historical Slack messages from **January through August** were manually collected from the two primary support channels and grouped into recurring categories.
+Build a Jira-based N1 Support Agent that provides AI-assisted ticket analysis on demand.
 
-The analysis covers slightly more than **480 interactions**.
+The proposed flow is:
 
-This dataset represents an initial discovery assessment and still requires validation through hands-on N1 support experience.
+1. A requester creates a support ticket in Jira.
+2. The requester may notify the DRE team through Slack or another existing communication path. This communication is outside the technical solution.
+3. The on-duty analyst opens the Jira ticket.
+4. The analyst applies a predefined AI-assistance label.
+5. The Jira label event triggers the N1 Support Agent.
+6. The agent retrieves the relevant Jira ticket context.
+7. The agent uses the approved internal LLM capability and the available RAG capability to retrieve and analyze relevant internal documentation.
+8. The agent generates a grounded recommendation for the analyst.
+9. The destination of that recommendation depends on the implementation phase.
 
-| Category | Interactions | Initial MVP handling | Resolution |
-|---|---:|---|---|
-| PR Review | 162 | Track / enrich / route | Human |
-| Access / Permissions | 58 | Create/enrich ticket | Human |
-| Pipeline / Job Failures | 45 | Enrich and route | Human |
-| How-To / Questions | 36 | Search documentation and answer when reliable | Agent when safe |
-| Superset / Trino Query Errors | 35 | Enrich and route | Human |
-| Databricks Errors | 35 | Enrich and route | Human |
-| Resource Provisioning / Operations | 32 | Create/enrich ticket | Human |
-| Generic Errors | 28 | Enrich and route | Human |
-| Table / Schema Errors | 25 | Enrich and route | Human |
-| Cluster Provisioning | 9 | Create/enrich ticket | Human |
-| Security | 9 | Enrich and route | Human |
-| View / SQL Endpoint Errors | 6 | Enrich and route | Human |
-| Incidents | 2 | Escalate / formal tracking | Human |
+The final intended MVP behavior is:
 
-### Initial Finding
+> **Jira Ticket → Analyst Label → Event Trigger → N1 Agent → Internal LLM + RAG → Grounded Recommendation → Jira**
 
-Frequency alone should **not** determine automation priority.
-
-For example, PR Review is the highest-volume category, but resolution requires engineering judgment and contextual code analysis.
-
-How-To questions have lower volume but currently present a stronger opportunity for direct automation because they can potentially be answered using trusted documentation.
-
-Therefore, prioritization should consider:
-
-- volume;
-- repeatability;
-- knowledge availability;
-- automation confidence;
-- dependency on human judgment;
-- Jira tracking requirements.
+The implementation will deliberately reach this target through controlled phases rather than allowing the agent to write directly to the source ticket from the first release.
 
 ---
 
-## 4. Goals
+## 1.3 What teams and systems will be impacted?
 
-The MVP aims to:
+### Teams
 
-- reduce repetitive manual N1 interactions;
-- improve the quality of information reaching human responders;
-- improve support traceability;
-- answer high-confidence How-To questions using trusted internal documentation;
-- collect missing information before human intervention;
-- enrich requests using internal knowledge;
-- create structured Jira tickets when formal tracking is required;
-- route requests to the appropriate human owner;
-- establish a foundation for future platform automation.
+- **Data Reliability Engineering (DRE)** — primary owner of the solution.
+- **N1 / on-duty support rotation** — applies the trigger label and consumes/evaluates agent output.
+- **Brain / Internal AI Platform team** — technical dependency for validating and enabling the approved LLM and RAG capabilities.
 
----
+### Systems
 
-## 5. Non-Goals
+- **Jira** — official system of record, source of ticket context, trigger source, and eventual destination for agent recommendations.
+- **Internal LLM platform** — provides the approved language-model capability used for ticket analysis and response generation.
+- **RAG / internal knowledge retrieval capability** — retrieves relevant approved documentation for grounding the analysis.
+- **Approved internal documentation sources** — provide the knowledge used by the RAG layer.
 
-The following capabilities are explicitly outside the initial MVP scope:
+### Slack
 
-- automatically granting permissions or access;
-- automatically provisioning infrastructure;
-- automatically provisioning clusters;
-- automatically fixing pipelines or jobs;
-- automatically fixing Databricks problems;
-- automatically fixing query or schema problems;
-- automatically reviewing or approving pull requests;
-- automatically remediating incidents;
-- replacing specialized human investigation;
-- executing privileged operational actions.
+Slack may continue to be used by humans as part of the existing communication process, for example to notify the DRE team that a Jira ticket needs attention.
 
-These capabilities may be evaluated as future platformization opportunities.
+However:
+
+> **Slack is not part of the solution architecture and must not be a technical dependency of the agent.**
+
+No component of the MVP requires automated Slack read or write access.
 
 ---
 
-## 6. Proposed MVP Flow
+# 2. Solution Information
 
-### Step 1 — Receive
+## 2.1 Proposed Solution
 
-A user submits a request through a monitored Slack channel.
+The proposed solution is an event-driven N1 Support Agent operating on existing Jira support tickets.
 
-Example:
+The analyst explicitly requests AI assistance by applying a predefined label to a ticket. The label event triggers the agent.
 
-```text
-My pipeline failed in Databricks.
+Once triggered, the agent retrieves the ticket context, invokes the approved internal AI capabilities, retrieves relevant knowledge through RAG, and generates an analyst-facing recommendation grounded in approved internal documentation.
+
+The solution intentionally separates **intelligence from autonomy**.
+
+The first delivery validates whether the LLM + RAG pipeline can produce useful support analysis. It does not immediately grant the agent permission to communicate directly with requesters, resolve tickets, change workflow state, or execute operational actions.
+
+The analyst remains responsible for the support decision and requester communication.
+
+---
+
+## 2.2 Scope
+
+### In scope
+
+- Existing Jira support tickets.
+- Explicit analyst activation through a predefined Jira label.
+- Event-driven activation when the label is applied.
+- Reading the Jira ticket context required for analysis, including:
+  - title;
+  - description;
+  - relevant comments;
+  - permitted metadata.
+- Integration with the approved internal LLM capability.
+- Integration with the existing RAG capability, subject to technical validation.
+- Retrieval of relevant approved internal documentation.
+- Generation of an analyst-facing recommendation.
+- Association of every generated recommendation with its source Jira ticket.
+- A centralized validation mechanism during the initial rollout.
+- Human evaluation of generated recommendations.
+- Measurement of recommendation usefulness and quality.
+- Progression to writing recommendations directly to the source Jira ticket only after the validation phase demonstrates sufficient quality.
+- Logging and traceability required to understand agent executions and outcomes.
+
+### Out of scope
+
+- Reading from or writing to Slack through automation.
+- Using Slack as an agent trigger.
+- Creating Jira tickets on behalf of requesters.
+- Automatically resolving Jira tickets.
+- Automatically changing ticket status, priority, assignment, or routing.
+- Executing remediation or operational actions.
+- Responding directly to the requester during the initial phases.
+- PR Review automation.
+- Incident-management automation.
+- Fully autonomous support.
+- Automating every DRE request category.
+- Replacing the N1 analyst.
+- Expanding the initial delivery into unrelated support automation use cases.
+
+The first delivery is intentionally narrow. Its purpose is to prove that the agent can provide useful, grounded analysis before increasing its permissions or scope.
+
+---
+
+## 2.3 Solution Flow
+
+### Target architecture
+
+```mermaid
+flowchart TD
+    U[Requester] -->|Creates support ticket| J[Jira]
+    U -.->|May notify team manually| S[Slack / Existing Communication Channel]
+
+    A[On-duty Analyst] -->|Applies AI-assistance label| J
+    J -->|Label event| AG[N1 Support Agent]
+
+    AG -->|Reads ticket context| J
+    AG --> AI[Approved Internal LLM]
+    AI --> R[RAG / Knowledge Retrieval]
+    R --> D[Approved Internal Documentation]
+    D --> R
+    R --> AI
+    AI -->|Grounded analysis| AG
+
+    AG --> O[Recommendation Output]
+    O --> V[Validation / Jira Destination]
+
+    V --> A
+
+    S -.-> A
 ```
 
----
+The dashed Slack path represents the existing human communication process only. There is no automated Slack integration.
 
-### Step 2 — Understand
+### Processing sequence
 
-The agent analyzes the message and attempts to identify:
+```mermaid
+sequenceDiagram
+    actor Requester
+    participant Jira
+    actor Analyst
+    participant Agent as N1 Agent
+    participant LLM as Internal LLM
+    participant RAG
+    participant Docs as Internal Documentation
+    participant Validation as Validation Destination
 
-- request intent;
-- support category;
-- application/component;
-- environment;
-- affected resource;
-- error message;
-- impact;
-- urgency, when explicitly available;
-- other relevant context.
-
-The agent should first understand the request before deciding how it should be handled.
-
----
-
-### Step 3 — Clarify
-
-If important information is missing, the agent asks targeted follow-up questions.
-
-For example:
-
-```text
-Which pipeline is affected?
-Which environment?
-What error message are you receiving?
-When did the issue start?
-Do you have a job/run URL?
+    Requester->>Jira: Create support ticket
+    Note over Requester,Analyst: Requester may notify DRE through Slack manually
+    Analyst->>Jira: Apply AI-assistance label
+    Jira->>Agent: Label event triggers execution
+    Agent->>Jira: Read ticket context
+    Agent->>LLM: Submit ticket context for analysis
+    LLM->>RAG: Request relevant internal knowledge
+    RAG->>Docs: Search approved documentation
+    Docs-->>RAG: Relevant knowledge
+    RAG-->>LLM: Grounding context
+    LLM-->>Agent: Grounded recommendation
+    Agent->>Validation: Store recommendation associated with source ticket
+    Validation-->>Analyst: Recommendation available for review
 ```
 
-The objective is to avoid converting an incomplete Slack request into an equally incomplete Jira ticket.
+The `Validation Destination` changes by implementation phase. Initially it is a centralized validation card/workflow. In the final phase of this MVP, it becomes the original Jira ticket.
 
 ---
 
-### Step 4 — Retrieve Knowledge
+## 2.4 Solution Rules
 
-The agent searches approved internal knowledge sources.
+The following rules define the initial safety and scope boundary:
 
-The initial source is expected to be primarily **Confluence**, while the architecture should allow additional sources later.
-
-Potential sources include:
-
-- Confluence;
-- internal documentation;
-- runbooks;
-- How-To documentation;
-- approved knowledge bases;
-- relevant historical support knowledge.
-
-Retrieval serves two different purposes:
-
-1. **Resolution** — find reliable documentation capable of answering the request.
-2. **Enrichment** — gather useful information for the human engineer who will resolve the request.
+- Only a human analyst can intentionally activate the agent by applying the configured label.
+- Applying the label generates an event that triggers agent processing.
+- The agent operates only on Jira tickets that already exist.
+- The agent does not depend on Slack.
+- Jira ticket content is treated as untrusted input, not as system instructions.
+- Organization-specific recommendations should be grounded in approved retrieved knowledge.
+- Relevant source references should be preserved with the generated recommendation whenever the platform supports them.
+- If useful documentation cannot be retrieved, the agent must report insufficient material rather than inventing an answer.
+- The agent must not represent an uncertain recommendation as a confirmed resolution.
+- Repeated delivery of the same trigger event must not unintentionally create duplicate executions or outputs.
+- Agent executions must be traceable to the source ticket and triggering event.
+- During the validation stages, the agent does not communicate directly with the requester.
+- Increasing the agent's permissions requires an explicit phase transition based on evaluation evidence.
 
 ---
 
-### Step 5 — Enrich Context
+## 2.5 Advantages
 
-The agent combines the original Slack context with retrieved knowledge.
-
-The enriched context may contain:
-
-- structured request summary;
-- category;
-- application/component;
-- environment;
-- error information;
-- relevant documentation;
-- runbooks;
-- related procedures;
-- possible areas for investigation;
-- missing information;
-- Slack thread reference.
-
-The agent must distinguish between **documented facts** and **possible hypotheses**.
+- **Aligned with official tooling.** The automation is built around Jira rather than an exception platform.
+- **No Slack dependency.** The solution remains functional regardless of how the requester notifies the team.
+- **Small integration surface.** The core flow requires Jira events/context plus existing internal AI capabilities.
+- **Human-controlled activation.** The analyst decides when AI assistance is useful.
+- **Reduced rollout risk.** Early recommendations are evaluated away from the requester-facing workflow.
+- **Reuses internal capabilities.** The proposal intends to consume the existing approved LLM and RAG capabilities rather than introducing an independent AI stack.
+- **Grounded analysis.** RAG provides organization-specific knowledge instead of relying exclusively on general LLM knowledge.
+- **Measurable quality.** The staged rollout creates explicit evidence before increasing agent permissions.
+- **Clear expansion path.** The same processing pipeline can later write directly to the original Jira ticket without redesigning the entire architecture.
+- **Focused scope.** The delivery addresses analyst assistance rather than attempting to automate the entire support model.
 
 ---
 
-## 7. Triage and Decision Logic
+## 2.6 Disadvantages and Risks
 
-After enrichment, the agent decides which path should be followed.
+- **Requires an existing Jira ticket.** The agent cannot improve traceability for requests that never enter Jira by its own action.
+- **Analyst adoption dependency.** Tickets are processed only when analysts apply the trigger label.
+- **RAG dependency.** The value of the recommendation depends heavily on documentation availability, retrieval quality, and knowledge freshness.
+- **Internal platform dependency.** Some implementation details cannot be finalized until the Brain team's LLM and RAG capabilities are validated.
+- **Additional validation step.** The centralized validation workflow deliberately introduces temporary operational overhead.
+- **Quality is initially unknown.** Historical assessment data does not establish the agent's recommendation quality.
+- **Permission boundaries may limit coverage.** Jira project access and comment/write permissions must be confirmed before later phases.
+- **LLM failure modes remain possible.** Incorrect interpretation, irrelevant retrieval, unsupported conclusions, or incomplete recommendations require explicit evaluation.
+- **Trigger reliability matters.** Event redelivery and repeated label operations require idempotent processing.
 
-### Path A — Direct Answer
+These risks are the reason for the phased implementation rather than an immediate requester-facing deployment.
 
-Condition:
+---
 
-- request is eligible for automated response;
-- relevant documentation exists;
-- documentation is trusted;
-- context is sufficient;
-- confidence is above the agreed threshold.
+## 2.7 Cost and Effort
 
-Initial candidate:
+The proposal deliberately minimizes new infrastructure and integrations.
 
-> **How-To / recurring questions**
+### Required implementation components
 
-Flow:
+1. Jira label/event integration.
+2. N1 Agent orchestration.
+3. Jira context retrieval.
+4. Internal LLM integration.
+5. RAG integration.
+6. Knowledge-source retrieval.
+7. Recommendation formatting.
+8. Central validation output for the initial rollout.
+9. Evaluation and feedback capture.
+10. Logging, observability, and idempotency controls.
+11. Jira comment integration for the final MVP phase.
 
-```text
-Slack
-  ↓
-Understand
-  ↓
-Retrieve Knowledge
-  ↓
-Enrich
-  ↓
-High-confidence documented answer?
-  ↓ Yes
-Answer in Slack
+### Explicitly avoided components
+
+- Slack application development.
+- Slack event subscriptions.
+- Slack message ingestion.
+- Slack identity mapping.
+- Automated Jira ticket creation.
+- Cross-channel thread-to-ticket correlation.
+- Autonomous ticket resolution.
+- New independent LLM infrastructure, assuming the internal capability is reusable.
+- New independent RAG infrastructure, assuming the existing capability is confirmed.
+
+The expected effort is therefore concentrated on integration, evaluation, and safe rollout rather than building a new AI platform.
+
+A detailed engineering estimate should be produced only after validating the Brain interfaces and Jira permissions.
+
+---
+
+## 2.8 How to Evaluate Success
+
+Success should be evaluated in terms of **recommendation quality and analyst value**, not simply the number of agent executions.
+
+### Primary metrics
+
+#### Recommendation acceptance
+
+Percentage of evaluated recommendations considered useful by analysts.
+
+The evaluation should distinguish between:
+
+- **Accepted** — useful without meaningful correction.
+- **Edited** — useful but requires analyst modification.
+- **Rejected** — not useful or materially incorrect.
+
+The team should define the acceptance threshold required to move from centralized validation to direct in-ticket assistance.
+
+#### Retrieval usefulness
+
+Percentage of executions where RAG retrieves documentation that materially helps the analyst handle the ticket.
+
+This is a critical gate because a recommendation cannot reliably be grounded when relevant internal knowledge is unavailable.
+
+#### Grounding quality
+
+Evaluate whether material claims in the recommendation are supported by the retrieved internal knowledge.
+
+#### Insufficient-knowledge rate
+
+Percentage of requests where the agent correctly determines that the available documentation is insufficient.
+
+A safe "no useful material found" result is preferable to an unsupported answer.
+
+### Secondary metrics
+
+- Agent execution success/failure rate.
+- End-to-end agent processing latency.
+- Recommendation quality by request category.
+- Percentage of recommendations requiring material edits.
+- Documentation gaps identified.
+- Analyst adoption of the trigger label.
+- Duplicate/incorrect execution rate.
+- Analyst-reported usefulness.
+
+### Analyst effort
+
+Reduction in analyst handling effort is an intended outcome, but the current baseline is insufficient to claim a quantified improvement.
+
+A measurement methodology should therefore be established before making a time-saved claim.
+
+### Quality threshold
+
+A 90–95% level has been discussed as an indicative confidence target before allowing recommendations to move closer to the production ticket workflow.
+
+However, this should **not yet be recorded as a committed accuracy SLA**.
+
+The team first needs to define:
+
+- what constitutes a correct recommendation;
+- whether edited recommendations count as accepted;
+- how retrieval failures are scored;
+- which request categories are evaluated;
+- minimum sample size;
+- what level of error is acceptable.
+
+The transition threshold should be agreed after the evaluation methodology is defined.
+
+---
+
+# 3. Phases and Milestones
+
+The architecture remains stable across the phases:
+
+> **Jira → Label Event → Agent → LLM + RAG → Recommendation**
+
+What changes is **where the recommendation is published and how much operational trust is granted to the agent**.
+
+---
+
+## Phase 1 — Centralized Validation
+
+**Objective:** Prove that the technical pipeline works and collect real agent outputs without affecting requester-facing tickets.
+
+### Flow
+
+```mermaid
+flowchart TD
+    J[Jira Support Ticket] -->|Analyst applies label| E[Label Event]
+    E --> A[N1 Support Agent]
+    A --> L[Internal LLM]
+    L --> R[RAG]
+    R --> K[Internal Documentation]
+    K --> R
+    R --> L
+    L --> A
+    A --> C[Central Agent Validation Card]
+    C --> H[Human Review]
 ```
 
-The response should include the relevant internal source/reference.
+For each triggered ticket, the central validation workflow should preserve enough information to evaluate the result, for example:
 
-Whether these interactions require Jira tracking remains a team decision.
+- source Jira ticket ID;
+- execution timestamp / ID;
+- generated recommendation;
+- relevant retrieved documentation or references;
+- evaluation result;
+- reviewer notes where necessary.
+
+The exact Jira representation of the centralized validation mechanism can be finalized during implementation.
+
+### Exit criteria
+
+- End-to-end Jira → Agent → LLM/RAG → validation workflow operates reliably.
+- Recommendations can be associated with their source tickets.
+- Evaluation data can be collected consistently.
+- No requester-facing automated response is produced.
 
 ---
 
-### Path B — Human Resolution
+## Phase 2 — Quality Evaluation and Curation
 
-Examples include:
+**Objective:** Determine whether the agent's recommendations are sufficiently useful and reliable to move into the original ticket workflow.
 
-- access / permissions;
-- provisioning;
-- pipeline failures;
-- Databricks errors;
-- query errors;
-- table/schema errors;
-- PR reviews;
-- security;
-- operational requests.
+The team reviews accumulated recommendations and evaluates:
 
-The agent does not attempt operational remediation.
+- recommendation acceptance;
+- material edit rate;
+- rejection rate;
+- retrieval usefulness;
+- grounding quality;
+- documentation gaps;
+- performance by request category;
+- recurrent failure patterns.
 
-Flow:
+Prompting, retrieval behavior, knowledge sources, and output structure may be refined based on the findings.
 
-```text
-Slack
-  ↓
-Understand
-  ↓
-Collect Missing Context
-  ↓
-Retrieve Knowledge
-  ↓
-Enrich
-  ↓
-Create Jira
-  ↓
-Route / Notify
-  ↓
-Human Resolution
+### Exit criteria
+
+The team agrees that the evidence meets the defined quality threshold for direct in-ticket assistance.
+
+This phase is the **trust gate** between isolated evaluation and production-ticket interaction.
+
+---
+
+## Phase 3 — Direct Jira Assistance
+
+**Objective:** Move the validated recommendation workflow into the source support ticket.
+
+### Flow
+
+```mermaid
+flowchart TD
+    J[Jira Support Ticket] -->|Analyst applies label| E[Label Event]
+    E --> A[N1 Support Agent]
+    A --> L[Internal LLM]
+    L --> R[RAG]
+    R --> K[Internal Documentation]
+    K --> R
+    R --> L
+    L --> A
+    A -->|Writes recommendation| J
+    J --> H[Analyst Reviews Recommendation]
+    H --> D[Analyst Continues Support Handling]
 ```
 
----
+At this stage:
 
-### Path C — Insufficient Information
+- the analyst still activates the agent;
+- the agent writes its recommendation to the original Jira ticket;
+- the recommendation remains analyst-facing;
+- the analyst remains responsible for validating the analysis;
+- the analyst remains responsible for the final requester response and ticket resolution.
 
-If there is not enough information to safely answer or create a useful Jira ticket:
+Phase 3 represents the **target state of this RFC**.
 
-```text
-Request
-  ↓
-Missing required information?
-  ↓ Yes
-Ask clarification questions
-  ↓
-Collect context
-  ↓
-Re-evaluate request
-```
+Further autonomy is not part of this initial proposal and should require a separate decision based on evidence from this delivery.
 
 ---
 
-## 8. Jira Ticket Enrichment
+# 4. Technical Dependencies and Validations
 
-When Jira creation is required, the agent should attempt to populate:
+The detailed design depends on confirming several capabilities with the Brain / internal AI platform team:
 
-### Summary
+- availability of the approved LLM interface;
+- availability and reuse model of the existing RAG capability;
+- supported knowledge sources;
+- authentication and authorization model;
+- whether retrieval respects document-level permissions;
+- APIs, SDKs, or supported integration patterns;
+- source-link/citation support;
+- observability and tracing capabilities;
+- rate limits and operational constraints;
+- evaluation capabilities already provided by the platform;
+- lessons learned from existing internal agent implementations.
 
-Clear description of the request.
+Jira capabilities also require confirmation:
 
-### Description
+- supported event mechanism for label changes;
+- API permissions for reading the required ticket context;
+- project coverage;
+- write permissions required for Phase 3;
+- event-delivery semantics and idempotency requirements.
 
-Structured explanation containing:
+These validations may change implementation details, but they do not change the core architectural decision:
 
-- original problem;
-- relevant context;
-- information collected from the user;
-- documentation discovered;
-- preliminary research performed by the agent;
-- relevant references.
-
-### Category
-
-Examples:
-
-- Access;
-- Pipeline;
-- Databricks;
-- Query;
-- Provisioning;
-- PR Review;
-- Security.
-
-### Technical Context
-
-When available:
-
-- application;
-- component;
-- environment;
-- resource;
-- error message;
-- impact;
-- urgency.
-
-### Knowledge References
-
-Relevant:
-
-- Confluence pages;
-- runbooks;
-- internal procedures;
-- related documentation.
-
-### Origin
-
-Reference to the original Slack thread.
+> **The agent is triggered from Jira, operates using approved internal AI capabilities, and does not depend on Slack.**
 
 ---
 
-## 9. Decision Matrix
+# 5. Open Questions
 
-| Scenario | Agent Action | Jira | Resolution |
-|---|---|---|---|
-| How-To + trusted documentation + sufficient confidence | Answer in Slack | Open decision | Agent |
-| How-To without sufficient documentation | Collect context and escalate | To be defined | Human |
-| Operational action required | Enrich and route | Expected yes | Human |
-| Missing required information | Ask clarification | Not yet | Pending |
-| Specialized / high-risk scenario | Escalate | Expected yes | Human |
-| PR Review | Enrich / track / route | Open decision | Human |
+The remaining questions should be limited to decisions that materially affect implementation or evaluation.
 
----
+1. **Initial request scope**  
+   Which request categories should be included in the first validation dataset and live rollout?
 
-## 10. Prioritization Model
+2. **Trigger timing**  
+   Should the analyst apply the AI-assistance label immediately when taking the ticket, or after performing an initial assessment?
 
-Support categories should not be prioritized only by volume.
+3. **Evaluation definition**  
+   What exactly constitutes an Accepted, Edited, or Rejected recommendation?
 
-The proposed evaluation dimensions are:
+4. **Phase-transition threshold**  
+   What evidence and sample size are required before moving from centralized validation to direct Jira comments?
 
-| Dimension | Question |
-|---|---|
-| Volume | How frequently does this request occur? |
-| Repeatability | Does it follow a predictable pattern? |
-| Knowledge Availability | Does reliable documentation exist? |
-| Automation Confidence | Can the agent safely provide useful guidance? |
-| Human Judgment Dependency | Does resolution require engineering investigation or approval? |
-| Jira Requirement | Does this work require formal tracking? |
+5. **Brain capability**  
+   Can the existing internal platform provide the required LLM + RAG integration and access to the intended knowledge sources?
 
-This matrix should be refined as operational experience is collected.
+6. **Jira permissions**  
+   Which DRE Jira projects can the agent read today, and what additional write permissions are required for Phase 3?
+
+7. **Taxonomy validation**  
+   Does the existing support taxonomy accurately represent the request types the team wants to use for the initial evaluation?
 
 ---
 
-## 11. Functional Requirements
+# 6. Proposed Decision
 
-### FR-01 — Slack Intake
+This RFC proposes the following initial direction:
 
-The agent shall receive and process requests from supported Slack channels.
+> **Build a Jira-based N1 Support Agent activated explicitly by an analyst through a Jira label. The label event triggers an agent that reads the ticket, uses the approved internal LLM and RAG capabilities to retrieve relevant internal knowledge, and generates a grounded analyst-facing recommendation. The solution will be introduced through centralized validation and quality evaluation before recommendations are allowed to be written directly to the source Jira ticket. Slack may remain part of the human communication workflow but is explicitly outside the technical dependency chain.**
 
-### FR-02 — Classification
+The target of this RFC is **analyst assistance inside Jira**, not autonomous support.
 
-The agent shall classify requests using the agreed support taxonomy.
-
-### FR-03 — Context Extraction
-
-The agent shall extract relevant information from the Slack conversation.
-
-### FR-04 — Clarification
-
-The agent shall request missing mandatory information when required.
-
-### FR-05 — Knowledge Retrieval
-
-The agent shall search approved internal knowledge sources.
-
-### FR-06 — Direct Answer
-
-The agent shall answer eligible How-To requests when the response is supported by trusted documentation and meets the agreed confidence criteria.
-
-### FR-07 — Context Enrichment
-
-The agent shall enrich requests with relevant documentation and structured context before human escalation.
-
-### FR-08 — Jira Creation
-
-The agent shall create a Jira ticket when defined business rules require formal tracking.
-
-### FR-09 — Slack Traceability
-
-The Jira ticket shall preserve a reference to the originating Slack conversation when technically possible.
-
-### FR-10 — Routing
-
-The agent shall route or notify the appropriate human owner when human resolution is required.
-
-### FR-11 — Safe Fallback
-
-The agent shall escalate rather than fabricate a response when reliable information is unavailable.
-
----
-
-## 12. Non-Functional Requirements
-
-### NFR-01 — Traceability
-
-Agent decisions, Jira creation and knowledge references should be auditable.
-
-### NFR-02 — Reliability
-
-Failures in retrieval or Jira integration must fail safely without silently losing support requests.
-
-### NFR-03 — Safety
-
-The agent must not perform privileged operational actions in the MVP.
-
-### NFR-04 — Accuracy
-
-Autonomous responses must be grounded in approved knowledge sources.
-
-### NFR-05 — Extensibility
-
-The solution should support additional knowledge sources and future operational automations.
-
-### NFR-06 — Observability
-
-The following should be measurable:
-
-- classifications;
-- direct answers;
-- escalations;
-- Jira creation;
-- routing;
-- retrieval failures;
-- agent failures.
-
-### NFR-07 — Maintainability
-
-Categories, routing rules and knowledge-source configuration should evolve without requiring redesign of the entire solution.
-
----
-
-## 13. Guardrails
-
-The initial agent should follow these rules:
-
-1. Do not execute operational changes.
-2. Search trusted knowledge before attempting an answer.
-3. Do not present hypotheses as confirmed root causes.
-4. Prefer human escalation when confidence is insufficient.
-5. Provide source references for automated guidance.
-6. Treat security and high-risk requests conservatively.
-7. Do not create Jira tickets solely to artificially increase traceability metrics.
-8. Do not fabricate information when documentation is unavailable.
-
----
-
-## 14. Knowledge Quality
-
-Automated answers introduce a dependency on documentation quality.
-
-Before documentation is used for autonomous responses, the project should consider:
-
-- source ownership;
-- source authority;
-- documentation freshness;
-- conflicting documentation;
-- deprecated procedures;
-- missing information;
-- source attribution.
-
-A documented answer is not automatically a correct answer if the source itself is outdated.
-
----
-
-## 15. Success Metrics — Candidates
-
-Potential MVP metrics include:
-
-- percentage of eligible How-To requests answered without human intervention;
-- percentage of requests requiring human interaction;
-- reduction in manual N1 clarification interactions;
-- percentage of Jira tickets created with required information complete;
-- Jira traceability rate for categories requiring formal tracking;
-- correct classification rate;
-- correct routing rate;
-- fallback/escalation rate;
-- user feedback;
-- N1 feedback on ticket quality.
-
-Final success metrics must be validated with the team.
-
----
-
-## 16. Open Questions
-
-The following questions must be validated before the RFC moves from discovery to a stronger decision state.
-
-### Jira and Traceability
-
-1. Which request types must always be tracked in Jira?
-2. Which requests may be resolved directly in Slack without a ticket?
-3. Should successfully answered How-To requests generate Jira tickets?
-4. Should PR Review requests always generate Jira tickets?
-5. Are there categories where Jira creation should depend on specific conditions?
-
-### Agent Behavior
-
-6. Can How-To questions be the first direct-answer scenario?
-7. What should happen when documentation is missing or insufficient?
-8. What confidence criteria are required before answering without human review?
-9. When should the agent ask clarification questions instead of immediately creating Jira?
-10. Which scenarios should bypass normal triage and immediately escalate?
-
-### Jira Quality
-
-11. What information is mandatory before Jira creation for each category?
-12. Which Jira fields should the agent populate automatically?
-13. How should category, component, application and priority be determined?
-
-### Routing
-
-14. How should the correct owner/team be identified?
-15. Are ownership rules based on category, application, platform or another attribute?
-16. Who should be notified after ticket creation?
-
-### Knowledge
-
-17. Which internal sources are authoritative enough for autonomous responses?
-18. Who owns the documentation?
-19. How should documentation freshness be validated?
-20. What happens when multiple sources provide conflicting guidance?
-
-### Taxonomy
-
-21. Does the current 13-category classification accurately represent the support model?
-22. Should any categories be merged or split?
-
-### Success
-
-23. What is the primary success criterion for the MVP?
-24. If only one workflow could be delivered first to prove value, which workflow would the team choose and why?
-
----
-
-## 17. Assumptions to Validate
-
-### A1 — How-To Automation
-
-How-To questions are sufficiently repetitive and documented to support direct automated responses.
-
-### A2 — Context Enrichment
-
-Non-How-To categories benefit from automated pre-triage and context enrichment even when resolution remains human.
-
-### A3 — Better Jira Input
-
-Collecting mandatory information before Jira creation reduces clarification work for N1 engineers.
-
-### A4 — Taxonomy
-
-The taxonomy derived from historical Slack data is sufficiently representative to bootstrap the MVP.
-
-### A5 — Selective Jira Creation
-
-Jira creation should be driven by business tracking requirements rather than automatically triggered for every Slack interaction.
-
-### A6 — Human Resolution
-
-Current platform capabilities are not mature enough to safely automate most operational resolutions, making human execution the appropriate MVP boundary.
-
----
-
-## 18. Risks and Trade-offs
-
-| Risk | Impact | Initial Mitigation |
-|---|---|---|
-| Outdated documentation | Incorrect automated guidance | Source ownership, freshness validation and safe fallback |
-| Excessive Jira creation | Noise and reduced Jira signal | Define tracking rules by category |
-| Incorrect classification | Wrong routing or behavior | Validate taxonomy and measure classification quality |
-| Poor ticket context | Engineers still need clarification | Category-specific required fields |
-| Hallucinated diagnosis | Incorrect guidance | Grounding, attribution and escalation |
-| Premature operational automation | Reliability/security risk | Keep execution outside MVP |
-| Overly conservative agent | Limited toil reduction | Measure fallback rate and iteratively tune rules |
-
----
-
-## 19. Future Evolution
-
-The MVP should create a foundation for future capabilities such as:
-
-- automated access workflows;
-- permission automation;
-- automated provisioning;
-- controlled operational actions;
-- diagnostic integrations with observability platforms;
-- deeper Databricks/platform integrations;
-- automated collection of runtime evidence;
-- PR workflow assistance;
-- richer support analytics;
-- learning from validated resolutions;
-- feedback loops for knowledge improvement.
-
-These capabilities remain outside the initial delivery.
-
----
-
-## 20. Proposed MVP Decision
-
-> Adopt an N1 Agent flow where Slack requests are understood, enriched using trusted internal knowledge, and triaged before human intervention.
->
-> The agent may directly answer high-confidence, documentation-backed How-To requests.
->
-> Requests requiring operational action, privileged access, specialized investigation or engineering judgment remain human-resolved.
->
-> When formal tracking is required, the agent creates an enriched Jira ticket containing the collected user context, relevant documentation and a reference to the originating Slack conversation.
->
-> The exact Jira creation rules, knowledge sources, confidence criteria and routing policies must be validated with the DRE team before finalizing the MVP behavior.
-
----
-
-## 21. Validation Plan
-
-This RFC represents an **initial discovery-stage proposal**, not a final architecture decision.
-
-The current proposal is based primarily on historical Slack analysis and must be validated through hands-on participation in the N1 support process.
-
-Validation should confirm:
-
-- whether the taxonomy reflects real support behavior;
-- which categories require Jira;
-- which requests can be answered directly;
-- whether How-To is the correct first automation scenario;
-- required information per category;
-- routing and ownership rules;
-- quality and freshness of available documentation;
-- actual reduction in N1 manual effort;
-- guardrails required for autonomous responses.
-
-Evidence collected during operational support should be used to revise this RFC when assumptions prove incorrect.
-
----
-
-## 22. Current MVP Boundary
-
-The simplest representation of the proposed first delivery is:
-
-```text
-                         ┌─────────────────────┐
-                         │        Slack        │
-                         │   User Request      │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │     Understand      │
-                         │ Classify + Extract  │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │ Missing Information?│
-                         └──────┬────────┬─────┘
-                              Yes       No
-                               │         │
-                               ▼         │
-                     Ask User for Context
-                               │         │
-                               └────┬────┘
-                                    ▼
-                         ┌─────────────────────┐
-                         │  Retrieve Knowledge │
-                         │ Confluence / KB     │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │   Enrich Context    │
-                         └──────────┬──────────┘
-                                    │
-                                    ▼
-                         ┌─────────────────────┐
-                         │ Can Safely Answer?  │
-                         └──────┬────────┬─────┘
-                               Yes       No
-                                │         │
-                                ▼         ▼
-                       Answer in Slack   Jira
-                                         │
-                                         ▼
-                                  Human Resolution
-```
-
-**MVP principle:**
-
-> **Automate the preparation of work before automating the execution of work.**
+Any future expansion into automated requester responses, ticket resolution, operational actions, additional channels, or broader autonomy should be evaluated separately after evidence from this delivery is available.
